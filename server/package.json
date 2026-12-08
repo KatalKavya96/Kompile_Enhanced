@@ -13,7 +13,8 @@
     "test:integration": "vitest run --project integration",
     "migrate:phase0": "node src/migrations/2026-11-phase0-drop-features.js",
     "set-role": "node src/scripts/set-role.js",
-    "migrate:phase1": "node src/migrations/2026-12-phase1-onboarding.js"
+    "migrate:phase1": "node src/migrations/2026-12-phase1-onboarding.js",
+    "migrate:phase2": "node src/migrations/2026-12-phase2-handle-claims.js"
   },
   "keywords": [],
   "author": "",

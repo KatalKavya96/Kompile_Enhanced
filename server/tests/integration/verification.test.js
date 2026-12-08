@@ -21,6 +21,8 @@ const { AuditLog } = await import("../../src/models/auditLog.models.js");
 const leetcode = await import("../../src/services/leetcode.service.js");
 const { syncPlatform, platformSyncers } = await import("../../src/services/profileSync.service.js");
 const { runNightlyProfileSync } = await import("../../src/jobs/profileSync.job.js");
+const { runPhase2Migration } = await import("../../src/migrations/2026-12-phase2-handle-claims.js");
+const mongoose = (await import("mongoose")).default;
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import(
   "../helpers.js"
 );
@@ -211,5 +213,18 @@ describe("nightly profile sync", () => {
     expect(await runNightlyProfileSync({ pauseMs: 0 })).toEqual({ skippedLocked: true });
     await JobLock.deleteMany({});
     expect((await runNightlyProfileSync({ pauseMs: 0 })).skippedLocked).toBeUndefined();
+  });
+});
+
+describe("phase 2 migration", () => {
+  it("lists handles shared by more than one student, case-insensitively", async () => {
+    const a = await withLeetcode("twin");
+    const b = await withLeetcode("TWIN");
+    await withLeetcode("solo");
+    const report = await runPhase2Migration(mongoose.connection.db);
+    expect(report.indexesBuilt).toBe(false);
+    expect(report.duplicateHandles).toEqual([
+      { platform: "leetcode", handle: "twin", students: [a.username, b.username] },
+    ]);
   });
 });

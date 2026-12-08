@@ -101,6 +101,8 @@ Phase 1 added onboarding. Every student must give a graduation year and a LeetCo
 cd server
 npm run migrate:phase1            # report only
 npm run migrate:phase1 -- --apply # write changes
+npm run migrate:phase2            # list duplicate handles (Phase 2)
+npm run migrate:phase2 -- --apply # build the unique handle index
 ```
 
 ## LeetCode verification and nightly sync
