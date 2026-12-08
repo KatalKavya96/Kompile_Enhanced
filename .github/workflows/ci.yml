@@ -18,6 +18,9 @@ jobs:
           node-version: 20
       - run: npm ci
         working-directory: client
+      - name: Fail on known high-severity vulnerabilities in shipped packages
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: client
       - run: npm run lint
         working-directory: client
       - run: npm run build
@@ -30,6 +33,9 @@ jobs:
         with:
           node-version: 20
       - run: npm ci
+        working-directory: server
+      - name: Fail on known high-severity vulnerabilities in shipped packages
+        run: npm audit --omit=dev --audit-level=high
         working-directory: server
       - run: node --check src/index.js
         working-directory: server

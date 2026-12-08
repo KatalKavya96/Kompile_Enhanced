@@ -82,10 +82,10 @@ async function syncStudent(user, now, summary) {
 }
 
 export const scheduleNightlyProfileSync = () => {
-  if (process.env.NIGHTLY_SYNC === "off") return;
+  if (process.env.NIGHTLY_SYNC === "off") return null;
   // 03:00 India time by default.
   const expr = process.env.NIGHTLY_SYNC_CRON || "0 3 * * *";
-  cron.schedule(
+  return cron.schedule(
     expr,
     () => {
       runNightlyProfileSync().catch((err) => console.error("Nightly profile sync failed:", err));

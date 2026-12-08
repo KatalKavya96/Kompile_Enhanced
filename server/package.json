@@ -14,7 +14,8 @@
     "migrate:phase0": "node src/migrations/2026-11-phase0-drop-features.js",
     "set-role": "node src/scripts/set-role.js",
     "migrate:phase1": "node src/migrations/2026-12-phase1-onboarding.js",
-    "migrate:phase2": "node src/migrations/2026-12-phase2-handle-claims.js"
+    "migrate:phase2": "node src/migrations/2026-12-phase2-handle-claims.js",
+    "db:indexes": "node src/scripts/db-indexes.js"
   },
   "keywords": [],
   "author": "",
@@ -37,7 +38,6 @@
     "mongoose": "^9.7.1",
     "nanoid": "^6.0.1",
     "node-cron": "^4.6.0",
-    "nodemailer": "^9.0.5",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "resend": "^6.24.0"

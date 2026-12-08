@@ -137,3 +137,12 @@ The contest calendar shows LeetCode, Codeforces and CodeChef by default, and you
 
 The Resources page (`/workspace/resources`) has four tabs: Sheets, Company-wise, Newton OAs and External. Admins add and remove the Newton OA and external links on that page. Only http(s) links are accepted, and every change is audited. Room leaderboards for LeetCode metrics now use the same verified-account rules as the pod leaderboard.
 
+## Deploying
+
+1. Set `NODE_ENV=production`. At startup the server checks for strong, distinct token secrets (32+ characters, not the example values) and an https `CORS_ORIGIN` that isn't `*`. It refuses to start if any check fails and lists what to fix.
+2. Run `npm run db:indexes` to see which indexes are missing, then `npm run db:indexes -- --apply` to build them. Production doesn't build indexes on boot, and the unique ones are what stop double-claimed accounts and double awards.
+3. Point the platform's health check at `/api/v1/healthcheck/ready`. It returns 503 while the database is unreachable. `/api/v1/healthcheck` only shows that the process is up.
+4. On redeploys the server shuts down cleanly. It stops taking requests, finishes the ones in flight, stops the scheduled jobs and closes the database, all within 15 seconds.
+
+Every response carries an `X-Request-Id`. A 500 error includes it, so a student's error report can be matched to the server log. CI fails if a shipped package has a known high-severity vulnerability.
+
