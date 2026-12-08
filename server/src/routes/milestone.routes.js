@@ -1,0 +1,31 @@
+import { Router } from "express";
+import { verifyJWT, optionalJWT } from "../middlewares/auth.middleware.js";
+import { requireOnboarding } from "../middlewares/onboarding.middleware.js";
+import { requireRole } from "../middlewares/role.middleware.js";
+import { cacheFor, syncLimiter } from "../middlewares/security.middleware.js";
+import {
+  listLevels,
+  getMyMilestones,
+  submitNextLevel,
+  getUserMilestones,
+  createEvent,
+  listEvents,
+  recordScores,
+  listSubmissions,
+  approveSubmission,
+  rejectSubmission,
+} from "../controllers/milestone.controller.js";
+
+export const milestoneRouter = Router();
+milestoneRouter.get("/levels", cacheFor(300), listLevels);
+milestoneRouter.get("/me", verifyJWT, requireOnboarding, getMyMilestones);
+milestoneRouter.post("/submit", verifyJWT, requireOnboarding, syncLimiter, submitNextLevel);
+milestoneRouter.get("/user/:username", optionalJWT, getUserMilestones);
+
+export const adminMilestoneRouter = Router();
+adminMilestoneRouter.use(verifyJWT, requireRole("admin"));
+adminMilestoneRouter.route("/events").get(listEvents).post(createEvent);
+adminMilestoneRouter.post("/events/:eventId/scores", recordScores);
+adminMilestoneRouter.get("/submissions", listSubmissions);
+adminMilestoneRouter.post("/submissions/:id/approve", approveSubmission);
+adminMilestoneRouter.post("/submissions/:id/reject", rejectSubmission);

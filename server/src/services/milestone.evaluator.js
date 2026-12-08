@@ -1,0 +1,82 @@
+// Pure milestone rules: no database, so every rule is unit-tested.
+//
+// input = {
+//   levels: [{ level, name, criteria: [...] }],
+//   leetcode: { verified, totalQuestions, peakRating },
+//   sheets: { [slug]: { done, total } },
+//   bestEventPercent: { "<level>:<kind>": percent },   // best attempt
+//   awardedLevels: [1, 2],
+// }
+export function evaluateCriterion(c, input, level) {
+  const lc = input.leetcode || {};
+  switch (c.type) {
+    case "questions_total": {
+      const current = lc.verified ? lc.totalQuestions || 0 : 0;
+      return { current, target: c.min, met: Boolean(lc.verified) && current >= c.min };
+    }
+    case "peak_rating": {
+      const current = lc.verified ? lc.peakRating ?? null : null;
+      return { current, target: c.min, met: current != null && current >= c.min };
+    }
+    case "sheet_complete": {
+      const s = input.sheets?.[c.sheetSlug];
+      if (!s || !s.total) return { current: 0, target: null, met: false, unavailable: true };
+      return { current: s.done, target: s.total, met: s.done >= s.total };
+    }
+    case "event_score": {
+      const current = input.bestEventPercent?.[`${level}:${c.eventKind}`] ?? null;
+      return { current, target: c.minPercent, met: current != null && current >= c.minPercent };
+    }
+    default:
+      return { current: null, target: null, met: false, unavailable: true };
+  }
+}
+
+export function evaluateMilestones(input) {
+  const levels = [...(input.levels || [])].sort((a, b) => a.level - b.level);
+  const awarded = new Set(input.awardedLevels || []);
+
+  // Awards are permanent and sequential in practice; actual is the highest
+  // level such that every level up to it is awarded.
+  let actual = 0;
+  for (const l of levels) {
+    if (awarded.has(l.level)) actual = l.level;
+    else break;
+  }
+
+  let predicted = 0;
+  let predictedChainIntact = true;
+  const results = levels.map((l) => {
+    const criteria = (l.criteria || []).map((c) => ({
+      type: c.type,
+      stage: c.stage,
+      label: c.label || c.type,
+      ...evaluateCriterion(c, input, l.level),
+    }));
+    const predictedCriteria = criteria.filter((c) => c.stage === "predicted");
+    // A level with no LeetCode criteria (e.g. M4, M5) becomes reachable only
+    // once the level before it is actually awarded.
+    const predictedMet = predictedCriteria.length
+      ? predictedCriteria.every((c) => c.met)
+      : l.level === levels[0].level || awarded.has(levels[levels.indexOf(l) - 1].level);
+    const validationMet = criteria.filter((c) => c.stage === "validation").every((c) => c.met);
+    const isAwarded = awarded.has(l.level);
+
+    // Predicted climbs through awarded levels and levels whose predicted
+    // criteria are met, without gaps.
+    if (predictedChainIntact && (isAwarded || predictedMet)) predicted = l.level;
+    else predictedChainIntact = false;
+
+    return { level: l.level, name: l.name, color: l.color, awarded: isAwarded, predictedMet, validationMet, criteria };
+  });
+
+  const next = results.find((r) => !r.awarded) || null;
+  const canSubmit =
+    Boolean(input.leetcode?.verified) &&
+    next != null &&
+    next.level === actual + 1 &&
+    next.predictedMet &&
+    next.validationMet;
+
+  return { actual, predicted: Math.max(predicted, actual), nextLevel: next?.level ?? null, canSubmit, levels: results };
+}
