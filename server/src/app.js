@@ -1,4 +1,5 @@
 import "dotenv/config";
+import crypto from "crypto";
 
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -22,6 +23,14 @@ import resourceRouter from "./routes/resource.routes.js";
 
 let app = express();
 
+// A request id ties a student's error report to the server log line.
+app.use((req, res, next) => {
+  const incoming = req.get("x-request-id");
+  req.id = incoming && /^[A-Za-z0-9-]{8,64}$/.test(incoming) ? incoming : crypto.randomUUID();
+  res.set("X-Request-Id", req.id);
+  next();
+});
+
 app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet());
@@ -37,7 +46,9 @@ app.use(
       if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes("*")) {
         return callback(null, true);
       }
-      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+      const err = new Error("This site isn't allowed to call the API");
+      err.statusCode = 403;
+      return callback(err);
     },
     credentials: true,
     methods: ["GET", "PUT", "POST", "PATCH", "DELETE", "OPTIONS"],
@@ -77,10 +88,11 @@ app.use((err, req, res, next) => {
   const raw = Number(err.statusCode || err.status);
   const statusCode = raw >= 400 && raw < 600 ? raw : 500;
   if (statusCode >= 500) {
-    console.error(err);
+    console.error(`[${req.id}] ${req.method} ${req.originalUrl}`, err);
     return res.status(statusCode).json({
       success: false,
       message: "Internal Server Error",
+      requestId: req.id,
       errors: [],
     });
   }
