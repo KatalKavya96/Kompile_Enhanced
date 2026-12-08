@@ -105,10 +105,18 @@ const userSchema = new Schema(
         },
         username: { type: String, trim: true, required: true },
         isVerified: { type: Boolean, default: false },
+        verifiedAt: { type: Date, default: null },
         connectedAt: { type: Date, default: Date.now },
       },
     ],
     profileAutoSyncAttemptedAt: { type: Date, select: false },
+    // Pending proof that the student owns their LeetCode account. The code
+    // is shown only to its owner and expires after 30 minutes.
+    leetcodeVerification: {
+      type: { code: String, handle: String, expiresAt: Date },
+      default: undefined,
+      select: false,
+    },
     stats: {
       totalQuestions: { type: Number, default: 0 },
       totalActiveDays: { type: Number, default: 0 },
@@ -228,6 +236,9 @@ const platformProfileSchema = new Schema(
       totalQuestions: { type: Number, default: 0 },
       contestRating: { type: Number, default: 0 },
       contestsAttended: { type: Number, default: 0 },
+      globalRanking: { type: Number, default: null },
+      topPercentage: { type: Number, default: null },
+      ranking: { type: Number, default: null },
       easySolved: { type: Number, default: 0 },
       mediumSolved: { type: Number, default: 0 },
       hardSolved: { type: Number, default: 0 },
@@ -243,6 +254,23 @@ const platformProfileSchema = new Schema(
     ],
     topicAnalysis: [{ topic: String, count: Number }],
     heatmap: [{ date: Date, count: Number }],
+    // Highest contest rating ever seen for this handle. Only goes up, so a
+    // bad contest never takes away a milestone the student already reached.
+    peakRating: { type: Number, default: null },
+    contestBadge: { type: String, default: null }, // Knight, Guardian
+    badges: [
+      { id: String, name: String, icon: String, earnedAt: Date },
+    ],
+    contestHistory: [
+      {
+        title: String,
+        startTime: Date,
+        rating: Number,
+        ranking: Number,
+        problemsSolved: Number,
+        totalProblems: Number,
+      },
+    ],
     recentAcSubmissions: [
       {
         id: String,

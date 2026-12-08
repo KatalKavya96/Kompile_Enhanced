@@ -1,5 +1,6 @@
 import { User } from "../models/user.models.js";
 import { ApiError } from "./api-error.js";
+import { HandleClaim } from "../models/handleClaim.models.js";
 
 // LeetCode usernames: letters, digits, "_" and "-". Codeforces also allows ".".
 const HANDLE_RULES = {
@@ -24,7 +25,8 @@ export function normalizeHandle(platform, value) {
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // A handle can belong to one student only (case-insensitive), so nobody can
-// link a friend's stronger account. Phase 2 adds ownership verification.
+// link a friend's stronger account. Verified accounts are also held in
+// HandleClaim, whose unique index settles races.
 export async function assertHandleAvailable(platform, handle, userId) {
   if (!handle) return;
   const taken = await User.exists({
@@ -33,7 +35,12 @@ export async function assertHandleAvailable(platform, handle, userId) {
       $elemMatch: { platform, username: { $regex: `^${escapeRegex(handle)}$`, $options: "i" } },
     },
   });
-  if (taken) {
+  const claimed = await HandleClaim.exists({
+    platform,
+    handleKey: handle.toLowerCase(),
+    userId: { $ne: userId },
+  });
+  if (taken || claimed) {
     throw new ApiError(409, `This ${platform} account is already linked to another student`);
   }
 }
@@ -47,6 +54,7 @@ export function applyHandle(user, platform, handle) {
   if (existing && handle) {
     existing.username = handle;
     existing.isVerified = false;
+    existing.verifiedAt = null;
   } else if (existing && !handle) {
     user.connectedPlatforms = user.connectedPlatforms.filter((p) => p.platform !== platform);
   } else if (handle) {

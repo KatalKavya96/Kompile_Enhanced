@@ -101,5 +101,13 @@ Phase 1 added onboarding. Every student must give a graduation year and a LeetCo
 cd server
 npm run migrate:phase1            # report only
 npm run migrate:phase1 -- --apply # write changes
+npm run migrate:phase2            # list duplicate handles (Phase 2)
+npm run migrate:phase2 -- --apply # build the unique handle index
 ```
+
+## LeetCode verification and nightly sync
+
+Students prove they own their LeetCode account by pasting a one-time code (valid for 30 minutes) into the Summary field of their LeetCode profile. Only verified accounts count toward milestones, and the database allows each LeetCode account to be verified by one student only.
+
+Every night at 03:00 India time, the server re-syncs every onboarded student whose profile is more than 20 hours old. It syncs a few students at a time and records a summary in the audit log. If several server instances run, a lock makes sure only one of them does the sync. The settings are in `server/.env.example`.
 

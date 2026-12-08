@@ -3,53 +3,12 @@ import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { User } from "../models/user.models.js";
 import { PlatformProfile } from "../models/user.models.js";
-import { fetchCodeforcesData } from "../services/codeforces.service.js";
-import { fetchLeetcodeRawData } from "../services/leetcode.service.js";
-import { transformLeetcodeResponse } from "../transformers/leetcode.transformer.js";
-import { transformCodeforcesResponse } from "../transformers/codeforces.transformer.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
-
-const getPlatformUsername = (user, platformName) => {
-  const entry = user.connectedPlatforms?.find(
-    (p) => p.platform?.toLowerCase() === platformName.toLowerCase(),
-  );
-  const username = entry?.username?.trim() || user[`${platformName}Username`]?.trim();
-  return username || null;
-};
-
-const syncPlatform = async ({
-  userId,
-  platform,
-  username,
-  fetchRaw,
-  transform,
-}) => {
-  let transformed;
-
-  try {
-    const raw = await fetchRaw(username);
-    transformed = transform(raw);
-  } catch (err) {
-    await PlatformProfile.findOneAndUpdate(
-      { userId, platform, handle: username },
-      { $set: { syncStatus: "failed" } },
-    );
-    throw err;
-  }
-
-  return PlatformProfile.findOneAndUpdate(
-    { userId, platform },
-    {
-      $set: {
-        handle: username,
-        ...transformed,
-        lastSyncedAt: new Date(),
-        syncStatus: "success",
-      },
-    },
-    { upsert: true, returnDocument: "after" },
-  );
-};
+import {
+  platformSyncers as platforms,
+  getPlatformUsername,
+  syncPlatform,
+} from "../services/profileSync.service.js";
 
 export const syncLeetcodeProfile = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
@@ -64,8 +23,7 @@ export const syncLeetcodeProfile = asyncHandler(async (req, res) => {
     userId: user._id,
     platform: "leetcode",
     username: leetcodeUsername,
-    fetchRaw: fetchLeetcodeRawData,
-    transform: transformLeetcodeResponse,
+    ...platforms.leetcode,
   });
   await recomputeUserStats(user._id);
   return res
@@ -86,19 +44,13 @@ export const syncCodeforcesProfile = asyncHandler(async (req, res) => {
     userId: user._id,
     platform: "codeforces",
     username: codeforcesUsername,
-    fetchRaw: fetchCodeforcesData,
-    transform: transformCodeforcesResponse,
+    ...platforms.codeforces,
   });
   await recomputeUserStats(user._id);
   return res
     .status(200)
     .json(new ApiResponse(200, profile, "Codeforces profile synced"));
 });
-
-const platforms = {
-  leetcode: { fetchRaw: fetchLeetcodeRawData, transform: transformLeetcodeResponse },
-  codeforces: { fetchRaw: fetchCodeforcesData, transform: transformCodeforcesResponse },
-};
 
 const activeSyncs = new Map();
 const noSyncNeeded = { attempted: 0, failed: 0, failedPlatforms: [] };
