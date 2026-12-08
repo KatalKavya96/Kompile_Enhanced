@@ -7,6 +7,7 @@ import CodeforcesData from "../../components/Profile/subprofiles/Codeforces.jsx"
 import UserStats from "../../components/Profile/subprofiles/UserStats.jsx";
 import ProfileSidebar from "./ProfileSidebar";
 import { getBasicInfo } from "../../api/auth.api.js";
+import { getUserMilestones } from "../../api/milestones.api.js";
 import { toast } from "react-hot-toast";
 import {
   getAllUserStats,
@@ -42,6 +43,7 @@ function Profile() {
   const [codeforcesData, setCodeforcesData] = useState();
   const [allStats, setAllStats] = useState();
   const [isStatsLoading, setIsStatsLoading] = useState(true);
+  const [milestone, setMilestone] = useState(null);
   const [userData, setUserData] = useState({
     name: "",
     username: "",
@@ -191,6 +193,9 @@ function Profile() {
     }
 
     fetchBasicInfo(targetUsername, isCurrent);
+    getUserMilestones(targetUsername)
+      .then((res) => { if (current) setMilestone(res.data); })
+      .catch(() => { if (current) setMilestone(null); });
     loadStats();
     return () => { current = false; };
   }, [targetUsername, isOwner, isAuthLoading]);
@@ -201,6 +206,7 @@ function Profile() {
         {/* left */}
         <ProfileSidebar
           userData={userData}
+          milestone={milestone}
           isOwner={isOwner}
         />
 

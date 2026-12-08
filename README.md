@@ -111,3 +111,9 @@ Students prove they own their LeetCode account by pasting a one-time code (valid
 
 Every night at 03:00 India time, the server re-syncs every onboarded student whose profile is more than 20 hours old. It syncs a few students at a time and records a summary in the audit log. If several server instances run, a lock makes sure only one of them does the sync. The settings are in `server/.env.example`.
 
+## Milestones
+
+Each level has two kinds of requirements. LeetCode requirements (question count, peak rating, the Top Interview 150 sheet) come from the student's verified account and decide their predicted milestone. Newton requirements are contest or mock scores that admins enter; the best attempt counts and the pass mark is 70%. When everything for the next level is met, the student sends it for review, and an admin approves or declines it with a note.
+
+Awards are permanent and can't be edited or deleted. After a student's first award, their LeetCode account is locked. Everyone can see a student's achieved milestone; only the student and admins see the predicted one. Default levels live in `server/src/config/milestoneDefaults.js` and are copied to the database the first time they're needed.
+

@@ -31,6 +31,7 @@ const Community = lazy(() => import("./components/workspace/community/Community.
 const Room = lazy(() => import("./components/workspace/room/Room.jsx"));
 const RoomSpace = lazy(() => import("./components/workspace/room/RoomSpace.jsx"));
 const Bookmarks = lazy(() => import("./components/workspace/Bookmarks.jsx"));
+const Milestones = lazy(() => import("./pages/milestones/Milestones.jsx"));
 
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-black">
@@ -227,6 +228,7 @@ function App() {
             element={<CompanyDashboard />}
           />
           <Route path="bookmarks" element={<Bookmarks />} />
+          <Route path="milestones" element={<Milestones />} />
         </Route>
       </Routes>
       </Suspense>

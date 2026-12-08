@@ -1,0 +1,117 @@
+import mongoose, { Schema } from "mongoose";
+
+// ---- Levels -------------------------------------------------------------
+// Each level lists criteria. "predicted" criteria come from verified LeetCode
+// data or self-ticked sheets and decide the predicted milestone (eligibility
+// for that level's Newton validation). "validation" criteria are Newton
+// contest/mock scores entered by admins. An admin approval then turns a
+// fully-met level into a permanent award.
+const criterionSchema = new Schema(
+  {
+    type: {
+      type: String,
+      enum: ["questions_total", "peak_rating", "sheet_complete", "event_score"],
+      required: true,
+    },
+    stage: { type: String, enum: ["predicted", "validation"], required: true },
+    min: { type: Number }, // questions_total, peak_rating
+    sheetSlug: { type: String }, // sheet_complete
+    eventKind: { type: String, enum: ["contest", "mock"] }, // event_score
+    minPercent: { type: Number, min: 0, max: 100 }, // event_score
+    label: { type: String, trim: true },
+  },
+  { _id: false },
+);
+
+const milestoneLevelSchema = new Schema(
+  {
+    level: { type: Number, required: true, unique: true, min: 1 },
+    name: { type: String, required: true, trim: true },
+    color: { type: String, default: "#f97316" },
+    criteria: { type: [criterionSchema], default: [] },
+  },
+  { timestamps: true },
+);
+export const MilestoneLevel = mongoose.model("MilestoneLevel", milestoneLevelSchema);
+
+// ---- Newton events and scores ------------------------------------------
+const milestoneEventSchema = new Schema(
+  {
+    level: { type: Number, required: true, min: 1 },
+    kind: { type: String, enum: ["contest", "mock"], required: true },
+    title: { type: String, required: true, trim: true, maxlength: 120 },
+    heldAt: { type: Date, required: true },
+    maxScore: { type: Number, required: true, min: 1 },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User" },
+  },
+  { timestamps: true },
+);
+milestoneEventSchema.index({ level: 1, kind: 1, heldAt: -1 });
+export const MilestoneEvent = mongoose.model("MilestoneEvent", milestoneEventSchema);
+
+// One row per student per event. A retest is a new event, and the best
+// percentage across a level's events is what counts.
+const eventScoreSchema = new Schema(
+  {
+    eventId: { type: Schema.Types.ObjectId, ref: "MilestoneEvent", required: true },
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    level: { type: Number, required: true },
+    kind: { type: String, enum: ["contest", "mock"], required: true },
+    score: { type: Number, required: true, min: 0 },
+    percent: { type: Number, required: true, min: 0, max: 100 },
+    enteredBy: { type: Schema.Types.ObjectId, ref: "User" },
+  },
+  { timestamps: true },
+);
+eventScoreSchema.index({ eventId: 1, userId: 1 }, { unique: true });
+eventScoreSchema.index({ userId: 1, level: 1, kind: 1, percent: -1 });
+export const EventScore = mongoose.model("EventScore", eventScoreSchema);
+
+// ---- Submissions and awards --------------------------------------------
+const milestoneSubmissionSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    level: { type: Number, required: true },
+    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+    snapshot: { type: Schema.Types.Mixed }, // evaluation when submitted
+    reviewedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    reviewedAt: { type: Date, default: null },
+    note: { type: String, trim: true, maxlength: 500, default: "" },
+  },
+  { timestamps: true },
+);
+// At most one open submission per student per level, enforced by MongoDB.
+milestoneSubmissionSchema.index(
+  { userId: 1, level: 1 },
+  { unique: true, partialFilterExpression: { status: "pending" } },
+);
+milestoneSubmissionSchema.index({ status: 1, createdAt: 1 });
+export const MilestoneSubmission = mongoose.model("MilestoneSubmission", milestoneSubmissionSchema);
+
+// Awards are permanent: one per student per level, never edited or deleted.
+const milestoneAwardSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    level: { type: Number, required: true },
+    submissionId: { type: Schema.Types.ObjectId, ref: "MilestoneSubmission" },
+    approvedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    snapshot: { type: Schema.Types.Mixed },
+  },
+  { timestamps: { createdAt: "awardedAt", updatedAt: false } },
+);
+milestoneAwardSchema.index({ userId: 1, level: 1 }, { unique: true });
+milestoneAwardSchema.index({ level: 1, awardedAt: 1 });
+
+const immutable = function () {
+  throw new Error("Milestone awards are permanent");
+};
+for (const op of [
+  "updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "findOneAndReplace",
+  "deleteOne", "deleteMany", "findOneAndDelete",
+]) {
+  milestoneAwardSchema.pre(op, immutable);
+}
+milestoneAwardSchema.pre("save", function () {
+  if (!this.isNew) immutable();
+});
+export const MilestoneAward = mongoose.model("MilestoneAward", milestoneAwardSchema);

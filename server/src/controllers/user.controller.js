@@ -4,6 +4,7 @@ import { ApiError } from "../utils/api-error.js";
 import { User } from "../models/user.models.js";
 import { recordAudit } from "../utils/audit.js";
 import { HandleClaim } from "../models/handleClaim.models.js";
+import { hasAnyAward } from "../services/milestone.service.js";
 import {
   applyHandle,
   assertHandleAvailable,
@@ -46,6 +47,12 @@ async function applyHandleChanges(user, { leetcode, codeforces }, { leetcodeRequ
       throw new ApiError(400, "LeetCode username is required");
     }
     await assertHandleAvailable(platform, handle, user._id);
+    const current = user.connectedPlatforms.find((p) => p.platform === platform)?.username || "";
+    // After the first milestone award the LeetCode account is locked, so a
+    // student can't earn a level on one account and then switch to another.
+    if (platform === "leetcode" && current && current !== handle && (await hasAnyAward(user._id))) {
+      throw new ApiError(409, "Your LeetCode account is locked after your first milestone. Ask an admin to change it.");
+    }
     const change = applyHandle(user, platform, handle);
     if (change) changes.push({ platform, ...change });
   }

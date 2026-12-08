@@ -12,6 +12,7 @@ import {
   Layers,
   BarChart2,
   DoorOpen,
+  Award,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 
@@ -34,6 +35,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
       label: "Profile Tracker",
       to: `/workspace/profile/${user?.username ?? ""}`,
     },
+    { icon: Award, label: "Milestones", to: "/workspace/milestones" },
     { icon: FileText, label: "My Sheets", to: "/workspace/sheets" },
     { icon: Users, label: "Community", to: "/workspace/community" },
     { icon: DoorOpen, label: "Rooms", to: "/workspace/room" },

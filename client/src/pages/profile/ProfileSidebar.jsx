@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Edit, MapPin, GraduationCap, BadgeCheck } from "lucide-react";
+import { Edit, MapPin, GraduationCap, BadgeCheck, Award } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const getInitials = (nameOrUsername) => {
@@ -16,6 +16,7 @@ const getInitials = (nameOrUsername) => {
 
 function ProfileSidebar({
   userData,
+  milestone,
   isOwner,
 }) {
   const navigate = useNavigate();
@@ -60,9 +61,26 @@ function ProfileSidebar({
             />
           )}
         </div>
-        <h1 className="text-3xl font-bold mb-3 text-center tracking-tight">
+        <h1
+          className="text-3xl font-bold mb-3 text-center tracking-tight"
+          style={milestone?.badge ? { color: milestone.badge.color } : undefined}
+        >
           {userData.name}
         </h1>
+        {milestone?.badge && (
+          <span
+            className="flex items-center gap-1.5 text-sm font-semibold px-3 py-1 rounded-full border"
+            style={{ color: milestone.badge.color, borderColor: milestone.badge.color }}
+            title="Verified by the DSA pod"
+          >
+            <Award size={14} /> {milestone.badge.name}
+          </span>
+        )}
+        {isOwner && milestone?.predicted > (milestone?.actual || 0) && (
+          <span className="mt-2 text-xs text-zinc-500" title="Only you and admins can see this">
+            Predicted: Milestone {milestone.predicted}
+          </span>
+        )}
       </div>
 
       {/* Social Links */}

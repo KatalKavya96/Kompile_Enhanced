@@ -16,6 +16,7 @@ import roomRoutes from "./routes/room.routes.js";
 import leaderboardRoutes from "./routes/leaderboard.routes.js";
 import companyRouter from "./routes/company.routes.js";
 import contestEventRouter from "./routes/contestEvent.routes.js";
+import { milestoneRouter, adminMilestoneRouter } from "./routes/milestone.routes.js";
 
 let app = express();
 
@@ -59,6 +60,8 @@ app.use("/api/v1/rooms", roomRoutes);
 app.use("/api/v1/leaderboard", leaderboardRoutes);
 app.use("/api/v1/companies", companyRouter);
 app.use("/api/v1/events", contestEventRouter);
+app.use("/api/v1/milestones", milestoneRouter);
+app.use("/api/v1/admin/milestones", adminMilestoneRouter);
 
 app.get("/", (req, res) => {
   res.send("welcome to Kompile");
