@@ -32,6 +32,7 @@ const Room = lazy(() => import("./components/workspace/room/Room.jsx"));
 const RoomSpace = lazy(() => import("./components/workspace/room/RoomSpace.jsx"));
 const Bookmarks = lazy(() => import("./components/workspace/Bookmarks.jsx"));
 const Milestones = lazy(() => import("./pages/milestones/Milestones.jsx"));
+const AdminConsole = lazy(() => import("./pages/admin/AdminConsole.jsx"));
 
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-black">
@@ -68,6 +69,13 @@ const ProtectedRoute = ({ children, skipOnboarding = false }) => {
     return <Navigate to="/onboarding" replace />;
   }
 
+  return children;
+};
+
+// The server enforces admin access on every request; this only hides the page.
+const AdminRoute = ({ children }) => {
+  const { user } = useContext(UserContext);
+  if (user?.role !== "admin") return <Navigate to="/workspace" replace />;
   return children;
 };
 
@@ -229,6 +237,7 @@ function App() {
           />
           <Route path="bookmarks" element={<Bookmarks />} />
           <Route path="milestones" element={<Milestones />} />
+          <Route path="admin" element={<AdminRoute><AdminConsole /></AdminRoute>} />
         </Route>
       </Routes>
       </Suspense>

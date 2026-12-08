@@ -1,0 +1,174 @@
+import { useEffect, useState, useCallback } from "react";
+import { toast } from "react-hot-toast";
+import { BadgeCheck, X } from "lucide-react";
+import { listStudents, getStudent, setStudentLeetcode } from "../../api/admin.api.js";
+import { card, input, primary, ghost, fmtDate, errMsg } from "./ui.js";
+import Empty from "./Empty.jsx";
+
+function StudentDetail({ id, onClose, onChanged }) {
+  const [data, setData] = useState(null);
+  const [handle, setHandle] = useState("");
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setData(await getStudent(id));
+    } catch (e) {
+      toast.error(errMsg(e, "Couldn't load student"));
+    }
+  }, [id]);
+  useEffect(() => { load(); }, [load]);
+
+  const changeHandle = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await setStudentLeetcode(id, { handle, reason });
+      toast.success(res.message);
+      setHandle("");
+      setReason("");
+      await load();
+      onChanged();
+    } catch (err) {
+      toast.error(errMsg(err, "Couldn't change it"));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const lc = data?.user.connectedPlatforms?.find((p) => p.platform === "leetcode");
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 flex justify-end" onClick={onClose}>
+      <div className="w-full max-w-xl h-full overflow-y-auto bg-[#0f0f0f] border-l border-white/10 p-5 text-white flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-start">
+          <div>
+            <h2 className="text-xl font-bold">{data?.user.fullname || data?.user.username || "..."}</h2>
+            <p className="text-sm text-zinc-500">{data?.user.email}</p>
+          </div>
+          <button onClick={onClose} className={ghost} aria-label="Close"><X size={16} /></button>
+        </div>
+        {data && (
+          <>
+            <div className={card}>
+              <p className="text-sm">LeetCode: <b>{lc?.username || "-"}</b> {lc?.isVerified ? <span className="text-emerald-400">verified</span> : <span className="text-amber-400">not verified</span>}</p>
+              <p className="text-sm mt-1">Achieved: <b>M{data.evaluation.actual}</b> · Predicted: <b>M{data.evaluation.predicted}</b></p>
+              <ul className="mt-3 text-xs text-zinc-400 flex flex-col gap-1">
+                {data.evaluation.levels.map((l) => (
+                  <li key={l.level}>{l.name}: {l.awarded ? "awarded" : `${l.criteria.filter((c) => c.met).length}/${l.criteria.length} requirements met`}</li>
+                ))}
+              </ul>
+            </div>
+            <div className={card}>
+              <h3 className="font-semibold mb-2">Newton scores</h3>
+              {!data.scores.length ? <p className="text-sm text-zinc-500">None yet.</p> : (
+                <ul className="text-sm flex flex-col gap-1">
+                  {data.scores.map((s) => (
+                    <li key={s._id}>{s.eventId?.title}: {s.score}/{s.eventId?.maxScore} ({s.percent}%)</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+            <form onSubmit={changeHandle} className={`${card} flex flex-col gap-2`}>
+              <h3 className="font-semibold">Change LeetCode account</h3>
+              <p className="text-xs text-zinc-500">Students can't change it themselves after their first milestone. The student will need to verify again, and this is recorded in the audit log.</p>
+              <input className={input} required maxLength={30} placeholder="New LeetCode username" value={handle} onChange={(e) => setHandle(e.target.value)} />
+              <input className={input} required minLength={5} maxLength={300} placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <button disabled={saving} className={`${primary} w-fit`}>{saving ? "Saving..." : "Change"}</button>
+            </form>
+            <div className={card}>
+              <h3 className="font-semibold mb-2">History</h3>
+              {!data.audit.length ? <p className="text-sm text-zinc-500">No changes recorded.</p> : (
+                <ul className="text-xs text-zinc-400 flex flex-col gap-1.5">
+                  {data.audit.map((a) => (
+                    <li key={a._id}><span className="text-zinc-200">{a.action}</span> by {a.actorId?.username || a.actorType} · {fmtDate(a.at)}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Students() {
+  const [filters, setFilters] = useState({ q: "", verified: "", year: "", page: 1 });
+  const [data, setData] = useState(null);
+  const [selected, setSelected] = useState(null);
+
+  const load = useCallback(async () => {
+    try {
+      const params = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== ""));
+      setData(await listStudents({ ...params, limit: 50 }));
+    } catch (e) {
+      toast.error(errMsg(e, "Couldn't load students"));
+    }
+  }, [filters]);
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  const set = (e) => setFilters((f) => ({ ...f, [e.target.name]: e.target.value, page: 1 }));
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-2">
+        <input name="q" value={filters.q} onChange={set} placeholder="Search name, email, username or LeetCode" className={`${input} flex-1 min-w-56`} />
+        <select name="verified" value={filters.verified} onChange={set} className={input}>
+          <option value="">All accounts</option>
+          <option value="true">LeetCode verified</option>
+          <option value="false">Not verified</option>
+        </select>
+        <input name="year" value={filters.year} onChange={set} placeholder="Grad year" inputMode="numeric" className={`${input} w-28`} />
+      </div>
+      <div className={`${card} p-0 overflow-x-auto`}>
+        {!data ? <Empty>Loading...</Empty> : !data.students.length ? <Empty>No students match.</Empty> : (
+          <table className="w-full text-sm">
+            <thead className="text-xs uppercase text-zinc-500 text-left">
+              <tr>
+                {["Student", "Year", "LeetCode", "Questions", "Peak", "Achieved", "Last sync"].map((h) => (
+                  <th key={h} className="px-4 py-3 font-medium">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.students.map((s) => (
+                <tr key={s._id} onClick={() => setSelected(s._id)} className="border-t border-white/[0.05] hover:bg-white/[0.03] cursor-pointer">
+                  <td className="px-4 py-2.5">
+                    <p className="font-medium">{s.fullname || s.username}</p>
+                    <p className="text-xs text-zinc-500">{s.email}</p>
+                  </td>
+                  <td className="px-4">{s.graduationYear ?? "-"}</td>
+                  <td className="px-4">
+                    <span className="inline-flex items-center gap-1">
+                      {s.leetcode?.handle || "-"}
+                      {s.leetcode?.verified && <BadgeCheck size={14} className="text-emerald-400" />}
+                    </span>
+                  </td>
+                  <td className="px-4">{s.totalQuestions ?? "-"}</td>
+                  <td className="px-4">{s.peakRating ?? "-"}</td>
+                  <td className="px-4">{s.actual ? `M${s.actual}` : "-"}</td>
+                  <td className="px-4 text-xs text-zinc-500">{s.lastSyncedAt ? new Date(s.lastSyncedAt).toLocaleDateString() : "never"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      {data && (
+        <div className="flex items-center gap-3 text-sm text-zinc-400">
+          <button disabled={filters.page <= 1} onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))} className={ghost}>Previous</button>
+          <span>Page {filters.page} of {pages} · {data.total} students</span>
+          <button disabled={filters.page >= pages} onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))} className={ghost}>Next</button>
+        </div>
+      )}
+      {selected && <StudentDetail id={selected} onClose={() => setSelected(null)} onChanged={load} />}
+    </div>
+  );
+}
+
+export default Students;

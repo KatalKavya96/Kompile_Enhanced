@@ -1,0 +1,44 @@
+// Small CSV reader for score uploads: handles quoted fields, "" escapes,
+// CRLF line endings and a header row. Returns { headers, rows }.
+export function parseCsv(text) {
+  const records = [];
+  let field = "";
+  let record = [];
+  let quoted = false;
+  const src = String(text ?? "").replace(/^\uFEFF/, "");
+  for (let i = 0; i < src.length; i += 1) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { field += '"'; i += 1; }
+      else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") { record.push(field); field = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && src[i + 1] === "\n") i += 1;
+      record.push(field); field = "";
+      if (record.some((f) => f.trim() !== "")) records.push(record);
+      record = [];
+    } else field += ch;
+  }
+  record.push(field);
+  if (record.some((f) => f.trim() !== "")) records.push(record);
+
+  const [head = [], ...body] = records;
+  const headers = head.map((h) => h.trim().toLowerCase());
+  const rows = body.map((r) => Object.fromEntries(headers.map((h, i) => [h, (r[i] ?? "").trim()])));
+  return { headers, rows };
+}
+
+// Maps CSV rows to { email | username, score }, reporting rows it can't use.
+export function toScoreRows(rows) {
+  const ok = [];
+  const bad = [];
+  rows.forEach((r, i) => {
+    const id = r.email ? { email: r.email } : r.username ? { username: r.username } : null;
+    const score = Number(r.score ?? r.marks);
+    if (!id || r.score === "" || !Number.isFinite(score)) bad.push({ rowNumber: i + 1, row: r }); // 1-based, header and blank lines not counted
+    else ok.push({ ...id, score });
+  });
+  return { ok, bad };
+}

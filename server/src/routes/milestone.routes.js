@@ -23,7 +23,10 @@ milestoneRouter.post("/submit", verifyJWT, requireOnboarding, syncLimiter, submi
 milestoneRouter.get("/user/:username", optionalJWT, getUserMilestones);
 
 export const adminMilestoneRouter = Router();
-adminMilestoneRouter.use(verifyJWT, requireRole("admin"));
+adminMilestoneRouter.use(verifyJWT, requireRole("admin"), (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 adminMilestoneRouter.route("/events").get(listEvents).post(createEvent);
 adminMilestoneRouter.post("/events/:eventId/scores", recordScores);
 adminMilestoneRouter.get("/submissions", listSubmissions);
