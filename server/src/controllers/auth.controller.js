@@ -33,7 +33,6 @@ const registerUser = asyncHandler(async (req, res) => {
     username,
     password,
     confirmPassword,
-    leetcodeUsername,
   } = req.body;
 
   if (!isAllowedEmail(email)) {
@@ -50,20 +49,13 @@ const registerUser = asyncHandler(async (req, res) => {
     throw new ApiError(409, "User with email or username already exists", []);
   }
 
-  const connectedPlatforms = [];
-  if (leetcodeUsername) {
-    connectedPlatforms.push({
-      platform: "leetcode",
-      username: leetcodeUsername,
-    });
-  }
-
+  // Platform handles are collected in onboarding, where they are validated
+  // and checked for uniqueness.
   const user = await User.create({
     email,
     password,
     username,
     isEmailVerified: false,
-    connectedPlatforms,
   });
 
   const { unHashedToken, hashedToken, tokenExpiry } =
@@ -122,7 +114,7 @@ const login = asyncHandler(async (req, res) => {
   );
 
   const loggedInUser = await User.findById(user._id).select(
-    "-password -refreshToken -emailVerificationToken -emailVerificationExpiry",
+    "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry",
   );
   const options = {
     httpOnly: true,
@@ -137,11 +129,9 @@ const login = asyncHandler(async (req, res) => {
     .json(
       new ApiResponse(
         200,
-        {
-          user: loggedInUser,
-          accessToken,
-          refreshToken,
-        },
+        // Tokens travel only in httpOnly cookies, never in the body, so a
+        // script on the page can't read them.
+        { user: loggedInUser },
         "User logged in successfully",
       ),
     );
@@ -288,7 +278,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
       .json(
         new ApiResponse(
           200,
-          { accessToken, newRefreshToken },
+          {},
           "Access token refreshed",
         ),
       );

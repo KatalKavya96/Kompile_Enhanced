@@ -67,7 +67,7 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret
 GOOGLE_CALLBACK_URL=http://localhost:8000/api/v1/auth/google/callback
 ```
 
-Register the same callback URL in your Google OAuth client. Set `RESEND_API_KEY` for email, `GITHUB_ACCESS_TOKEN` for GitHub stats, and `CLIST_USERNAME` and `CLIST_API_KEY` for the public contest calendar.
+Google login is optional: leave `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` blank and the app runs with email login only. If you set them, register the same callback URL in your Google OAuth client. Set `RESEND_API_KEY` for email, `GITHUB_ACCESS_TOKEN` for GitHub stats, and `CLIST_USERNAME` and `CLIST_API_KEY` for the public contest calendar.
 
 Create `client/.env` with the backend base URL.
 
@@ -92,3 +92,14 @@ npm run dev
 ```
 
 Open [localhost:5173](http://localhost:5173). On a fresh database, run `npm run seed:master-dsa` and `npm run seed:companies` from `server` to import the bundled Master DSA, Advanced DSA, and company question data. The Love Babbar and Striver A2Z migrations read from existing MongoDB source collections.
+
+## Upgrading an existing database
+
+Phase 1 added onboarding. Every student must give a graduation year and a LeetCode username before using the app. To mark existing students who already have both, run a dry run first and then apply it.
+
+```bash
+cd server
+npm run migrate:phase1            # report only
+npm run migrate:phase1 -- --apply # write changes
+```
+

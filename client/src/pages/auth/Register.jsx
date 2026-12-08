@@ -4,6 +4,7 @@ import GridComponent from "../../components/GridComponent";
 import { registerUser } from "../../api/auth.api";
 import toast from "react-hot-toast";
 import DigitalRain from "../../components/DigitalRain";
+import { useAuthProviders } from "../../components/hooks/useAuthProviders";
 
 
 const ArrowLeft = () => (
@@ -115,6 +116,7 @@ function Register() {
     confirm: "",
   });
   const navigate = useNavigate();
+  const providers = useAuthProviders();
 
   const handleChange = (e) =>
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -342,6 +344,8 @@ function Register() {
                 </button>
 
                
+                {providers.google && (
+                  <>
                 <div className="flex items-center gap-3 my-1">
                   <div className="flex-1 h-px bg-[#2e2e2e]" />
                   <span className="text-zinc-500 text-xs">or</span>
@@ -362,6 +366,8 @@ function Register() {
                   </svg>
                   Sign up with Google
                 </a>
+                  </>
+                )}
               </form>
             </div>
 

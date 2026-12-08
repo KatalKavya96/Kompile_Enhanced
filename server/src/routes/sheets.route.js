@@ -7,6 +7,7 @@ import {
   getBookmarks,
 } from "../controllers/sheets.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { requireOnboarding } from "../middlewares/onboarding.middleware.js";
 import { validate } from "../middlewares/validator.middleware.js";
 import {
   sheetIdParamValidator,
@@ -15,7 +16,7 @@ import {
 
 const router = Router();
 
-router.use(verifyJWT);
+router.use(verifyJWT, requireOnboarding);
 
 router.route("/").get(getAllSheets);
 

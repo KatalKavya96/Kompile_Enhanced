@@ -58,6 +58,9 @@ export const UserProvider = ({ children }) => {
         email: data.email || prev.email,
         isEmailVerified: data.isEmailVerified ?? prev.isEmailVerified,
         authProvider: data.authProvider || prev.authProvider || "local",
+        role: data.role || prev.role || "student",
+        onboardingComplete: data.onboardingComplete ?? prev.onboardingComplete ?? false,
+        graduationYear: data.education?.graduationYear ?? prev.graduationYear,
         avatar: data.avatar?.url || data.avatar || prev.avatar,
         platform_data: normalizePlatformData(data, prev.platform_data),
       };

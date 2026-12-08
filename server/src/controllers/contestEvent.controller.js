@@ -1,3 +1,4 @@
+import { recordAudit } from "../utils/audit.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ContestEvent } from "../models/contestEvent.models.js";
@@ -54,6 +55,7 @@ export const getTodayContests = asyncHandler(async (req, res) => {
 
 export const syncContestEvents = asyncHandler(async (req, res) => {
   const count = await fetchAndStoreContests();
+  await recordAudit({ req, action: "contests.sync", targetType: "contestEvents", after: { upserted: count } });
   return res
     .status(200)
     .json(new ApiResponse(200, { upserted: count }, "Contest sync complete"));

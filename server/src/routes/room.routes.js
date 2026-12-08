@@ -23,22 +23,23 @@ import {
 } from "../validators/index.js";
 import { validate } from "../middlewares/validator.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { requireOnboarding } from "../middlewares/onboarding.middleware.js";
 
 const router = Router();
 
-router.route("/").post(verifyJWT, createRoomValidator(), validate, createRoom);
+router.route("/").post(verifyJWT, requireOnboarding, createRoomValidator(), validate, createRoom);
 router
   .route("/join-room")
-  .post(verifyJWT, joinRoomValidator(), validate, joinRoom);
-router.route("/mine").get(verifyJWT, getMyRooms);
+  .post(verifyJWT, requireOnboarding, joinRoomValidator(), validate, joinRoom);
+router.route("/mine").get(verifyJWT, requireOnboarding, getMyRooms);
 router
   .route("/:roomId")
-  .get(verifyJWT, roomIdValidator(), validate, getRoomDetail);
+  .get(verifyJWT, requireOnboarding, roomIdValidator(), validate, getRoomDetail);
 router
   .route("/:roomId/leave")
-  .post(verifyJWT, roomIdValidator(), validate, leaveRoomHandler);
+  .post(verifyJWT, requireOnboarding, roomIdValidator(), validate, leaveRoomHandler);
 
-const contestAccess = [verifyJWT, roomIdValidator(), validate];
+const contestAccess = [verifyJWT, requireOnboarding, roomIdValidator(), validate];
 
 router.route("/:roomId/contests")
   .get(...contestAccess, listRoomContests)

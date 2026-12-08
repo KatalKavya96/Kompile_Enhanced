@@ -58,6 +58,12 @@ const userSchema = new Schema(
       type: Boolean,
       default: false,
     },
+    // Set once the student has given their graduation year and LeetCode
+    // username. Until then every app route answers 403 ONBOARDING_REQUIRED.
+    onboardingCompletedAt: {
+      type: Date,
+      default: null,
+    },
     refreshToken: {
       type: String,
     },
@@ -145,8 +151,14 @@ const userSchema = new Schema(
   },
   {
     timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
   },
 );
+
+userSchema.virtual("onboardingComplete").get(function () {
+  return Boolean(this.onboardingCompletedAt);
+});
 
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;

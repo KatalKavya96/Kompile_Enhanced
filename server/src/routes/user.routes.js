@@ -3,21 +3,26 @@ import {
   updateBasicInfo,
   getBasicInfo,
   getUserData,
+  completeOnboarding,
 } from "../controllers/user.controller.js";
 import { validate } from "../middlewares/validator.middleware.js";
 import { userUpdateBasicInfoValidator } from "../validators/index.js";
-import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { optionalJWT, verifyJWT } from "../middlewares/auth.middleware.js";
+import { requireOnboarding } from "../middlewares/onboarding.middleware.js";
 import { getUserStats } from "../controllers/platform.controller.js";
 
 let router = Router();
 
+// Onboarding itself must work before onboarding is complete.
+router.route("/me/onboarding").patch(verifyJWT, completeOnboarding);
+
 router
   .route("/update-basic-info")
-  .put(verifyJWT, userUpdateBasicInfoValidator(), validate, updateBasicInfo);
+  .put(verifyJWT, requireOnboarding, userUpdateBasicInfoValidator(), validate, updateBasicInfo);
 
-router.route("/profile/:username").get(getUserData);
+router.route("/profile/:username").get(optionalJWT, getUserData);
 router.route("/get-basic-info").get(verifyJWT, getBasicInfo);
-router.route("/get-basic-info/:username").get(getBasicInfo);
-router.route("/stats").get(verifyJWT, getUserStats);
+router.route("/get-basic-info/:username").get(optionalJWT, getBasicInfo);
+router.route("/stats").get(verifyJWT, requireOnboarding, getUserStats);
 
 export default router;

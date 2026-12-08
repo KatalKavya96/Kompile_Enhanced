@@ -3,7 +3,12 @@ import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { User } from "../models/user.models.js";
 import { isAllowedEmail } from "../utils/email-domain.js";
 
-passport.use(
+// Google sign-in is optional: without both keys the strategy is not
+// registered and the Google routes answer 503 instead of crashing the server.
+export const isGoogleAuthConfigured = (env = process.env) =>
+  Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim());
+
+if (isGoogleAuthConfigured()) passport.use(
   new GoogleStrategy(
     {
       clientID: process.env.GOOGLE_CLIENT_ID,
