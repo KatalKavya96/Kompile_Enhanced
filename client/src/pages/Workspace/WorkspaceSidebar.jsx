@@ -13,6 +13,7 @@ import {
   BarChart2,
   DoorOpen,
   Award,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 
@@ -44,6 +45,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
       label: "Company-Wise Kit",
       to: "/workspace/company-kit",
     },
+    ...(user?.role === "admin" ? [{ icon: ShieldCheck, label: "Admin", to: "/workspace/admin" }] : []),
   ];
   return (
     <>

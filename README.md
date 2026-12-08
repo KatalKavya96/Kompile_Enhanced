@@ -117,3 +117,13 @@ Each level has two kinds of requirements. LeetCode requirements (question count,
 
 Awards are permanent and can't be edited or deleted. After a student's first award, their LeetCode account is locked. Everyone can see a student's achieved milestone; only the student and admins see the predicted one. Default levels live in `server/src/config/milestoneDefaults.js` and are copied to the database the first time they're needed.
 
+## Admin console
+
+Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has four sections:
+- **Reviews:** approve milestone requests, or decline them with a note.
+- **Newton scores:** create contests and mocks, then upload a CSV with `email` (or `username`) and `score` columns.
+- **Students:** search and filter, see each student's progress and history, and change a locked LeetCode account with a reason.
+- **Audit log:** a read-only list of every sensitive change.
+
+Every admin API checks the role on the server and is never cached. Make someone an admin with `npm run set-role`.
+
