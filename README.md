@@ -131,3 +131,9 @@ Every admin API checks the role on the server and is never cached. Make someone 
 
 The Community page shows the pod leaderboard. You can rank students by questions solved, peak rating, current rating or milestone, and filter by batch (graduation year) or milestone. Only onboarded students with a verified LeetCode account are ranked, using that account's own stats. Admins aren't ranked. Tied students share a rank (1, 2, 2, 4), and each student always sees their own rank. Results are cached for 60 seconds (`LEADERBOARD_CACHE_MS`), and the cache is cleared whenever a milestone is awarded.
 
+## Contest calendar and resources
+
+The contest calendar shows LeetCode, Codeforces and CodeChef by default, and you can filter by platform. The API accepts `platforms=leetcode,codeforces,...` and returns at most 100 days per request.
+
+The Resources page (`/workspace/resources`) has four tabs: Sheets, Company-wise, Newton OAs and External. Admins add and remove the Newton OA and external links on that page. Only http(s) links are accepted, and every change is audited. Room leaderboards for LeetCode metrics now use the same verified-account rules as the pod leaderboard.
+

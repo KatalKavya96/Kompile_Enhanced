@@ -42,13 +42,14 @@ export function rankRows(rows, metric) {
   });
 }
 
-async function loadRows({ year, level }) {
+export async function loadRows({ year = null, level = null, userIds = null } = {}) {
   const userMatch = {
     role: "student",
     onboardingCompletedAt: { $ne: null },
     connectedPlatforms: { $elemMatch: { platform: "leetcode", isVerified: true } },
   };
   if (year) userMatch["education.graduationYear"] = year;
+  if (userIds) userMatch._id = { $in: userIds };
 
   const users = await User.find(userMatch)
     .select("username fullname avatar education.graduationYear connectedPlatforms")
