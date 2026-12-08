@@ -127,3 +127,7 @@ Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It h
 
 Every admin API checks the role on the server and is never cached. Make someone an admin with `npm run set-role`.
 
+## Leaderboards
+
+The Community page shows the pod leaderboard. You can rank students by questions solved, peak rating, current rating or milestone, and filter by batch (graduation year) or milestone. Only onboarded students with a verified LeetCode account are ranked, using that account's own stats. Admins aren't ranked. Tied students share a rank (1, 2, 2, 4), and each student always sees their own rank. Results are cached for 60 seconds (`LEADERBOARD_CACHE_MS`), and the cache is cleared whenever a milestone is awarded.
+

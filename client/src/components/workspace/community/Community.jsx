@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { LayoutList, Diamond, Trophy, Zap } from "lucide-react";
 import Leaderboard from "./Leaderboard";
+import PodLeaderboard from "./PodLeaderboard";
 import { useLeaderboard } from "../../hooks/useLeaderboard";
 
 const tabs = [
@@ -31,11 +32,18 @@ const roomTabs = [...tabs, {
   valueLabel: "Points",
 }];
 
+// Global view: the pod leaderboard (verified accounts, batch and milestone
+// filters). Rooms keep their own member leaderboard.
 function Community({ roomId = null }) {
-  const scope = roomId ? "room" : "global";
+  if (!roomId) return <PodLeaderboard />;
+  return <RoomLeaderboard roomId={roomId} />;
+}
+
+function RoomLeaderboard({ roomId }) {
+  const scope = "room";
   const [selectedTab, setSelectedTab] = useState("totalQuestions");
 
-  const availableTabs = roomId ? roomTabs : tabs;
+  const availableTabs = roomTabs;
   const activeTab = availableTabs.find((t) => t.key === selectedTab);
 
   const { entries, page, loading, error, hasMore, nextPage, prevPage } =

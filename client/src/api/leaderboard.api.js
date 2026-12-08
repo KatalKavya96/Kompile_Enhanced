@@ -17,3 +17,8 @@ export const fetchRoomLeaderboard = async ({ roomId, metric }) => {
   });
   return data.data;
 };
+
+export const fetchPodLeaderboard = async (params) => {
+  const { data } = await axiosInstance.get("/leaderboard/pod", { params });
+  return data.data;
+};

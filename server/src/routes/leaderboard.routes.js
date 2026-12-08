@@ -11,12 +11,16 @@ import {
   getGlobalLeaderboard,
   getRoomLeaderboard,
 } from "../controllers/leaderboard.controller.js";
+import { getPodRankings } from "../controllers/rankings.controller.js";
 
 const router = Router();
 
 router
   .route("/leaderboard")
   .get(verifyJWT, requireOnboarding, cacheFor(60, "private"), leaderboardQueryValidator(), validate, getGlobalLeaderboard);
+
+// Pod leaderboards: verified accounts only; global, by batch and by milestone.
+router.get("/pod", verifyJWT, requireOnboarding, cacheFor(30, "private"), getPodRankings);
 
 router
   .route("/rooms/:roomId/leaderboard")
