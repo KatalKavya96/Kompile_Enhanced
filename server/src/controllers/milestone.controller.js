@@ -11,6 +11,7 @@ import {
 } from "../models/milestone.models.js";
 import { evaluateUserMilestones, getMilestoneLevels } from "../services/milestone.service.js";
 import { recordAudit } from "../utils/audit.js";
+import { clearRankingsCache } from "../services/rankings.service.js";
 
 const MAX_SCORES_PER_REQUEST = 200;
 const isId = (v) => typeof v === "string" && mongoose.isValidObjectId(v);
@@ -227,6 +228,7 @@ export const approveSubmission = asyncHandler(async (req, res) => {
     targetId: submission.userId,
     after: { level: submission.level, submissionId: submission._id },
   });
+  clearRankingsCache(); // a new award changes milestone leaderboards at once
   return res.status(200).json(new ApiResponse(200, { award }, `Milestone ${submission.level} awarded`));
 });
 
