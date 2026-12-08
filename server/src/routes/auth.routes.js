@@ -1,5 +1,6 @@
 import { Router } from "express";
-import passport from "passport";
+import passport, { isGoogleAuthConfigured } from "../config/passport.js";
+import { ApiError } from "../utils/api-error.js";
 import {
   changeCurrentPassword,
   forgotPasswordRequest,
@@ -35,14 +36,28 @@ router.route("/verify-email/:verificationToken").get(verifyEmail);
 router.route("/refresh-token").post(refreshAccessToken);
 router.route("/resend-email-verification").post(authLimiter, resendEmailVerification);
 
+// Which sign-in methods the client should offer.
+router.route("/providers").get((req, res) => {
+  res.json({ success: true, data: { google: isGoogleAuthConfigured(), email: true } });
+});
+
+const requireGoogle = (req, res, next) => {
+  if (!isGoogleAuthConfigured()) {
+    throw new ApiError(503, "Google sign-in is not available. Use your email and password.");
+  }
+  next();
+};
+
 // Google OAuth — session:false because the app uses stateless JWT cookies
 router.route("/google").get(
+  requireGoogle,
   passport.authenticate("google", {
     scope: ["profile", "email"],
     session: false,
   }),
 );
 router.route("/google/callback").get(
+  requireGoogle,
   passport.authenticate("google", {
     session: false,
     failureRedirect: `${process.env.CLIENT_URL}/login?error=google_auth_failed`,

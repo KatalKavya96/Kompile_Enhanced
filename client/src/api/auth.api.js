@@ -107,3 +107,17 @@ export const updateBasicInfo = async ({
   });
   return data;
 };
+
+export const getAuthProviders = async () => {
+  const { data } = await axiosInstance.get("/auth/providers");
+  return data;
+};
+
+export const completeOnboarding = async ({ graduationYear, leetcodeUsername, codeforcesUsername }) => {
+  const { data } = await axiosInstance.patch("/users/me/onboarding", {
+    graduationYear,
+    leetcodeUsername,
+    codeforcesUsername,
+  });
+  return data;
+};

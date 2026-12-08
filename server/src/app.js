@@ -80,6 +80,7 @@ app.use((err, req, res, next) => {
   return res.status(statusCode).json({
     success: false,
     message: err.message || "Request failed",
+    ...(err.code && typeof err.code === "string" ? { code: err.code } : {}),
     errors: err.errors || [],
   });
 });

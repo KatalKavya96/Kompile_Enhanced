@@ -24,6 +24,17 @@ describe("app without a database", () => {
     expect(res.status).toBe(400);
   });
 
+  it("tells the client which sign-in methods exist", async () => {
+    const res = await request(app).get("/api/v1/auth/providers");
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ google: true, email: true });
+  });
+
+  it("onboarding needs a login", async () => {
+    const res = await request(app).patch("/api/v1/users/me/onboarding").send({});
+    expect(res.status).toBe(401);
+  });
+
   it.each([
     ["post", "/api/v1/platforms/sync/github"],
     ["post", "/api/v1/platforms/sync/gfg"],

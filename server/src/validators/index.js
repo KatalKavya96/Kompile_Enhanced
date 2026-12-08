@@ -58,17 +58,20 @@ const userResetForgotPasswordValidator = () => {
 
 const userUpdateBasicInfoValidator = () => {
   return [
-    body("firstName").optional({ checkFalsy: true }).trim(),
-    body("lastName").optional({ checkFalsy: true }).trim(),
+    body("firstName").optional({ checkFalsy: true }).isString().withMessage("firstName must be text").bail().trim().isLength({ max: 100 }),
+    body("lastName").optional({ checkFalsy: true }).isString().withMessage("lastName must be text").bail().trim().isLength({ max: 100 }),
     body("bio")
       .optional({ checkFalsy: true })
+      .isString()
+      .withMessage("bio must be text")
+      .bail()
       .trim()
       .isLength({ max: 200 })
       .withMessage("Bio cannot exceed 200 characters"),
-    body("country").optional({ checkFalsy: true }).trim(),
-    body("college").optional({ checkFalsy: true }).trim(),
-    body("degree").optional({ checkFalsy: true }).trim(),
-    body("branch").optional({ checkFalsy: true }).trim(),
+    body("country").optional({ checkFalsy: true }).isString().withMessage("country must be text").bail().trim().isLength({ max: 100 }),
+    body("college").optional({ checkFalsy: true }).isString().withMessage("college must be text").bail().trim().isLength({ max: 100 }),
+    body("degree").optional({ checkFalsy: true }).isString().withMessage("degree must be text").bail().trim().isLength({ max: 100 }),
+    body("branch").optional({ checkFalsy: true }).isString().withMessage("branch must be text").bail().trim().isLength({ max: 100 }),
     body("graduationYear")
       .optional({ checkFalsy: true })
       .custom((val) => {

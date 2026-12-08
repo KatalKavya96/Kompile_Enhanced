@@ -2,6 +2,101 @@ import { asyncHandler } from "../utils/async-handler.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { User } from "../models/user.models.js";
+import { recordAudit } from "../utils/audit.js";
+import {
+  applyHandle,
+  assertHandleAvailable,
+  graduationYearRange,
+  normalizeHandle,
+} from "../utils/handles.js";
+
+const PRIVATE_FIELDS =
+  "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry";
+
+// What anyone may see about a student. Email, role, sign-in details and
+// onboarding state stay private to the student and admins.
+const PUBLIC_FIELDS =
+  "username fullname avatar bio country education connectedPlatforms.platform connectedPlatforms.username connectedPlatforms.isVerified stats createdAt";
+
+function parseGraduationYear(value, { required }) {
+  if (value === undefined || value === null || value === "") {
+    if (required) throw new ApiError(400, "Graduation year is required");
+    return undefined;
+  }
+  const year = Number(value);
+  const { min, max } = graduationYearRange();
+  if (!Number.isInteger(year) || year < min || year > max) {
+    throw new ApiError(400, `Graduation year must be between ${min} and ${max}`);
+  }
+  return year;
+}
+
+// Applies LeetCode / Codeforces handle changes with uniqueness checks and
+// returns the audit entries to write once the user is saved.
+async function applyHandleChanges(user, { leetcode, codeforces }, { leetcodeRequired }) {
+  const changes = [];
+  for (const [platform, raw] of [
+    ["leetcode", leetcode],
+    ["codeforces", codeforces],
+  ]) {
+    if (raw === undefined) continue;
+    const handle = normalizeHandle(platform, raw);
+    if (platform === "leetcode" && leetcodeRequired && !handle) {
+      throw new ApiError(400, "LeetCode username is required");
+    }
+    await assertHandleAvailable(platform, handle, user._id);
+    const change = applyHandle(user, platform, handle);
+    if (change) changes.push({ platform, ...change });
+  }
+  return changes;
+}
+
+async function auditHandleChanges(req, user, changes) {
+  for (const { platform, before, after } of changes) {
+    await recordAudit({
+      req,
+      action: "handle.change",
+      targetType: "user",
+      targetId: user._id,
+      before: { platform, handle: before || null },
+      after: { platform, handle: after || null },
+    });
+  }
+}
+
+const completeOnboarding = asyncHandler(async (req, res) => {
+  const { graduationYear, leetcodeUsername, codeforcesUsername } = req.body;
+  const user = await User.findById(req.user._id);
+  if (!user) throw new ApiError(404, "User not found");
+
+  const year = parseGraduationYear(graduationYear, { required: true });
+  if (leetcodeUsername === undefined) throw new ApiError(400, "LeetCode username is required");
+  const changes = await applyHandleChanges(
+    user,
+    { leetcode: leetcodeUsername, codeforces: codeforcesUsername },
+    { leetcodeRequired: true },
+  );
+
+  if (!user.education) user.education = {};
+  user.education.graduationYear = year;
+  const firstTime = !user.onboardingCompletedAt;
+  if (firstTime) user.onboardingCompletedAt = new Date();
+  await user.save({ validateBeforeSave: false });
+
+  await auditHandleChanges(req, user, changes);
+  if (firstTime) {
+    await recordAudit({
+      req,
+      action: "onboarding.complete",
+      targetType: "user",
+      targetId: user._id,
+      after: { graduationYear: year },
+    });
+  }
+
+  const updated = await User.findById(user._id).select(PRIVATE_FIELDS);
+  return res.status(200).json(new ApiResponse(200, { user: updated }, "Onboarding complete"));
+});
 
 const updateBasicInfo = asyncHandler(async (req, res) => {
   const {
@@ -33,42 +128,24 @@ const updateBasicInfo = asyncHandler(async (req, res) => {
   if (college !== undefined) user.education.institution = college;
   if (degree !== undefined) user.education.degree = degree;
   if (branch !== undefined) user.education.branch = branch;
-  if (graduationYear !== undefined) {
-    const num = Number(graduationYear);
-    user.education.graduationYear =
-      graduationYear && !isNaN(num) ? num : undefined;
+  if (graduationYear !== undefined && graduationYear !== "") {
+    user.education.graduationYear = parseGraduationYear(graduationYear, { required: true });
   }
 
-  // Upsert connected platforms
-  const finalLeetcode =
-    leetcodeUsername !== undefined ? leetcodeUsername : leetcodeusername;
-  const finalCodeforces =
-    codeforcesUsername !== undefined ? codeforcesUsername : codeforcesusername;
-
-  const platformUpdates = [
-    { key: "leetcode", username: finalLeetcode },
-    { key: "codeforces", username: finalCodeforces },
-  ];
-
-  for (const { key, username } of platformUpdates) {
-    if (username === undefined) continue;
-    if (typeof username !== "string") {
-      throw new ApiError(400, `${key} username must be a string`);
-    }
-    const handle = username.trim();
-    const existing = user.connectedPlatforms.find((p) => p.platform === key);
-    if (existing) {
-      existing.username = handle;
-    } else if (handle) {
-      user.connectedPlatforms.push({ platform: key, username: handle });
-    }
-  }
+  const changes = await applyHandleChanges(
+    user,
+    {
+      leetcode: leetcodeUsername !== undefined ? leetcodeUsername : leetcodeusername,
+      codeforces: codeforcesUsername !== undefined ? codeforcesUsername : codeforcesusername,
+    },
+    // Once onboarded, a student can change their LeetCode username but not remove it.
+    { leetcodeRequired: Boolean(user.onboardingCompletedAt) },
+  );
 
   await user.save({ validateBeforeSave: false });
+  await auditHandleChanges(req, user, changes);
 
-  const updatedUser = await User.findById(user._id).select(
-    "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry",
-  );
+  const updatedUser = await User.findById(user._id).select(PRIVATE_FIELDS);
   return res
     .status(200)
     .json(
@@ -80,17 +157,22 @@ const updateBasicInfo = asyncHandler(async (req, res) => {
     );
 });
 
+// The owner and admins get the full record; everyone else gets PUBLIC_FIELDS.
+async function findProfile(username, viewer) {
+  const user = await User.findOne({ username: String(username).toLowerCase() }).select(PRIVATE_FIELDS);
+  if (!user) throw new ApiError(404, "User not found");
+  const canSeePrivate =
+    viewer && (String(viewer._id) === String(user._id) || viewer.role === "admin");
+  if (canSeePrivate) return user;
+  return User.findById(user._id).select(PUBLIC_FIELDS);
+}
+
 const getBasicInfo = asyncHandler(async (req, res) => {
-  const username = req.params.username || req.user?.username;
   let user;
-  if (username) {
-    user = await User.findOne({ username }).select(
-      "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry",
-    );
+  if (req.params.username) {
+    user = await findProfile(req.params.username, req.user);
   } else if (req.user?._id) {
-    user = await User.findById(req.user._id).select(
-      "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry",
-    );
+    user = await User.findById(req.user._id).select(PRIVATE_FIELDS);
   }
   if (!user) {
     throw new ApiError(404, "User not found");
@@ -101,16 +183,10 @@ const getBasicInfo = asyncHandler(async (req, res) => {
 });
 
 const getUserData = asyncHandler(async (req, res) => {
-  const { username } = req.params;
-  const user = await User.findOne({ username }).select(
-    "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry",
-  );
-  if (!user) {
-    throw new ApiError(404, "User not found");
-  }
+  const user = await findProfile(req.params.username, req.user);
   return res
     .status(200)
     .json(new ApiResponse(200, { user }, "User data fetched successfully"));
 });
 
-export { updateBasicInfo, getBasicInfo, getUserData };
+export { updateBasicInfo, getBasicInfo, getUserData, completeOnboarding };

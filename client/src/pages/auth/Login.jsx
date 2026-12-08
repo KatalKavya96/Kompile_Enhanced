@@ -5,6 +5,7 @@ import { UserContext } from "../../context/UserContext";
 import GridComponent from "../../components/GridComponent";
 import { loginUser } from "../../api/auth.api";
 import DigitalRain from "../../components/DigitalRain";
+import { useAuthProviders } from "../../components/hooks/useAuthProviders";
 import { toast } from "react-hot-toast";
 
 const ArrowLeft = () => (
@@ -109,6 +110,7 @@ function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const providers = useAuthProviders();
 
   const { login } = useContext(UserContext);
 
@@ -301,6 +303,8 @@ function Login() {
                   )}
                 </button>
 
+                {providers.google && (
+                  <>
                 <div className="flex items-center gap-3 my-1">
                   <div className="flex-1 h-px bg-[#2e2e2e]" />
                   <span className="text-zinc-500 text-xs">or</span>
@@ -332,6 +336,8 @@ function Login() {
                   </svg>
                   Continue with Google
                 </a>
+                  </>
+                )}
 
                 <p className="text-center text-gray-400 text-sm mt-1">
                   Don't have an account?{" "}

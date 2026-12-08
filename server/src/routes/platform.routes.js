@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { requireOnboarding } from "../middlewares/onboarding.middleware.js";
 import { syncLimiter, cacheFor } from "../middlewares/security.middleware.js";
 import {
   syncLeetcodeProfile,
@@ -11,14 +12,14 @@ import {
 
 const router = Router();
 
-router.route("/sync/leetcode").post(verifyJWT, syncLimiter, syncLeetcodeProfile);
-router.route("/sync/codeforces").post(verifyJWT, syncLimiter, syncCodeforcesProfile);
-router.route("/sync/all").post(verifyJWT, syncLimiter, syncAllProfiles);
+router.route("/sync/leetcode").post(verifyJWT, requireOnboarding, syncLimiter, syncLeetcodeProfile);
+router.route("/sync/codeforces").post(verifyJWT, requireOnboarding, syncLimiter, syncCodeforcesProfile);
+router.route("/sync/all").post(verifyJWT, requireOnboarding, syncLimiter, syncAllProfiles);
 
-router.route("/stats").get(verifyJWT, getUserStats);
+router.route("/stats").get(verifyJWT, requireOnboarding, getUserStats);
 router.route("/stats/:username").get(cacheFor(60), getUserStats);
 
-router.route("/:platform").get(verifyJWT, getSpecificPlatformData);
+router.route("/:platform").get(verifyJWT, requireOnboarding, getSpecificPlatformData);
 router.route("/:platform/:username").get(cacheFor(60), getSpecificPlatformData);
 
 export default router;

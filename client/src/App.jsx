@@ -14,6 +14,7 @@ const Register = lazy(() => import("./pages/auth/Register.jsx"));
 const EmailVerification = lazy(() => import("./pages/auth/EmailVerification.jsx"));
 const Forgotpassword = lazy(() => import("./pages/auth/Forgotpassword.jsx"));
 const OAuthSuccess = lazy(() => import("./pages/auth/OAuthSuccess.jsx"));
+const Onboarding = lazy(() => import("./pages/auth/Onboarding.jsx"));
 const Profile = lazy(() => import("./pages/profile/Profile.jsx"));
 const CompanyDashboard = lazy(() => import("./pages/CompanyWiseKit/CompanyDashboard.jsx"));
 const Contest = lazy(() => import("./pages/event/Contest.jsx"));
@@ -37,7 +38,10 @@ const PageLoader = () => (
   </div>
 );
 
-const ProtectedRoute = ({ children }) => {
+const needsOnboarding = (user) => user.role !== "admin" && !user.onboardingComplete;
+
+// skipOnboarding is only for the onboarding page itself.
+const ProtectedRoute = ({ children, skipOnboarding = false }) => {
   const { user, isAuthLoading } = useContext(UserContext);
 
   if (isAuthLoading) {
@@ -57,6 +61,10 @@ const ProtectedRoute = ({ children }) => {
   // Google OAuth users are always verified; skip this check for them
   if (!user.isEmailVerified && user.authProvider !== "google") {
     return <Navigate to="/verify-email" replace />;
+  }
+
+  if (!skipOnboarding && needsOnboarding(user)) {
+    return <Navigate to="/onboarding" replace />;
   }
 
   return children;
@@ -166,6 +174,14 @@ function App() {
         />
 
         <Route path="/oauth-success" element={<OAuthSuccess />} />
+        <Route
+          path="/onboarding"
+          element={
+            <ProtectedRoute skipOnboarding>
+              <Onboarding />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/profile"
           element={

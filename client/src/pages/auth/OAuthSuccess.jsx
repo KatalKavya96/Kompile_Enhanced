@@ -14,7 +14,8 @@ function OAuthSuccess() {
         const data = res?.data || res;
         if (data) {
           login(data);
-          navigate("/workspace", { replace: true });
+          const needsOnboarding = data.role !== "admin" && !data.onboardingComplete;
+          navigate(needsOnboarding ? "/onboarding" : "/workspace", { replace: true });
         } else {
           navigate("/login?error=oauth_failed", { replace: true });
         }

@@ -1,0 +1,61 @@
+import { User } from "../models/user.models.js";
+import { ApiError } from "./api-error.js";
+
+// LeetCode usernames: letters, digits, "_" and "-". Codeforces also allows ".".
+const HANDLE_RULES = {
+  leetcode: /^[A-Za-z0-9_-]{1,30}$/,
+  codeforces: /^[A-Za-z0-9_.-]{3,24}$/,
+};
+
+export const SUPPORTED_PLATFORMS = Object.keys(HANDLE_RULES);
+
+// Returns the trimmed handle, "" for an empty value, or throws 400.
+export function normalizeHandle(platform, value) {
+  if (value === undefined || value === null) return "";
+  if (typeof value !== "string") throw new ApiError(400, `${platform} username must be a string`);
+  const handle = value.trim();
+  if (handle === "") return "";
+  if (!HANDLE_RULES[platform]?.test(handle)) {
+    throw new ApiError(400, `That doesn't look like a valid ${platform} username`);
+  }
+  return handle;
+}
+
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// A handle can belong to one student only (case-insensitive), so nobody can
+// link a friend's stronger account. Phase 2 adds ownership verification.
+export async function assertHandleAvailable(platform, handle, userId) {
+  if (!handle) return;
+  const taken = await User.exists({
+    _id: { $ne: userId },
+    connectedPlatforms: {
+      $elemMatch: { platform, username: { $regex: `^${escapeRegex(handle)}$`, $options: "i" } },
+    },
+  });
+  if (taken) {
+    throw new ApiError(409, `This ${platform} account is already linked to another student`);
+  }
+}
+
+// Sets a platform handle on a user document (not saved). Returns
+// { before, after } when it changed, or null when nothing changed.
+export function applyHandle(user, platform, handle) {
+  const existing = user.connectedPlatforms.find((p) => p.platform === platform);
+  const before = existing?.username || "";
+  if (before === handle) return null;
+  if (existing && handle) {
+    existing.username = handle;
+    existing.isVerified = false;
+  } else if (existing && !handle) {
+    user.connectedPlatforms = user.connectedPlatforms.filter((p) => p.platform !== platform);
+  } else if (handle) {
+    user.connectedPlatforms.push({ platform, username: handle });
+  }
+  return { before, after: handle };
+}
+
+export function graduationYearRange(now = new Date()) {
+  const year = now.getFullYear();
+  return { min: year - 1, max: year + 6 };
+}

@@ -25,6 +25,8 @@ export async function createUser(overrides = {}) {
     username: `student${counter}`,
     password: "correct-horse-battery",
     isEmailVerified: true,
+    // Most suites test onboarded students; onboarding tests pass null.
+    onboardingCompletedAt: new Date(),
     ...overrides,
   });
 }
