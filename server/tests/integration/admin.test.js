@@ -16,7 +16,7 @@ const { MilestoneAward, MilestoneSubmission } = await import("../../src/models/m
 const { AuditLog } = await import("../../src/models/auditLog.models.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
 
-beforeAll(() => connectTestDb("admin"));
+beforeAll(() => connectTestDb("admin_console"));
 beforeEach(() => resetDb());
 afterAll(() => disconnectTestDb());
 
