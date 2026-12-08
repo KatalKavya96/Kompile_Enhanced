@@ -141,7 +141,7 @@ describe("profile updates after onboarding", () => {
   it("rejects non-text profile fields", async () => {
     const agent = await loginAs(app, await createUser());
     const res = await agent.put("/api/v1/users/update-basic-info").send({ bio: { long: "x" } });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(422);
   });
 });
 
