@@ -4,7 +4,17 @@ import axios from "axios";
 import Calendar from "../../components/Calendar";
 import ContestCard from "../../components/ContestCard";
 
+// The pod tracks LeetCode first; Codeforces and CodeChef are optional.
+const PLATFORM_FILTERS = [
+  { key: "pod", label: "LeetCode, CF, CodeChef", value: "leetcode,codeforces,codechef" },
+  { key: "leetcode", label: "LeetCode", value: "leetcode" },
+  { key: "codeforces", label: "Codeforces", value: "codeforces" },
+  { key: "codechef", label: "CodeChef", value: "codechef" },
+  { key: "all", label: "All", value: null },
+];
+
 export default function Contest() {
+  const [platform, setPlatform] = useState("pod");
   const [contests, setContests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -30,6 +40,9 @@ export default function Contest() {
             params: {
               start: monthStart.toISOString(),
               end: monthEnd.toISOString(),
+              ...(PLATFORM_FILTERS.find((p) => p.key === platform)?.value
+                ? { platforms: PLATFORM_FILTERS.find((p) => p.key === platform).value }
+                : {}),
             },
           },
         );
@@ -43,7 +56,7 @@ export default function Contest() {
     }
 
     fetchContests();
-  }, []);
+  }, [platform]);
 
 
   return (
@@ -54,6 +67,22 @@ export default function Contest() {
       <div className="flex-1 pt-[88px] px-4 md:px-6 pb-6 max-w-[1600px] w-full mx-auto flex flex-col">
         {/* top controls row */}
         <div className="flex flex-col sm:flex-row items-center gap-4 mb-6 relative z-10 w-full">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Platforms">
+            {PLATFORM_FILTERS.map((p) => (
+              <button
+                key={p.key}
+                aria-pressed={platform === p.key}
+                onClick={() => setPlatform(p.key)}
+                className={`px-3 py-1.5 rounded-lg text-sm cursor-pointer transition-colors ${
+                  platform === p.key
+                    ? "bg-orange-500 text-white"
+                    : "bg-[#141414] border border-[#2e2e2e] text-gray-400 hover:text-white"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
           {/* search bar */}
           {/* <div className="flex-1 max-w-md bg-[#141414] border border-[#2e2e2e] rounded-lg px-4 py-2.5 flex items-center shadow-sm">
             <span className="text-gray-500 mr-3">

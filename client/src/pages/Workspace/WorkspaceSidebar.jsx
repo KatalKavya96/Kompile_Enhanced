@@ -14,6 +14,7 @@ import {
   DoorOpen,
   Award,
   ShieldCheck,
+  Library,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 
@@ -37,6 +38,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
       to: `/workspace/profile/${user?.username ?? ""}`,
     },
     { icon: Award, label: "Milestones", to: "/workspace/milestones" },
+    { icon: Library, label: "Resources", to: "/workspace/resources" },
     { icon: FileText, label: "My Sheets", to: "/workspace/sheets" },
     { icon: Users, label: "Community", to: "/workspace/community" },
     { icon: DoorOpen, label: "Rooms", to: "/workspace/room" },

@@ -3,15 +3,26 @@ import { ApiError } from "../utils/api-error.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { buildLeaderboard, buildRoomContestLeaderboard } from "../services/leaderboard.service.js";
 import { RoomMember } from "../models/roomMember.models.js";
+import { loadRows, rankRows } from "../services/rankings.service.js";
 
+// Room boards for LeetCode numbers use the same verified-only rules as the
+// pod leaderboard. Codeforces stays as before (optional, not verified).
+const VERIFIED_ROOM_METRICS = { totalQuestions: "questions", leetcodeRating: "rating" };
+
+// Kept for older clients. LeetCode metrics now use the verified-only pod
+// rankings; the new endpoint is GET /leaderboard/pod.
 export const getGlobalLeaderboard = asyncHandler(async (req, res) => {
   const { metric = "totalQuestions", page = 1, limit = 20 } = req.query;
-
-  const leaderboard = await buildLeaderboard({
-    metric,
-    page: Number(page),
-    limit: Number(limit),
-  });
+  const verifiedMetric = VERIFIED_ROOM_METRICS[metric];
+  let leaderboard;
+  if (verifiedMetric) {
+    const start = (Number(page) - 1) * Number(limit);
+    leaderboard = rankRows(await loadRows(), verifiedMetric)
+      .slice(start, start + Number(limit))
+      .map(({ rank, userId, username, avatar, value }) => ({ rank, userId, username, avatar, value }));
+  } else {
+    leaderboard = await buildLeaderboard({ metric, page: Number(page), limit: Number(limit) });
+  }
 
   return res
     .status(200)
@@ -32,9 +43,18 @@ export const getRoomLeaderboard = asyncHandler(async (req, res) => {
   const members = await RoomMember.find({ roomId }).select("userId").lean();
   const memberIds = members.map((member) => member.userId);
 
+  const verifiedMetric = VERIFIED_ROOM_METRICS[metric];
   const leaderboard = metric === "contestPoints"
     ? await buildRoomContestLeaderboard(roomId, memberIds)
-    : await buildLeaderboard({
+    : verifiedMetric
+      ? rankRows(await loadRows({ userIds: memberIds }), verifiedMetric).map((r) => ({
+          rank: r.rank,
+          userId: r.userId,
+          username: r.username,
+          avatar: r.avatar,
+          value: r.value,
+        }))
+      : await buildLeaderboard({
         metric,
         userIds: memberIds,
         page: 1,

@@ -1,28 +1,51 @@
+import { ApiError } from "../utils/api-error.js";
 import { recordAudit } from "../utils/audit.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ContestEvent } from "../models/contestEvent.models.js";
 import { fetchAndStoreContests } from "../services/contestEvent.service.js";
 
+const MAX_RANGE_DAYS = 100;
+// Short names the client can send instead of CLIST resource hosts.
+export const CALENDAR_PLATFORMS = {
+  leetcode: "leetcode.com",
+  codeforces: "codeforces.com",
+  codechef: "codechef.com",
+  atcoder: "atcoder.jp",
+  hackerrank: "hackerrank.com",
+  gfg: "geeksforgeeks.org",
+};
+
+const parseDate = (value, fallback) => {
+  if (value === undefined) return fallback;
+  const d = new Date(String(value));
+  if (Number.isNaN(d.getTime())) throw new ApiError(400, "start and end must be valid dates");
+  return d;
+};
+
 export const getContestEvents = asyncHandler(async (req, res) => {
   const now = new Date();
-  const defaultStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const defaultEnd = new Date(
-    now.getFullYear(),
-    now.getMonth() + 2,
-    0,
-    23,
-    59,
-    59,
-  );
+  const start = parseDate(req.query.start, new Date(now.getFullYear(), now.getMonth(), 1));
+  const end = parseDate(req.query.end, new Date(now.getFullYear(), now.getMonth() + 2, 0, 23, 59, 59));
+  if (end < start) throw new ApiError(400, "end must be after start");
+  if (end - start > MAX_RANGE_DAYS * 86_400_000) {
+    throw new ApiError(400, `Ask for at most ${MAX_RANGE_DAYS} days at a time`);
+  }
 
-  const start = req.query.start ? new Date(req.query.start) : defaultStart;
-  const end = req.query.end ? new Date(req.query.end) : defaultEnd;
+  const filter = { start: { $gte: start, $lte: end } };
+  if (req.query.platforms !== undefined) {
+    const names = String(req.query.platforms).split(",").map((p) => p.trim().toLowerCase()).filter(Boolean);
+    const hosts = names.map((n) => CALENDAR_PLATFORMS[n]);
+    if (!names.length || hosts.some((h) => !h)) {
+      throw new ApiError(400, `platforms must be from: ${Object.keys(CALENDAR_PLATFORMS).join(", ")}`);
+    }
+    filter.resource = { $in: hosts };
+  }
 
-  const events = await ContestEvent.find({
-    start: { $gte: start, $lte: end },
-  })
+  const events = await ContestEvent.find(filter)
+    .select("event resource host href start end duration")
     .sort({ start: 1 })
+    .limit(1000)
     .lean();
 
   return res
