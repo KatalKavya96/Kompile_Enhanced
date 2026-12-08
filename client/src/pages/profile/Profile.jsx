@@ -120,9 +120,11 @@ function Profile() {
       const userObj = response.data.user;
       const names = (userObj.fullname || "").split(" ");
 
-      const leetcodeUsername =
-        userObj.connectedPlatforms?.find((item) => item.platform === "leetcode")
-          ?.username || "";
+      const leetcodeEntry = userObj.connectedPlatforms?.find(
+        (item) => item.platform === "leetcode",
+      );
+      const leetcodeUsername = leetcodeEntry?.username || "";
+      const leetcodeVerified = Boolean(leetcodeEntry?.isVerified);
 
       const codeforcesUsername =
         userObj.connectedPlatforms?.find(
@@ -151,6 +153,7 @@ function Profile() {
         graduationYear: userObj.education?.graduationYear || "",
         connectedPlatforms: userObj.connectedPlatforms || [],
         leetcodeUsername,
+        leetcodeVerified,
         codeforcesUsername,
       });
     } catch (error) {
@@ -285,6 +288,8 @@ function Profile() {
                       isOwner={isOwner}
                       LeetcodeData={leetcodeData}
                       userName={userData.leetcodeUsername}
+                      isVerified={userData.leetcodeVerified}
+                      onVerified={() => fetchBasicInfo(targetUsername, () => true)}
                     />
                   )}
                   {activeTab === "codeforces" && (

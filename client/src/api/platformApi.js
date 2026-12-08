@@ -36,3 +36,13 @@ export const syncAll = async (options) => {
 };
 
 
+
+export const startLeetcodeVerification = async () => {
+  const { data } = await axiosInstance.post("platforms/verify/leetcode/start");
+  return data;
+};
+
+export const checkLeetcodeVerification = async () => {
+  const { data } = await axiosInstance.post("platforms/verify/leetcode/check");
+  return data;
+};

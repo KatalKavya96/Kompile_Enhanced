@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Edit, MapPin, GraduationCap } from "lucide-react";
+import { Edit, MapPin, GraduationCap, BadgeCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const getInitials = (nameOrUsername) => {
@@ -81,6 +81,11 @@ function ProfileSidebar({
             <span className="text-xs opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
               {userData.leetcodeUsername}
             </span>
+            {userData.leetcodeVerified && (
+              <span className="flex items-center gap-1 text-[11px] text-emerald-400" title="Verified LeetCode account">
+                <BadgeCheck size={12} /> Verified
+              </span>
+            )}
           </a>
         )}
 

@@ -2,6 +2,8 @@ import DonutChart from "./../DonutChart.jsx";
 import HeatmapComponent from "./../HeatmapComponent.jsx";
 import DSATopicChart from "./../DSATopicChart.jsx";
 import { Link } from "react-router-dom";
+import LeetcodeContestPanel from "./LeetcodeContestPanel.jsx";
+import LeetcodeVerifyCard from "../LeetcodeVerifyCard.jsx";
 import { Settings } from "lucide-react";
 import {
   BarChart,
@@ -13,7 +15,7 @@ import {
   Tooltip,
 } from "recharts";
 
-function LeetcodeData({ LeetcodeData, userName, isOwner = false }) {
+function LeetcodeData({ LeetcodeData, userName, isOwner = false, isVerified = false, onVerified }) {
   if (!userName) {
     return (
       <div className="flex flex-col items-center justify-center gap-4 w-full h-56 bg-[#0d0d0d] rounded-xl border border-[#2e2e2e]">
@@ -45,6 +47,7 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false }) {
 
   return (
     <div className="flex flex-col gap-3">
+      {isOwner && !isVerified && <LeetcodeVerifyCard handle={userName} onVerified={onVerified} />}
       <div className="w-full bg-black rounded-xl border border-[#2e2e2e] p-3 flex flex-col">
         <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-2">
           Submission Heatmap
@@ -138,23 +141,23 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false }) {
               {[
                 {
                   label: "Easy",
-                  key: 1,
+                  key: "easySolved",
                   color: "text-green-500",
                   bg: "bg-green-500/10",
                 },
                 {
                   label: "Medium",
-                  key: 2,
+                  key: "mediumSolved",
                   color: "text-[#f89f1b]",
                   bg: "bg-[#f89f1b]/10",
                 },
                 {
                   label: "Hard",
-                  key: 3,
+                  key: "hardSolved",
                   color: "text-red-500",
                   bg: "bg-red-500/10",
                 },
-              ].map(({ label, color, bg }) => (
+              ].map(({ label, key, color, bg }) => (
                 <div
                   key={label}
                   className={`flex items-center justify-between px-3 py-2 rounded-lg ${bg}`}
@@ -162,13 +165,17 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false }) {
                   <span className={`text-sm font-semibold ${color}`}>
                     {label}
                   </span>
-                  <span className="text-sm font-bold text-white">{}</span>
+                  <span className="text-sm font-bold text-white">
+                    {LeetcodeData?.stats?.[key] ?? 0}
+                  </span>
                 </div>
               ))}
             </div>
           </div>
         </div>
       </div>
+
+      <LeetcodeContestPanel profile={LeetcodeData} />
 
       <DSATopicChart allTopicData={LeetcodeData?.topicAnalysis || []} />
     </div>

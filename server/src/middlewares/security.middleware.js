@@ -48,6 +48,14 @@ export const syncLimiter = limiter({
   message: "Too many sync requests. Please wait a few minutes.",
 });
 
+// Ownership checks call LeetCode; a student needs only a few tries.
+export const verifyLimiter = limiter({
+  windowMs: 10 * 60 * 1000,
+  limit: Number(process.env.VERIFY_RATE_LIMIT || 10),
+  keyGenerator: (req) => (req.user?._id ? String(req.user._id) : ipKeyGenerator(req.ip)),
+  message: "Too many verification attempts. Please wait a few minutes.",
+});
+
 // Broad ceiling for the whole API (per IP).
 export const apiLimiter = limiter({
   windowMs: 60 * 1000,

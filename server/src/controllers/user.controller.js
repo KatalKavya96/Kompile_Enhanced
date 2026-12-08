@@ -3,6 +3,7 @@ import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { User } from "../models/user.models.js";
 import { recordAudit } from "../utils/audit.js";
+import { HandleClaim } from "../models/handleClaim.models.js";
 import {
   applyHandle,
   assertHandleAvailable,
@@ -53,6 +54,8 @@ async function applyHandleChanges(user, { leetcode, codeforces }, { leetcodeRequ
 
 async function auditHandleChanges(req, user, changes) {
   for (const { platform, before, after } of changes) {
+    // A new handle needs its own proof of ownership; free the old claim.
+    await HandleClaim.deleteMany({ userId: user._id, platform });
     await recordAudit({
       req,
       action: "handle.change",

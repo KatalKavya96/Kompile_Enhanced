@@ -10,6 +10,7 @@ vi.mock("../../src/services/contestEvent.service.js", () => ({
   fetchAndStoreContests: vi.fn(async () => 7),
 }));
 vi.mock("../../src/services/leetcode.service.js", () => ({
+  fetchLeetcodeOwnershipProfile: vi.fn(),
   fetchLeetcodeRawData: vi.fn(async () => {
     throw new Error("LeetCode must not be called in this test");
   }),

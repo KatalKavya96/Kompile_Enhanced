@@ -14,6 +14,12 @@ const LEETCODE_PROFILE_QUERY = `
         userAvatar
         countryName
       }
+      badges {
+        id
+        displayName
+        icon
+        creationDate
+      }
       languageProblemCount {
         languageName
         problemsSolved
@@ -36,6 +42,15 @@ const LEETCODE_PROFILE_QUERY = `
       rating
       globalRanking
       topPercentage
+      badge { name }
+    }
+    userContestRankingHistory(username: $username) {
+      attended
+      rating
+      ranking
+      problemsSolved
+      totalProblems
+      contest { title startTime }
     }
     recentAcSubmissionList(username: $username, limit: 10) {
       id
@@ -69,6 +84,32 @@ const leetcodeClient = axios.create({
       "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
   },
 });
+
+const LEETCODE_OWNERSHIP_QUERY = `
+  query ownership($username: String!) {
+    matchedUser(username: $username) {
+      username
+      profile { aboutMe realName }
+    }
+  }
+`;
+
+// Reads the fields a student can edit on their own LeetCode profile, so we can
+// check that the verification code is there. Returns the canonical username.
+export const fetchLeetcodeOwnershipProfile = async (username) => {
+  const response = await leetcodeClient
+    .post("", { query: LEETCODE_OWNERSHIP_QUERY, variables: { username } })
+    .catch(() => {
+      throw new ApiError(502, "LeetCode is unavailable. Try again shortly.");
+    });
+  const user = response.data?.data?.matchedUser;
+  if (!user) throw new ApiError(404, "LeetCode user not found");
+  return {
+    username: user.username,
+    aboutMe: user.profile?.aboutMe || "",
+    realName: user.profile?.realName || "",
+  };
+};
 
 export const fetchRecentLeetcodeAccepted = async (username) => {
   const query = `
@@ -138,6 +179,7 @@ export const fetchLeetcodeRawData = async (username) => {
   return {
     user,
     contest: data.data.userContestRanking,
+    contestHistory: data.data.userContestRankingHistory || [],
     recentSubmissions: data.data.recentAcSubmissionList || [],
   };
 };

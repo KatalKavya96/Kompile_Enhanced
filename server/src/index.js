@@ -3,6 +3,7 @@ import app from "./app.js";
 import connectDB from "./db/index.js";
 import { fetchAndStoreContests } from "./services/contestEvent.service.js";
 import { scheduleContestSync } from "./jobs/contestSync.job.js";
+import { scheduleNightlyProfileSync } from "./jobs/profileSync.job.js";
 
 const PORT = process.env.PORT || 8000;
 
@@ -16,6 +17,7 @@ connectDB()
       console.error("Initial contest sync failed:", err),
     );
     scheduleContestSync();
+    scheduleNightlyProfileSync();
   })
   .catch((error) => {
     console.error("MongoDB connection failed:", error);

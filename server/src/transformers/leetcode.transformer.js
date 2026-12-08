@@ -1,6 +1,7 @@
 export const transformLeetcodeResponse = ({
   user,
   contest,
+  contestHistory = [],
   recentSubmissions = [],
 }) => {
   const acStats = user.submitStats?.acSubmissionNum || [];
@@ -60,7 +61,33 @@ export const transformLeetcodeResponse = ({
     solvedAt: new Date(Number(s.timestamp) * 1000),
   }));
 
+  const history = (contestHistory || [])
+    .filter((h) => h?.attended && Number.isFinite(Number(h.rating)))
+    .map((h) => ({
+      title: h.contest?.title || "",
+      startTime: new Date(Number(h.contest?.startTime) * 1000),
+      rating: Math.round(Number(h.rating)),
+      ranking: Number(h.ranking) || null,
+      problemsSolved: Number(h.problemsSolved) || 0,
+      totalProblems: Number(h.totalProblems) || 0,
+    }));
+
+  const ratings = history.map((h) => h.rating);
+  if (Number.isFinite(Number(contest?.rating))) ratings.push(Math.round(Number(contest.rating)));
+  const peakRating = ratings.length ? Math.max(...ratings) : null;
+
+  const badges = (user.badges || []).map((b) => ({
+    id: String(b.id ?? ""),
+    name: b.displayName || "",
+    icon: b.icon?.startsWith("/") ? `https://leetcode.com${b.icon}` : b.icon || "",
+    earnedAt: b.creationDate ? new Date(b.creationDate) : null,
+  }));
+
   return {
+    peakRating,
+    contestBadge: contest?.badge?.name || null,
+    badges,
+    contestHistory: history,
     profileUrl: `https://leetcode.com/${user.username}`,
     avatarUrl: user.profile?.userAvatar || null,
     stats: {
@@ -71,6 +98,9 @@ export const transformLeetcodeResponse = ({
       activeDays,
       contestRating: contest?.rating ?? null,
       contestsAttended: contest?.attendedContestsCount || 0,
+      globalRanking: contest?.globalRanking ?? null,
+      topPercentage: contest?.topPercentage ?? null,
+      ranking: user.profile?.ranking ?? null,
     },
     topicAnalysis,
     languages,
