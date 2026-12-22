@@ -22,7 +22,7 @@ export const DEFAULT_MILESTONE_LEVELS = [
     criteria: [
       { type: "peak_rating", stage: "predicted", min: 1600, label: "LeetCode peak rating 1600+" },
       { type: "questions_total", stage: "predicted", min: 250, label: "250+ LeetCode questions" },
-      { type: "event_score", stage: "validation", eventKind: "contest", minPercent: NEWTON_PASS_PERCENT, label: "Newton M2 contest" },
+      { type: "event_score", stage: "validation", eventKind: "mock", minPercent: NEWTON_PASS_PERCENT, label: "Newton M2 AI mock" },
     ],
   },
   {
@@ -33,6 +33,7 @@ export const DEFAULT_MILESTONE_LEVELS = [
       { type: "sheet_complete", stage: "predicted", sheetSlug: LEETCODE_150_SLUG, label: "LeetCode Top Interview 150 done" },
       { type: "questions_total", stage: "predicted", min: 400, label: "400+ LeetCode questions" },
       { type: "event_score", stage: "validation", eventKind: "contest", minPercent: NEWTON_PASS_PERCENT, label: "Newton M3 contest" },
+      { type: "event_score", stage: "validation", eventKind: "mock", minPercent: NEWTON_PASS_PERCENT, label: "Newton M3 AI mock" },
     ],
   },
   {

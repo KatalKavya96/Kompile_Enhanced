@@ -1,6 +1,7 @@
 import { asyncHandler } from "../utils/async-handler.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/regex.js";
 import { Company } from "../models/company.models.js";
 import { CompanyQuestion } from "../models/companyQuestion.models.js";
 import { UserCompanyProgress } from "../models/userCompanyProgress.models.js";
@@ -46,7 +47,7 @@ export const getCompanyQuestions = asyncHandler(async (req, res) => {
 
   const filter = { companyId };
   if (difficulty) filter.difficulty = difficulty;
-  if (search) filter.title = { $regex: search, $options: "i" };
+  if (search) filter.title = { $regex: escapeRegex(search), $options: "i" };
 
   if (topics) {
     const topicList = topics

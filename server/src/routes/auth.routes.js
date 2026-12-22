@@ -24,17 +24,17 @@ import {
 } from "../validators/index.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 
-import { authLimiter } from "../middlewares/security.middleware.js";
+import { authLimiter, changePasswordLimiter, loginLimiter } from "../middlewares/security.middleware.js";
 
 let router = Router();
 
 // Public routes
 router.route("/register").post(authLimiter, userRegisterValidator(), validate, registerUser);
-router.route("/login").post(authLimiter, userLoginValidator(), validate, login);
+router.route("/login").post(loginLimiter, userLoginValidator(), validate, login);
 
 router.route("/verify-email/:verificationToken").get(verifyEmail);
 router.route("/refresh-token").post(refreshAccessToken);
-router.route("/resend-email-verification").post(authLimiter, resendEmailVerification);
+router.route("/resend-email-verification").post(authLimiter, userForgotPasswordValidator(), validate, resendEmailVerification);
 
 // Which sign-in methods the client should offer.
 router.route("/providers").get((req, res) => {
@@ -78,6 +78,7 @@ router
   .route("/change-password")
   .post(
     verifyJWT,
+    changePasswordLimiter,
     userChangeCurrentPasswordValidator(),
     validate,
     changeCurrentPassword,

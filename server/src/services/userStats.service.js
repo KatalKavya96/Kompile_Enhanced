@@ -50,7 +50,7 @@ export const recomputeUserStats = async (userId) => {
     }
 
     for (const lang of profile.languages || []) {
-      languageMap.set(lang.name, (languageMap.get(lang.name) || 0) + (lang.problemsSolved ?? 0));
+      languageMap.set(lang.name, (languageMap.get(lang.name) || 0) + (lang.count || 0));
     }
   }
 
@@ -63,8 +63,8 @@ export const recomputeUserStats = async (userId) => {
     .sort((a, b) => a.date - b.date);
 
   combined.languages = [...languageMap.entries()]
-    .map(([name, problemsSolved]) => ({ name, problemsSolved }))
-    .sort((a, b) => b.problemsSolved - a.problemsSolved);
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count);
 
   await User.findByIdAndUpdate(userId, { $set: { stats: combined } });
 };

@@ -10,17 +10,16 @@ import {
 } from "../services/room.service.js";
 
 export const createRoom = asyncHandler(async (req, res) => {
-  const { name, avatar, maxMembers } = req.body;
+  const { name, maxMembers } = req.body;
 
   const room = await createRoomWithAdmin({
     name,
-    avatar,
     maxMembers,
     userId: req.user._id,
   });
   return res
     .status(201)
-    .json(new ApiResponse(200, { room }, "room created successfully"));
+    .json(new ApiResponse(201, { room }, "Room created successfully"));
 });
 
 export const joinRoom = asyncHandler(async (req, res) => {
@@ -37,7 +36,7 @@ export const getMyRooms = asyncHandler(async (req, res) => {
     .lean();
 
   const rooms = await Promise.all(
-    memberships.map(async (m) => {
+    memberships.filter((m) => m.roomId).map(async (m) => {
       const memberCount = await RoomMember.countDocuments({
         roomId: m.roomId._id,
       });

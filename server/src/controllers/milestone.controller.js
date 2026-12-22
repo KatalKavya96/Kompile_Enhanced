@@ -94,11 +94,13 @@ export const createEvent = asyncHandler(async (req, res) => {
   const levels = await getMilestoneLevels();
   if (!levels.some((l) => l.level === Number(level))) throw new ApiError(400, "Unknown milestone level");
   if (!["contest", "mock"].includes(kind)) throw new ApiError(400, "Kind must be contest or mock");
-  if (typeof title !== "string" || !title.trim()) throw new ApiError(400, "Title is required");
+  if (typeof title !== "string" || !title.trim() || title.trim().length > 120) {
+    throw new ApiError(400, "Title is required (up to 120 characters)");
+  }
   const date = new Date(heldAt);
   if (Number.isNaN(date.getTime())) throw new ApiError(400, "A valid date is required");
   const max = Number(maxScore);
-  if (!Number.isFinite(max) || max <= 0) throw new ApiError(400, "Max score must be positive");
+  if (!Number.isFinite(max) || max < 1) throw new ApiError(400, "Max score must be 1 or more");
 
   const event = await MilestoneEvent.create({
     level: Number(level),
@@ -116,6 +118,13 @@ export const listEvents = asyncHandler(async (req, res) => {
   const events = await MilestoneEvent.find().sort({ heldAt: -1 }).limit(200).lean();
   return res.status(200).json(new ApiResponse(200, { events }, "Events"));
 });
+
+// Number("") and Number(null) are both 0, so a blank cell in the CSV would
+// silently replace a real score. Only a number, or text holding one, counts.
+export function parseScore(value) {
+  if (typeof value === "number") return value;
+  return typeof value === "string" && value.trim() ? Number(value) : NaN;
+}
 
 // Body: { scores: [{ email | username, score }] }. A score for a student who
 // already has one on this event replaces it, and the change is audited.
@@ -135,7 +144,7 @@ export const recordScores = asyncHandler(async (req, res) => {
       typeof row?.email === "string" ? { email: row.email.trim().toLowerCase() }
       : typeof row?.username === "string" ? { username: row.username.trim().toLowerCase() }
       : null;
-    const score = Number(row?.score);
+    const score = parseScore(row?.score);
     const who = key?.email || key?.username || null;
     if (!key || !Number.isFinite(score) || score < 0 || score > event.maxScore) {
       result.invalid.push(who ?? row);
@@ -182,16 +191,19 @@ export const listSubmissions = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { submissions }, "Submissions"));
 });
 
-async function loadPending(id) {
+async function loadPending(id, reviewerId) {
   if (!isId(id)) throw new ApiError(400, "Invalid submission id");
   const submission = await MilestoneSubmission.findById(id).lean();
   if (!submission) throw new ApiError(404, "Submission not found");
   if (submission.status !== "pending") throw new ApiError(409, "This submission was already reviewed");
+  if (String(submission.userId) === String(reviewerId)) {
+    throw new ApiError(403, "Another admin has to review your own request");
+  }
   return submission;
 }
 
 export const approveSubmission = asyncHandler(async (req, res) => {
-  const submission = await loadPending(req.params.id);
+  const submission = await loadPending(req.params.id, req.user._id);
 
   // Re-check against today's data: a score could have been corrected since.
   const evaluation = await evaluateUserMilestones(submission.userId);
@@ -233,7 +245,7 @@ export const approveSubmission = asyncHandler(async (req, res) => {
 });
 
 export const rejectSubmission = asyncHandler(async (req, res) => {
-  const submission = await loadPending(req.params.id);
+  const submission = await loadPending(req.params.id, req.user._id);
   const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 500) : "";
   if (!note) throw new ApiError(400, "Add a note so the student knows what to fix");
   const claimed = await MilestoneSubmission.findOneAndUpdate(

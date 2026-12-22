@@ -6,7 +6,7 @@ const sendEmail = async (options) => {
     theme: "default",
     product: {
       name: "Kompile",
-      link: process.env.CORS_ORIGIN || "https://kompile.dev",
+      link: process.env.CLIENT_URL || "http://localhost:5173",
     },
   });
 
@@ -17,7 +17,7 @@ const sendEmail = async (options) => {
 
   try {
     const { data, error } = await resend.emails.send({
-      from: process.env.MAIL_FROM || "Auth <onboarding@sarthak229.me>",
+      from: process.env.MAIL_FROM || "Kompile <onboarding@resend.dev>",
       to: options.email,
       subject: options.subject,
       html: emailHtml,
@@ -41,17 +41,16 @@ const emailVerificationMailgenContent = (username, verficationUrl) => {
   return {
     body: {
       name: username,
-      intro: "Welcome to our App! we'are excited to have you on board.",
+      intro: "Welcome to Kompile! Confirm this is your email to finish signing up.",
       action: {
-        instructions: "To get started with Mailgen, please click here:",
+        instructions: "Click the button to confirm your account. The link works for 20 minutes.",
         button: {
           color: "#22BC66",
           text: "Confirm your account",
           link: verficationUrl,
         },
       },
-      outro:
-        "Need help, or have questions? Just reply to this email, we'd love to help.",
+      outro: "Didn't sign up for Kompile? Don't click the button, and ignore this email.",
     },
   };
 };
@@ -71,8 +70,7 @@ const forgotPasswordMailgenContent = (username, verficationUrl) => {
           link: verficationUrl,
         },
       },
-      outro:
-        "Need help, or have questions? Just reply to this email, we'd love to help.",
+      outro: "Didn't ask for this? Ignore this email and your password stays the same.",
     },
   };
 };

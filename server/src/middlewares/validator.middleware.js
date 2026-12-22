@@ -6,11 +6,7 @@ export const validate = (req, res, next) => {
   if (errors.isEmpty()) {
     return next();
   }
-  const extractedErrors = [];
-  errors.array().map((err) =>
-    extractedErrors.push({
-      [err.path]: err.msg,
-    }),
-  );
-  throw new ApiError(422, "Recived data is not Valid", extractedErrors);
+  const list = errors.array();
+  // The first problem doubles as the message, because that is what forms show.
+  throw new ApiError(422, list[0].msg, list.map(({ path, msg }) => ({ [path]: msg })));
 };

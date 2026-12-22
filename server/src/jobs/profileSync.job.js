@@ -5,6 +5,7 @@ import { acquireJobLock, releaseJobLock } from "../models/jobLock.models.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 import { platformSyncers, syncPlatform } from "../services/profileSync.service.js";
 import { recordAudit } from "../utils/audit.js";
+import { sameHandle } from "../utils/handles.js";
 
 const LOCK_NAME = "nightly-profile-sync";
 const LOCK_TTL_MS = 3 * 60 * 60 * 1000;
@@ -61,7 +62,7 @@ async function syncStudent(user, now, summary) {
       .select("handle lastSyncedAt syncStatus")
       .lean();
     if (
-      profile?.handle === username &&
+      sameHandle(profile?.handle, username) &&
       profile.syncStatus === "success" &&
       profile.lastSyncedAt &&
       now - profile.lastSyncedAt < FRESH_FOR_MS

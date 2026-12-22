@@ -4,14 +4,12 @@ import { ApiError } from "../utils/api-error.js";
 
 export const createRoomWithAdmin = async ({
   name,
-  avatar,
   maxMembers,
   userId,
 }) => {
   const room = await Room.create({
     name,
-    avatar,
-    maxMembers,
+      maxMembers,
     createdBy: userId,
   });
 
@@ -41,22 +39,13 @@ export const leaveRoom = async ({ roomId, userId }) => {
   if (!membership) throw new ApiError(404, "You are not a member of this room");
 
   if (membership.role === "admin") {
-    const otherAdmins = await RoomMember.countDocuments({
-      roomId,
-      role: "admin",
-      userId: { $ne: userId },
-    });
-    const totalMembers = await RoomMember.countDocuments({ roomId });
-
-    if (otherAdmins === 0 && totalMembers > 1) {
-      throw new ApiError(
-        400,
-        "You are the only admin. Promote another member before leaving.",
-      );
-    }
-
-    if (totalMembers === 1) {
+    const others = await RoomMember.find({ roomId, userId: { $ne: userId } }).sort({ joinedAt: 1 });
+    if (!others.length) {
       await Room.findByIdAndDelete(roomId);
+    } else if (!others.some((m) => m.role === "admin")) {
+      // A room always needs an admin, so it passes to its longest-standing member.
+      others[0].role = "admin";
+      await others[0].save();
     }
   }
 
