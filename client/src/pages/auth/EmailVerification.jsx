@@ -163,7 +163,7 @@ export default function EmailVerification() {
         // Clear the stored email — verification is done.
         sessionStorage.removeItem("pendingVerificationEmail");
         setStatus(STATUS.SUCCESS);
-      } catch (_err) {
+      } catch {
         setStatus(STATUS.ERROR);
       }
     };
@@ -190,7 +190,7 @@ export default function EmailVerification() {
     setResending(true);
     try {
       await resendEmailVerification(pendingEmail);
-      toast.success("Verification email sent! Check your inbox.");
+      toast.success("A new link is on its way if this account still needs verifying.");
       setResendCooldown(60);
     } catch (err) {
       toast.error(

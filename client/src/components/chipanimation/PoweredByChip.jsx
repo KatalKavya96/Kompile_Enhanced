@@ -534,7 +534,7 @@ export default function PoweredByChip() {
         </div>
 
         <div
-          onClick={() => window.open("https://kompile-eight.vercel.app/workspace/profile/", "_blank")}
+          onClick={() => window.location.assign("/workspace/profile")}
           style={{
             background: "#111",
             border: "1px solid rgba(192,192,192,0.5)",

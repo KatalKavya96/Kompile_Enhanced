@@ -31,7 +31,6 @@ function StriversA2ZSheet() {
       const res = await getSheetBySlug("strivers-a2z");
       setRawSheetData(res.data);
     } catch (error) {
-      console.log(error);
       setError(true);
       toast.error(error.message);
     }
@@ -40,10 +39,6 @@ function StriversA2ZSheet() {
   useEffect(() => {
     fetchSheets();
   }, []);
-
-  useEffect(() => {
-    console.log("sheetData:", sheetData);
-  }, [sheetData]);
 
   if (error || !rawSheetData) {
     return (

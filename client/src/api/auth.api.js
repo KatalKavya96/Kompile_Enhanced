@@ -5,14 +5,12 @@ export const registerUser = async ({
   email,
   password,
   confirmPassword,
-  leetcodeUsername = "",
 }) => {
   const { data } = await axiosInstance.post("/auth/register", {
     username,
     email,
     password,
     confirmPassword,
-    leetcodeUsername,
   });
   return data;
 };
@@ -44,11 +42,6 @@ export const verifyEmail = async (verificationToken) => {
 
 export const resendEmailVerification = async (email) => {
   const { data } = await axiosInstance.post("/auth/resend-email-verification", { email });
-  return data;
-};
-
-export const refreshAccessToken = async () => {
-  const { data } = await axiosInstance.post("/auth/refresh-token");
   return data;
 };
 

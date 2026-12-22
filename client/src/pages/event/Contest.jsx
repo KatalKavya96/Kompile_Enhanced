@@ -1,6 +1,6 @@
 import Navbar from "../../components/Navbar";
 import { useState, useEffect } from "react";
-import axios from "axios";
+import { getContests } from "../../api/events.api";
 import Calendar from "../../components/Calendar";
 import ContestCard from "../../components/ContestCard";
 
@@ -20,6 +20,7 @@ export default function Contest() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    let current = true;
     async function fetchContests() {
       try {
         setLoading(true);
@@ -34,28 +35,24 @@ export default function Contest() {
           59,
         );
 
-        const res = await axios.get(
-          `${import.meta.env.VITE_API_BASE_URL}/events/contests`,
-          {
-            params: {
-              start: monthStart.toISOString(),
-              end: monthEnd.toISOString(),
-              ...(PLATFORM_FILTERS.find((p) => p.key === platform)?.value
-                ? { platforms: PLATFORM_FILTERS.find((p) => p.key === platform).value }
-                : {}),
-            },
-          },
-        );
-
-        setContests(res.data.data); 
+        const platforms = PLATFORM_FILTERS.find((p) => p.key === platform)?.value;
+        const list = await getContests({
+          start: monthStart.toISOString(),
+          end: monthEnd.toISOString(),
+          ...(platforms ? { platforms } : {}),
+        });
+        if (!current) return;
+        setContests(list);
+        setError(null);
       } catch (err) {
-        setError(err.message);
+        if (current) setError(err.response?.data?.message || err.message);
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     }
 
     fetchContests();
+    return () => { current = false; };
   }, [platform]);
 
 

@@ -108,6 +108,8 @@ function Navbar() {
           <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => setDropdownOpen((prev) => !prev)}
+              aria-label="Account menu"
+              aria-expanded={dropdownOpen}
               className="flex items-center gap-2 px-2 py-1 rounded-full border border-gray-700 hover:border-orange-500/60 bg-[#1a1a1a] hover:bg-[#222] transition-all duration-200 group cursor-pointer"
             >
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white text-xs font-bold shadow-md">

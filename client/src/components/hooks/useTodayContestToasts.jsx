@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import axios from "axios";
 import toast from "react-hot-toast";
+import { getTodayContests } from "../../api/events.api";
 
 const GAP_BETWEEN_TOASTS_MS = 4000;
 export const useTodayContestToasts = () => {
@@ -13,15 +13,12 @@ export const useTodayContestToasts = () => {
     const showAllTodayContests = async () => {
       let contests;
       try {
-        const res = await axios.get(
-          `${import.meta.env.VITE_API_BASE_URL}/events/contests/today`,
-        );
-        contests = res.data.data;
+        contests = await getTodayContests();
       } catch (err) {
         console.error("Failed to fetch today's contests:", err);
         return;
       }
-      if (!contests?.length) return;
+      if (!contests.length) return;
 
       contests.forEach((contest, index) => {
         setTimeout(() => {

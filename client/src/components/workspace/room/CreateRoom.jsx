@@ -51,6 +51,7 @@ function CreateRoom({ open, setOpen, onSuccess }) {
         {/* Close */}
         <button
           onClick={() => setOpen(false)}
+          aria-label="Close"
           className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
         >
           <X size={18} />
@@ -65,6 +66,8 @@ function CreateRoom({ open, setOpen, onSuccess }) {
             </label>
             <input
               type="text"
+              maxLength={60}
+              aria-label="Room name"
               value={formData.name}
               onChange={(e) =>
                 setFormData({ ...formData, name: e.target.value })
@@ -81,6 +84,7 @@ function CreateRoom({ open, setOpen, onSuccess }) {
             </label>
             <input
               type="number"
+              aria-label="Max members"
               min={2}
               max={10}
               value={formData.maxMembers}

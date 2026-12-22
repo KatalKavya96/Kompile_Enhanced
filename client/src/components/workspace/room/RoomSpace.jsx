@@ -50,7 +50,7 @@ function RoomSpace() {
     try {
       await leaveRoom(roomId);
       toast.success("Left the room");
-      navigate(-1);
+      navigate("/workspace/room");
     } catch (error) {
       toast.error(error?.response?.data?.message || "Failed to leave room");
     } finally {
@@ -96,7 +96,7 @@ function RoomSpace() {
         <span className="flex items-center gap-2">
           Invite Code :{" "}
           <span className="text-[#ff9d3c]">{room?.inviteCode}</span>
-          <button onClick={() => handleCopy(room?.inviteCode)}>
+          <button aria-label="Copy invite code" onClick={() => handleCopy(room?.inviteCode)}>
             {copied ? (
               <CopyCheck size={20} className="text-green-500" />
             ) : (

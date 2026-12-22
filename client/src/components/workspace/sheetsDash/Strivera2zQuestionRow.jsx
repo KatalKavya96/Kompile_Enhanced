@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Star, FileText } from "lucide-react";
+import { Star } from "lucide-react";
 import {
   toggleSheetQuestion,
   toggleBookmarkQuestion,
@@ -59,7 +59,7 @@ export default function Strivera2zQuestionRow({ data }) {
   };
 
   const handleToggleBookmark = async (e) => {
-    e.stopPropagation();
+    e.preventDefault(); // the row is a link; don't open the problem
     const prev = bookmarked;
     setBookmarked((v) => !v);
     try {
@@ -160,6 +160,8 @@ export default function Strivera2zQuestionRow({ data }) {
       <button
         onClick={handleToggleBookmark}
         className="shrink-0 transition-colors duration-200"
+        aria-label={`Bookmark ${data.title ?? data.name}`}
+        aria-pressed={bookmarked}
         title={bookmarked ? "Remove bookmark" : "Bookmark"}
       >
         <Star
@@ -172,13 +174,6 @@ export default function Strivera2zQuestionRow({ data }) {
         />
       </button>
 
-      <button
-        onClick={(e) => e.stopPropagation()}
-        className="shrink-0 text-gray-600 hover:text-gray-300 transition-colors duration-200"
-        title="Add note"
-      >
-        <FileText size={16} />
-      </button>
     </>
   );
 

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Star, FileText } from "lucide-react";
+import { Star } from "lucide-react";
 import {
   toggleSheetQuestion,
   toggleBookmarkQuestion,
@@ -108,6 +108,8 @@ export default function QuestionRow({ data }) {
       <button
         onClick={handleToggleBookmark}
         className="shrink-0 transition-colors duration-200"
+        aria-label={`Bookmark ${data.title ?? data.name}`}
+        aria-pressed={bookmarked}
         title={bookmarked ? "Remove bookmark" : "Bookmark"}
       >
         <Star
@@ -120,13 +122,6 @@ export default function QuestionRow({ data }) {
         />
       </button>
 
-      <button
-        onClick={(e) => e.preventDefault()}
-        className="shrink-0 text-gray-500 hover:text-gray-300 transition-colors duration-200"
-        title="Add note"
-      >
-        <FileText size={18} />
-      </button>
     </a>
   );
 }
