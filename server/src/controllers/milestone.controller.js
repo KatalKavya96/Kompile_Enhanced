@@ -353,6 +353,33 @@ async function loadPending(id, reviewerId) {
   return submission;
 }
 
+// Gives a level for good and records who gave it. Null when the student
+// already has it, such as when two admins press the button together.
+async function giveAward(req, { userId, level, submissionId }) {
+  let award;
+  try {
+    award = await MilestoneAward.create({
+      userId,
+      level: level.level,
+      submissionId,
+      approvedBy: req.user._id,
+      snapshot: level,
+    });
+  } catch (err) {
+    if (err?.code !== 11000) throw err;
+    return null;
+  }
+  await recordAudit({
+    req,
+    action: "milestone.award",
+    targetType: "user",
+    targetId: userId,
+    after: { level: level.level, ...(submissionId ? { submissionId } : { withoutRequest: true }) },
+  });
+  clearRankingsCache(); // a new award changes milestone leaderboards at once
+  return award;
+}
+
 export const approveSubmission = asyncHandler(async (req, res) => {
   const submission = await loadPending(req.params.id, req.user._id);
 
@@ -371,28 +398,40 @@ export const approveSubmission = asyncHandler(async (req, res) => {
   );
   if (!claimed) throw new ApiError(409, "This submission was already reviewed");
 
-  let award;
-  try {
-    award = await MilestoneAward.create({
-      userId: submission.userId,
-      level: submission.level,
-      submissionId: submission._id,
-      approvedBy: req.user._id,
-      snapshot: level,
-    });
-  } catch (err) {
-    if (err?.code !== 11000) throw err;
-    award = await MilestoneAward.findOne({ userId: submission.userId, level: submission.level }).lean();
-  }
-  await recordAudit({
-    req,
-    action: "milestone.award",
-    targetType: "user",
-    targetId: submission.userId,
-    after: { level: submission.level, submissionId: submission._id },
-  });
-  clearRankingsCache(); // a new award changes milestone leaderboards at once
+  const award =
+    (await giveAward(req, { userId: submission.userId, level, submissionId: submission._id })) ??
+    (await MilestoneAward.findOne({ userId: submission.userId, level: submission.level }).lean());
   return res.status(200).json(new ApiResponse(200, { award }, `Milestone ${submission.level} awarded`));
+});
+
+// Body: { level }. Passes a student who meets every requirement but hasn't
+// sent a request. The level is sent so that a page left open, or a double
+// click, can't award the next one by accident.
+export const awardStudent = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (!isId(id)) throw new ApiError(400, "Invalid student id");
+  if (id === String(req.user._id)) throw new ApiError(403, "Another admin has to pass you");
+  const evaluation = await evaluateUserMilestones(id);
+  if (!evaluation) throw new ApiError(404, "Student not found");
+
+  const level = evaluation.levels.find((l) => l.level === req.body?.level);
+  if (!level) throw new ApiError(400, "Unknown milestone level");
+  if (level.awarded) throw new ApiError(409, `The student already has Milestone ${level.level}`);
+  if (level.level !== evaluation.nextLevel) throw new ApiError(409, `Milestone ${evaluation.nextLevel} comes first`);
+  if (!evaluation.leetcode.verified) throw new ApiError(409, "The student hasn't verified their LeetCode account yet");
+  if (!evaluation.canSubmit) {
+    const missing = level.criteria.filter((c) => !c.met).map((c) => c.label);
+    throw new ApiError(409, `Not every requirement is met yet: ${missing.join(", ")}`);
+  }
+
+  // A request already waiting is approved along the way, so it leaves the queue.
+  const request = await MilestoneSubmission.findOneAndUpdate(
+    { userId: id, level: level.level, status: "pending" },
+    { $set: { status: "approved", reviewedBy: req.user._id, reviewedAt: new Date() } },
+  ).lean();
+  const award = await giveAward(req, { userId: id, level, submissionId: request?._id });
+  if (!award) throw new ApiError(409, `The student already has Milestone ${level.level}`);
+  return res.status(201).json(new ApiResponse(201, { award }, `Milestone ${level.level} awarded`));
 });
 
 export const rejectSubmission = asyncHandler(async (req, res) => {

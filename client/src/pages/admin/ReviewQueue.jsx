@@ -1,30 +1,12 @@
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
-import { CheckCircle2, Circle } from "lucide-react";
 import { listSubmissions, approveSubmission, rejectSubmission } from "../../api/admin.api.js";
 import { card, input, primary, danger, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
+import Requirements from "./Requirements.jsx";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
 import StudentName from "../../components/milestones/StudentName";
-import EventResult from "../../components/milestones/EventResult";
 import { milestoneColor } from "../../lib/milestoneColor";
-
-function Snapshot({ snapshot }) {
-  if (!snapshot?.criteria?.length) return <p className="text-xs text-subtle-foreground">No automatic requirements for this level.</p>;
-  return (
-    <ul className="text-sm flex flex-col gap-1">
-      {snapshot.criteria.map((c) => (
-        <li key={c.label} className="flex flex-wrap items-center gap-2">
-          {c.met ? <CheckCircle2 size={14} className="text-success" /> : <Circle size={14} className="text-subtle-foreground" />}
-          <span className="text-foreground/85">{c.label}</span>
-          {c.type === "event_score"
-            ? <EventResult passMark={c.target} highest={c.current} average={c.average} />
-            : <span className="text-subtle-foreground">({c.current ?? "-"} / {c.target ?? "-"})</span>}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function ReviewQueue({ onChanged }) {
   const [status, setStatus] = useState("pending");
@@ -78,7 +60,7 @@ function ReviewQueue({ onChanged }) {
               <MilestoneBadge level={s.level} size={36} /> Milestone {s.level}
             </span>
           </div>
-          <Snapshot snapshot={s.snapshot} />
+          <Requirements criteria={s.snapshot?.criteria} />
           {s.status === "pending" ? (
             <div className="flex flex-wrap gap-2 mt-4">
               <input

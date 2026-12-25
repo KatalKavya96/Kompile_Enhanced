@@ -56,7 +56,7 @@ function AdminConsole() {
       />
       {tab === "reviews" && <ReviewQueue onChanged={loadOverview} />}
       {tab === "scores" && <NewtonScores />}
-      {tab === "students" && <Students onRosterChanged={loadOverview} />}
+      {tab === "students" && <Students onOverviewChanged={loadOverview} />}
       {tab === "assignments" && <AssignmentProgress />}
       {tab === "audit" && <AuditLog />}
       {tab === "setup" && <Setup />}

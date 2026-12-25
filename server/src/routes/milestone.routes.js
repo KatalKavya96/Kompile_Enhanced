@@ -17,6 +17,7 @@ import {
   recordScores,
   listSubmissions,
   approveSubmission,
+  awardStudent,
   rejectSubmission,
 } from "../controllers/milestone.controller.js";
 
@@ -36,6 +37,7 @@ adminMilestoneRouter.route("/events").get(listEvents).post(createEvent);
 adminMilestoneRouter.post("/events/:eventId/scores", recordScores);
 adminMilestoneRouter.route("/events/:eventId").patch(updateEvent).delete(deleteEvent);
 adminMilestoneRouter.get("/events/:eventId/results", listEventResults);
+adminMilestoneRouter.post("/students/:id/award", awardStudent);
 adminMilestoneRouter.get("/submissions", listSubmissions);
 adminMilestoneRouter.post("/submissions/:id/approve", approveSubmission);
 adminMilestoneRouter.post("/submissions/:id/reject", rejectSubmission);
