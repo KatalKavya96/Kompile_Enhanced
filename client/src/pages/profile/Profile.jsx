@@ -208,9 +208,9 @@ function Profile() {
 
   if (notFound) {
     return (
-      <div role="alert" className="py-32 text-center text-white">
+      <div role="alert" className="py-32 text-center text-foreground">
         <h1 className="mb-2 text-2xl font-bold">No student called “{targetUsername}”</h1>
-        <p className="text-zinc-400">Check the spelling of the username in the link.</p>
+        <p className="text-muted-foreground">Check the spelling of the username in the link.</p>
       </div>
     );
   }
@@ -227,7 +227,7 @@ function Profile() {
 
         {/* right */}
         {(
-          <div className="flex-1 min-w-0 w-full bg-[#141414] rounded-2xl h-full border border-white/[0.08] p-6 text-white flex flex-col shadow-xl">
+          <div className="flex-1 min-w-0 w-full bg-card rounded-2xl h-full border border-border p-6 text-foreground flex flex-col shadow-xl">
             <div className="flex justify-between items-center mb-4 max-sm:flex-wrap max-sm:gap-2">
               <div>
                 <p className="text-2xl">Profile</p>
@@ -239,11 +239,11 @@ function Profile() {
                     disabled={isSyncing}
                     title="Sync all profiles"
                     aria-label="Sync all profiles"
-                    className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-[#2e2e2e] transition-colors disabled:opacity-50 cursor-pointer"
+                    className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-border transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <RefreshCw
                       size={22}
-                      className={`${isSyncing ? "animate-spin text-[#f89f1b]" : "text-zinc-400 hover:text-white"}`}
+                      className={`${isSyncing ? "animate-spin text-brand" : "text-muted-foreground hover:text-foreground"}`}
                     />
                   </button>
                   <div>
@@ -255,13 +255,13 @@ function Profile() {
               )}
             </div>
 
-            <div className="flex gap-1 max-sm:flex-wrap border-b border-[#2e2e2e] mb-6">
+            <div className="flex gap-1 max-sm:flex-wrap border-b border-border mb-6">
               <button
                 onClick={() => setActiveTab("userStats")}
                 className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
                   activeTab === "userStats"
-                    ? "border-[#f89f1b] text-[#f89f1b]"
-                    : "border-transparent text-[#888] hover:text-white"
+                    ? "border-brand text-brand"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 All Stats
@@ -270,8 +270,8 @@ function Profile() {
                 onClick={() => setActiveTab("leetcode")}
                 className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
                   activeTab === "leetcode"
-                    ? "border-[#f89f1b] text-[#f89f1b]"
-                    : "border-transparent text-[#888] hover:text-white"
+                    ? "border-brand text-brand"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 LeetCode
@@ -280,8 +280,8 @@ function Profile() {
                 onClick={() => setActiveTab("codeforces")}
                 className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
                   activeTab === "codeforces"
-                    ? "border-[#f89f1b] text-[#f89f1b]"
-                    : "border-transparent text-[#888] hover:text-white"
+                    ? "border-brand text-brand"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
                 Codeforces
@@ -291,7 +291,7 @@ function Profile() {
             <div className="flex-1">
               {isStatsLoading ? (
                 <div className="flex items-center justify-center h-48">
-                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-[#f89f1b]" />
+                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-brand" />
                 </div>
               ) : (
                 <>

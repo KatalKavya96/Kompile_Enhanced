@@ -105,29 +105,29 @@ export default function MyWorkspace() {
   const allItems = [...dsaItems, ...companyItems];
 
   return (
-    <div className="bg-[#0e0e0e] border border-white/[0.08] rounded-2xl p-6 shadow-2xl relative shrink-0">
+    <div className="bg-background border border-border rounded-2xl p-6 shadow-2xl relative shrink-0">
       {/* Header */}
       <div
         onClick={() => navigate("/workspace/sheets")}
-        className="flex items-center gap-1.5 text-sm font-semibold text-gray-300 hover:text-white cursor-pointer transition-colors w-fit mb-5 group"
+        className="flex items-center gap-1.5 text-sm font-semibold text-foreground/85 hover:text-foreground cursor-pointer transition-colors w-fit mb-5 group"
       >
         <span>My Workspace</span>
-        <ArrowUpRight className="w-4 h-4 text-gray-400 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+        <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
       </div>
 
       {/* Top Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
         {/* Questions Solved */}
-        <div className="bg-[#141414] border border-white/[0.06] rounded-xl p-5 relative overflow-hidden">
-          <div className="flex items-center justify-between text-[#c4b5a0] text-xs font-mono tracking-wider">
+        <div className="bg-card border border-border rounded-xl p-5 relative overflow-hidden">
+          <div className="flex items-center justify-between text-muted-foreground text-xs font-mono tracking-wider">
             <span>Questions Solved</span>
-            <Info className="w-3.5 h-3.5 text-gray-500 cursor-pointer hover:text-gray-300 transition-colors" />
+            <Info className="w-3.5 h-3.5 text-subtle-foreground cursor-pointer hover:text-foreground/85 transition-colors" />
           </div>
           <div className="mt-3">
             {loading ? (
-              <div className="h-9 w-16 bg-white/10 rounded animate-pulse" />
+              <div className="h-9 w-16 bg-foreground/10 rounded animate-pulse" />
             ) : (
-              <span className="text-4xl font-bold font-mono text-white tracking-tight">
+              <span className="text-4xl font-bold font-mono text-foreground tracking-tight">
                 {totalSolved}
               </span>
             )}
@@ -135,18 +135,18 @@ export default function MyWorkspace() {
         </div>
 
         {/* Bookmarked Questions */}
-        <div className="bg-[#141414] border border-white/[0.06] rounded-xl p-5 relative overflow-hidden">
-          <div className="flex items-center justify-between text-[#c4b5a0] text-xs font-mono tracking-wider">
+        <div className="bg-card border border-border rounded-xl p-5 relative overflow-hidden">
+          <div className="flex items-center justify-between text-muted-foreground text-xs font-mono tracking-wider">
             <span>Bookmarked Questions</span>
-            <Info className="w-3.5 h-3.5 text-gray-500 cursor-pointer hover:text-gray-300 transition-colors" />
+            <Info className="w-3.5 h-3.5 text-subtle-foreground cursor-pointer hover:text-foreground/85 transition-colors" />
           </div>
           <div className="mt-3">
             {bookmarksLoading ? (
-              <div role="status" aria-label="Loading bookmark count" className="h-9 w-16 bg-white/10 rounded animate-pulse" />
+              <div role="status" aria-label="Loading bookmark count" className="h-9 w-16 bg-foreground/10 rounded animate-pulse" />
             ) : bookmarksError ? (
-              <span className="text-sm text-gray-400">Count unavailable</span>
+              <span className="text-sm text-muted-foreground">Count unavailable</span>
             ) : (
-              <span className="text-4xl font-bold font-mono text-white tracking-tight">
+              <span className="text-4xl font-bold font-mono text-foreground tracking-tight">
                 {bookmarkedCount}
               </span>
             )}
@@ -163,14 +163,14 @@ export default function MyWorkspace() {
               className="flex items-center justify-between py-2.5 px-3 rounded-lg animate-pulse"
             >
               <div className="flex items-center gap-3">
-                <div className="w-4 h-4 bg-white/10 rounded" />
-                <div className="h-4 w-40 bg-white/10 rounded" />
+                <div className="w-4 h-4 bg-foreground/10 rounded" />
+                <div className="h-4 w-40 bg-foreground/10 rounded" />
               </div>
-              <div className="h-4 w-12 bg-white/10 rounded" />
+              <div className="h-4 w-12 bg-foreground/10 rounded" />
             </div>
           ))
         ) : allItems.length === 0 ? (
-          <div className="text-center py-6 text-gray-500 text-sm">
+          <div className="text-center py-6 text-subtle-foreground text-sm">
             No sheets found
           </div>
         ) : (
@@ -178,15 +178,15 @@ export default function MyWorkspace() {
             <div
               key={item.id}
               onClick={() => item.route && navigate(item.route)}
-              className="flex items-center justify-between py-2.5 px-3 rounded-lg hover:bg-white/[0.04] transition-all cursor-pointer group"
+              className="flex items-center justify-between py-2.5 px-3 rounded-lg hover:bg-foreground/[0.04] transition-all cursor-pointer group"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <FileCode2 className="w-4 h-4 text-gray-400 group-hover:text-orange-400 shrink-0 transition-colors" />
-                <span className="text-sm font-medium text-gray-300 group-hover:text-white truncate transition-colors">
+                <FileCode2 className="w-4 h-4 text-muted-foreground group-hover:text-brand shrink-0 transition-colors" />
+                <span className="text-sm font-medium text-foreground/85 group-hover:text-foreground truncate transition-colors">
                   {item.name}
                 </span>
               </div>
-              <span className="text-sm font-bold font-mono text-white shrink-0 ml-4">
+              <span className="text-sm font-bold font-mono text-foreground shrink-0 ml-4">
                 {item.solvedCount}/{item.totalQuestions}
               </span>
             </div>
@@ -194,12 +194,12 @@ export default function MyWorkspace() {
         )}
       </div>
 
-      <details className="group mt-5 rounded-xl border border-white/[0.06] bg-[#141414]">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-gray-200 hover:bg-white/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400 [&::-webkit-details-marker]:hidden">
+      <details className="group mt-5 rounded-xl border border-border bg-card">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-foreground hover:bg-foreground/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400 [&::-webkit-details-marker]:hidden">
           Bookmarked Questions
           <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
         </summary>
-        <div className="border-t border-white/[0.06] px-4 py-3 text-sm text-gray-400">
+        <div className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
           <BookmarkList {...bookmarkState} onCompletionChange={handleCompletionChange} />
         </div>
       </details>

@@ -33,10 +33,10 @@ function Room() {
   return (
     <>
       <div>
-        <h1 className="text-3xl font-bold text-white">Rooms</h1>
+        <h1 className="text-3xl font-bold text-foreground">Rooms</h1>
       </div>
-      <div className="bg-[#0f0f0f] p-4 mt-4 rounded-xl flex justify-between items-center max-sm:flex-wrap max-sm:gap-3">
-        <span className="bg-[#111111] flex items-center gap-2 px-4 py-2 rounded-lg">
+      <div className="bg-background p-4 mt-4 rounded-xl flex justify-between items-center max-sm:flex-wrap max-sm:gap-3">
+        <span className="bg-card flex items-center gap-2 px-4 py-2 rounded-lg">
           <Search className="w-5 h-5" />
           <input
             type="text"
@@ -44,20 +44,20 @@ function Room() {
             aria-label="Search your rooms"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="bg-transparent border-none outline-none text-white"
+            className="bg-transparent border-none outline-none text-foreground"
           />
         </span>
         <span className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setCreateOpen(true)}
-            className="bg-[#111111] flex items-center gap-2 px-4 py-2 rounded-lg hover:border border-gray-600 transition-all cursor-pointer"
+            className="bg-card flex items-center gap-2 px-4 py-2 rounded-lg hover:border border-input transition-all cursor-pointer"
           >
             <Plus className="w-5 h-5" />
             Create Room
           </button>
           <button
             onClick={() => setJoinOpen(true)}
-            className="bg-[#111111] flex items-center gap-2 px-4 py-2 rounded-lg hover:border border-gray-600 transition-all cursor-pointer"
+            className="bg-card flex items-center gap-2 px-4 py-2 rounded-lg hover:border border-input transition-all cursor-pointer"
           >
             <DoorOpen className="w-5 h-5" />
             Join Room
@@ -73,16 +73,16 @@ function Room() {
           ? Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
-                className="p-4 rounded-xl bg-[#111111] border border-gray-800 animate-pulse"
+                className="p-4 rounded-xl bg-card border border-border animate-pulse"
               >
-                <div className="h-5 bg-gray-700 rounded w-1/2 mb-2"></div>
-                <div className="h-4 bg-gray-700 rounded w-1/4"></div>
+                <div className="h-5 bg-accent rounded w-1/2 mb-2"></div>
+                <div className="h-4 bg-accent rounded w-1/4"></div>
               </div>
             ))
           : shownRooms.map((room) => <RoomsCard key={room._id} room={room} />)}
       </div>
       {!loading && !shownRooms.length && (
-        <p className="mt-6 text-center text-gray-500">
+        <p className="mt-6 text-center text-subtle-foreground">
           {rooms.length ? "No room matches your search." : "You're not in any room yet. Create one or join with an invite code."}
         </p>
       )}

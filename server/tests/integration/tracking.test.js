@@ -82,7 +82,7 @@ describe("progress", () => {
     await RosterEntry.create({ email: `late@${D}`, fullname: "Late, Student" });
     const res = await (await admin()).get("/api/v1/admin/students/export");
     expect(res.headers["content-type"]).toMatch(/text\/csv/);
-    expect(res.headers["content-disposition"]).toMatch(/attachment; filename="kompile-progress-/);
+    expect(res.headers["content-disposition"]).toMatch(/attachment; filename="lcc-dsa-progress-/);
     expect(res.headers["cache-control"]).toBe("no-store");
     const rows = readCsv(res.text);
     expect(rows).toHaveLength(3);

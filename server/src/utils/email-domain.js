@@ -1,4 +1,4 @@
-// Kompile is for university students only. Sign-up (email and Google) is
+// LCC DSA is for university students only. Sign-up (email and Google) is
 // limited to these domains. Override with ALLOWED_EMAIL_DOMAINS (comma-separated).
 const DEFAULT_DOMAINS = "nst.rishihood.edu.in";
 

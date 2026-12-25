@@ -6,14 +6,14 @@ import { card, input, primary, danger, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 
 function Snapshot({ snapshot }) {
-  if (!snapshot?.criteria?.length) return <p className="text-xs text-zinc-500">No automatic requirements for this level.</p>;
+  if (!snapshot?.criteria?.length) return <p className="text-xs text-subtle-foreground">No automatic requirements for this level.</p>;
   return (
     <ul className="text-sm flex flex-col gap-1">
       {snapshot.criteria.map((c) => (
         <li key={c.label} className="flex items-center gap-2">
-          {c.met ? <CheckCircle2 size={14} className="text-emerald-400" /> : <Circle size={14} className="text-zinc-600" />}
-          <span className="text-zinc-300">{c.label}</span>
-          <span className="text-zinc-500">({c.current ?? "-"} / {c.target ?? "-"})</span>
+          {c.met ? <CheckCircle2 size={14} className="text-success" /> : <Circle size={14} className="text-subtle-foreground" />}
+          <span className="text-foreground/85">{c.label}</span>
+          <span className="text-subtle-foreground">({c.current ?? "-"} / {c.target ?? "-"})</span>
         </li>
       ))}
     </ul>
@@ -63,11 +63,11 @@ function ReviewQueue({ onChanged }) {
           <div className="flex flex-wrap justify-between gap-2 mb-3">
             <div>
               <p className="font-semibold">
-                {s.userId?.fullname || s.userId?.username} <span className="text-zinc-500 font-normal">@{s.userId?.username}</span>
+                {s.userId?.fullname || s.userId?.username} <span className="text-subtle-foreground font-normal">@{s.userId?.username}</span>
               </p>
-              <p className="text-xs text-zinc-500">{s.userId?.email} · sent {fmtDate(s.createdAt)}</p>
+              <p className="text-xs text-subtle-foreground">{s.userId?.email} · sent {fmtDate(s.createdAt)}</p>
             </div>
-            <span className="text-lg font-bold text-orange-400">Milestone {s.level}</span>
+            <span className="text-lg font-bold text-brand">Milestone {s.level}</span>
           </div>
           <Snapshot snapshot={s.snapshot} />
           {s.status === "pending" ? (
@@ -83,11 +83,11 @@ function ReviewQueue({ onChanged }) {
               <button disabled={busy === s._id || !notes[s._id]?.trim()} onClick={() => act(s._id, "reject")} className={danger}>Decline</button>
             </div>
           ) : (
-            <p className="text-xs text-zinc-500 mt-3">Reviewed {fmtDate(s.reviewedAt)}{s.note ? ` · ${s.note}` : ""}</p>
+            <p className="text-xs text-subtle-foreground mt-3">Reviewed {fmtDate(s.reviewedAt)}{s.note ? ` · ${s.note}` : ""}</p>
           )}
         </div>
       ))}
-      <p className="text-xs text-zinc-500">Approving checks every requirement again against current data, so a corrected score can block it.</p>
+      <p className="text-xs text-subtle-foreground">Approving checks every requirement again against current data, so a corrected score can block it.</p>
     </div>
   );
 }

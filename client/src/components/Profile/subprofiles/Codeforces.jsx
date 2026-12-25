@@ -26,16 +26,16 @@ function getRankInfo(rating) {
 function Codeforces({ CodeforcesData, userName, isOwner = false }) {
   if (!userName) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 w-full h-56 bg-[#0d0d0d] rounded-xl border border-[#2e2e2e]">
+      <div className="flex flex-col items-center justify-center gap-4 w-full h-56 bg-background rounded-xl border border-border">
         <img src="/assets/platformLogos/codeforces-logo.png" alt="Codeforces" className="w-10 h-10 opacity-40" />
         <div className="text-center">
-          <p className="text-zinc-300 font-medium text-sm mb-1">No Codeforces username set</p>
-          {isOwner && <p className="text-zinc-500 text-xs">Connect your account to track your progress</p>}
+          <p className="text-foreground/85 font-medium text-sm mb-1">No Codeforces username set</p>
+          {isOwner && <p className="text-subtle-foreground text-xs">Connect your account to track your progress</p>}
         </div>
         {isOwner && (
           <Link
             to="/user_data?tab=platforms"
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#f89f1b] hover:bg-[#e08e10] text-black text-sm font-semibold transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors"
           >
             <Settings size={14} />
             Add in Settings
@@ -47,7 +47,7 @@ function Codeforces({ CodeforcesData, userName, isOwner = false }) {
 
   if (!CodeforcesData) {
     return (
-      <div className="flex justify-center items-center w-full h-48 bg-[#151515] rounded-xl border border-[#2e2e2e] mb-5 text-zinc-400">
+      <div className="flex justify-center items-center w-full h-48 bg-card rounded-xl border border-border mb-5 text-muted-foreground">
         No Codeforces profile stats found for this user.
       </div>
     );
@@ -56,8 +56,8 @@ function Codeforces({ CodeforcesData, userName, isOwner = false }) {
   return (
     <>
       <div className="flex flex-col gap-3">
-        <div className="w-full bg-black rounded-xl border border-[#2e2e2e] p-5 flex flex-col overflow-hidden">
-          <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide ">
+        <div className="w-full bg-card rounded-xl border border-border p-5 flex flex-col overflow-hidden">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide ">
             Submission Heatmap
           </h2>
           <div className="flex-1 w-full flex items-center justify-center -mt-2">
@@ -72,8 +72,8 @@ function Codeforces({ CodeforcesData, userName, isOwner = false }) {
         </div>
 
         <div className="flex gap-3 justify-between w-full items-stretch">
-          <div className="w-1/3 bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col items-center justify-center">
-            <h1 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide text-center">
+          <div className="w-1/3 bg-card rounded-xl border border-border p-5 text-foreground flex flex-col items-center justify-center">
+            <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide text-center">
               Total Questions
             </h1>
             <h1 className="text-4xl font-bold mt-2">
@@ -81,8 +81,8 @@ function Codeforces({ CodeforcesData, userName, isOwner = false }) {
             </h1>
           </div>
 
-          <div className="w-1/3 bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col items-center justify-center">
-            <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-3 text-center">
+          <div className="w-1/3 bg-card rounded-xl border border-border p-5 text-foreground flex flex-col items-center justify-center">
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3 text-center">
               Title
             </h2>
             <div className="flex flex-col flex-1 justify-center text-center">
@@ -99,8 +99,8 @@ function Codeforces({ CodeforcesData, userName, isOwner = false }) {
               })()}
             </div>
           </div>
-          <div className="w-1/3 bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col items-center justify-center">
-            <h1 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide text-center">
+          <div className="w-1/3 bg-card rounded-xl border border-border p-5 text-foreground flex flex-col items-center justify-center">
+            <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide text-center">
               Total Active Days
             </h1>
             <h1 className="text-4xl font-bold mt-2">
@@ -110,18 +110,18 @@ function Codeforces({ CodeforcesData, userName, isOwner = false }) {
         </div>
 
         <div className="flex gap-3 justify-between w-full">
-          <div className="w-1/2 bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex justify-around items-center">
+          <div className="w-1/2 bg-card rounded-xl border border-border p-5 text-foreground flex justify-around items-center">
             <div className="flex flex-col items-center">
-              <h1 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">
+              <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Contest Rating
               </h1>
-              <h1 className="text-4xl font-bold mt-2 text-[#f89f1b]">
+              <h1 className="text-4xl font-bold mt-2 text-brand">
                 {CodeforcesData?.stats.contestRating ?? "-"}
               </h1>
             </div>
-            <div className="w-px h-12 bg-[#2e2e2e]" />
+            <div className="w-px h-12 bg-border" />
             <div className="flex flex-col items-center">
-              <h1 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">
+              <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
                 Contests Attended
               </h1>
               <h1 className="text-4xl font-bold mt-2">
@@ -129,8 +129,8 @@ function Codeforces({ CodeforcesData, userName, isOwner = false }) {
               </h1>
             </div>
           </div>
-          <div className="w-1/2 bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col">
-            <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-4">
+          <div className="w-1/2 bg-card rounded-xl border border-border p-5 text-foreground flex flex-col">
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
               DSA Problems Solved
             </h2>
             <div className="flex items-center gap-6 flex-1">
@@ -145,20 +145,20 @@ function Codeforces({ CodeforcesData, userName, isOwner = false }) {
                   {
                     label: "Easy",
                     key: 1,
-                    color: "text-green-500",
-                    bg: "bg-green-500/10",
+                    color: "text-success",
+                    bg: "bg-success/10",
                   },
                   {
                     label: "Medium",
                     key: 2,
-                    color: "text-[#f89f1b]",
-                    bg: "bg-[#f89f1b]/10",
+                    color: "text-warning",
+                    bg: "bg-warning/10",
                   },
                   {
                     label: "Hard",
                     key: 3,
-                    color: "text-red-500",
-                    bg: "bg-red-500/10",
+                    color: "text-destructive",
+                    bg: "bg-destructive/10",
                   },
                 ].map(({ label, color, bg }) => (
                   <div
@@ -168,7 +168,7 @@ function Codeforces({ CodeforcesData, userName, isOwner = false }) {
                     <span className={`text-sm font-semibold ${color}`}>
                       {label}
                     </span>
-                    <span className="text-sm font-bold text-white">{}</span>
+                    <span className="text-sm font-bold text-foreground">{}</span>
                   </div>
                 ))}
               </div>

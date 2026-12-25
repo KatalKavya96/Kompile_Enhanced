@@ -25,7 +25,7 @@ function CompletionCheckbox({ sheetId, questionId, title, completed, onCompletio
       checked={completed ?? false}
       disabled={saving}
       onChange={toggleCompletion}
-      className="h-4 w-4 shrink-0 cursor-pointer accent-green-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400 disabled:cursor-wait"
+      className="h-4 w-4 shrink-0 cursor-pointer accent-success focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400 disabled:cursor-wait"
     />
   );
 }
@@ -39,14 +39,14 @@ export default function BookmarkList({ bookmarks, loading, error, onCompletionCh
     <ul className="space-y-4">
       {bookmarks.map(({ sheetId, sheetName, sheetSlug, questions }) => (
         <li key={sheetId}>
-          <h3 className="font-semibold text-gray-300">{sheetName}</h3>
+          <h3 className="font-semibold text-foreground/85">{sheetName}</h3>
           <ul className="mt-1 space-y-1">
             {questions.map(({ questionId, title, links, completed }) => {
               const url =
                 links?.primary || links?.leetcode || links?.gfg || links?.article ||
                 links?.video || links?.[0]?.url;
               const className =
-                "block rounded px-2 py-2 break-words text-gray-200 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400";
+                "block rounded px-2 py-2 break-words text-foreground hover:bg-foreground/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400";
 
               return (
                 <li key={questionId} className="flex items-center gap-2">

@@ -1,6 +1,6 @@
-# Kompile
+# LCC DSA
 
-Kompile brings competitive programming profiles, DSA practice, interview preparation, and room contests into one workspace.
+LCC DSA tracks the DSA milestones of Newton School students for the placement cell, alongside coding profiles, question sheets, interview preparation and room contests. It is built on [Kompile](https://github.com/sarthak-gupta229/Kompile) by Sarthak Gupta.
 
 ## Features
 
@@ -33,6 +33,7 @@ Kompile brings competitive programming profiles, DSA practice, interview prepara
 ### Accounts and display
 
 - Sign in with Google or email and password. Email accounts support verification, password changes, and password recovery.
+- Switch between dark mode (the default) and light mode from the top bar. The choice is remembered in that browser.
 - Use the workspace on desktop, tablet, or phone. On smaller screens, workspace navigation collapses and room leaderboards and contest forms adapt to the viewport.
 
 ## Tech stack
@@ -67,7 +68,7 @@ Create `server/.env` and replace the placeholders with your own configuration.
 
 ```dotenv
 PORT=8000
-MONGO_URL=mongodb://localhost:27017/kompile
+MONGO_URL=mongodb://localhost:27017/lcc-dsa
 CORS_ORIGIN=http://localhost:5173
 CLIENT_URL=http://localhost:5173
 ACCESS_TOKEN_SECRET=replace_with_a_long_random_secret

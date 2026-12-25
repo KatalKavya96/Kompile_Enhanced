@@ -41,20 +41,20 @@ function StudentDetail({ id, onClose, onChanged }) {
   const lc = data?.user.connectedPlatforms?.find((p) => p.platform === "leetcode");
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex justify-end" onClick={onClose}>
-      <div className="w-full max-w-xl h-full overflow-y-auto bg-[#0f0f0f] border-l border-white/10 p-5 text-white flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-xl h-full overflow-y-auto bg-background border-l border-border p-5 text-foreground flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-start">
           <div>
             <h2 className="text-xl font-bold">{data?.user.fullname || data?.user.username || "..."}</h2>
-            <p className="text-sm text-zinc-500">{data?.user.email}</p>
+            <p className="text-sm text-subtle-foreground">{data?.user.email}</p>
           </div>
           <button onClick={onClose} className={ghost} aria-label="Close"><X size={16} /></button>
         </div>
         {data && (
           <>
             <div className={card}>
-              <p className="text-sm">LeetCode: <b>{lc?.username || "-"}</b> {lc?.isVerified ? <span className="text-emerald-400">verified</span> : <span className="text-amber-400">not verified</span>}</p>
+              <p className="text-sm">LeetCode: <b>{lc?.username || "-"}</b> {lc?.isVerified ? <span className="text-success">verified</span> : <span className="text-warning">not verified</span>}</p>
               <p className="text-sm mt-1">Achieved: <b>M{data.evaluation.actual}</b> · Predicted: <b>M{data.evaluation.predicted}</b></p>
-              <ul className="mt-3 text-xs text-zinc-400 flex flex-col gap-1">
+              <ul className="mt-3 text-xs text-muted-foreground flex flex-col gap-1">
                 {data.evaluation.levels.map((l) => (
                   <li key={l.level}>{l.name}: {l.awarded ? "awarded" : `${l.criteria.filter((c) => c.met).length}/${l.criteria.length} requirements met`}</li>
                 ))}
@@ -62,7 +62,7 @@ function StudentDetail({ id, onClose, onChanged }) {
             </div>
             <div className={card}>
               <h3 className="font-semibold mb-2">Newton scores</h3>
-              {!data.scores.length ? <p className="text-sm text-zinc-500">None yet.</p> : (
+              {!data.scores.length ? <p className="text-sm text-subtle-foreground">None yet.</p> : (
                 <ul className="text-sm flex flex-col gap-1">
                   {data.scores.map((s) => (
                     <li key={s._id}>{s.eventId?.title}: {s.score}/{s.eventId?.maxScore} ({s.percent}%)</li>
@@ -72,17 +72,17 @@ function StudentDetail({ id, onClose, onChanged }) {
             </div>
             <form onSubmit={changeHandle} className={`${card} flex flex-col gap-2`}>
               <h3 className="font-semibold">Change LeetCode account</h3>
-              <p className="text-xs text-zinc-500">Students can't change it themselves after their first milestone. The student will need to verify again, and this is recorded in the audit log.</p>
+              <p className="text-xs text-subtle-foreground">Students can't change it themselves after their first milestone. The student will need to verify again, and this is recorded in the audit log.</p>
               <input className={input} required maxLength={30} placeholder="New LeetCode username" value={handle} onChange={(e) => setHandle(e.target.value)} />
               <input className={input} required minLength={5} maxLength={300} placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value)} />
               <button disabled={saving} className={`${primary} w-fit`}>{saving ? "Saving..." : "Change"}</button>
             </form>
             <div className={card}>
               <h3 className="font-semibold mb-2">History</h3>
-              {!data.audit.length ? <p className="text-sm text-zinc-500">No changes recorded.</p> : (
-                <ul className="text-xs text-zinc-400 flex flex-col gap-1.5">
+              {!data.audit.length ? <p className="text-sm text-subtle-foreground">No changes recorded.</p> : (
+                <ul className="text-xs text-muted-foreground flex flex-col gap-1.5">
                   {data.audit.map((a) => (
-                    <li key={a._id}><span className="text-zinc-200">{a.action}</span> by {a.actorId?.username || a.actorType} · {fmtDate(a.at)}</li>
+                    <li key={a._id}><span className="text-foreground">{a.action}</span> by {a.actorId?.username || a.actorType} · {fmtDate(a.at)}</li>
                   ))}
                 </ul>
               )}
@@ -121,7 +121,7 @@ function Students({ onRosterChanged }) {
       const url = URL.createObjectURL(await downloadProgress());
       const a = document.createElement("a");
       a.href = url;
-      a.download = `kompile-progress-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `lcc-dsa-progress-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -151,7 +151,7 @@ function Students({ onRosterChanged }) {
       <div className={`${card} p-0 overflow-x-auto`}>
         {!data ? <Empty>Loading...</Empty> : !data.students.length ? <Empty>No students match.</Empty> : (
           <table className="w-full text-sm">
-            <thead className="text-xs uppercase text-zinc-500 text-left">
+            <thead className="text-xs uppercase text-subtle-foreground text-left">
               <tr>
                 {["Student", "Group", "Year", "LeetCode", "Questions", "Peak", "Predicted", "Achieved", "Last active", "Last sync"].map((h) => (
                   <th key={h} className="px-4 py-3 font-medium">{h}</th>
@@ -160,25 +160,25 @@ function Students({ onRosterChanged }) {
             </thead>
             <tbody>
               {data.students.map((s) => (
-                <tr key={s._id} onClick={() => setSelected(s._id)} className="border-t border-white/[0.05] hover:bg-white/[0.03] cursor-pointer">
+                <tr key={s._id} onClick={() => setSelected(s._id)} className="border-t border-border hover:bg-foreground/[0.03] cursor-pointer">
                   <td className="px-4 py-2.5">
                     <p className="font-medium">{s.fullname || s.username}</p>
-                    <p className="text-xs text-zinc-500">{s.email}</p>
+                    <p className="text-xs text-subtle-foreground">{s.email}</p>
                   </td>
                   <td className="px-4 whitespace-nowrap">{s.group || "-"}</td>
                   <td className="px-4">{s.graduationYear ?? "-"}</td>
                   <td className="px-4">
                     <span className="inline-flex whitespace-nowrap items-center gap-1">
                       {s.leetcode?.handle || "-"}
-                      {s.leetcode?.verified && <BadgeCheck size={14} className="shrink-0 text-emerald-400" />}
+                      {s.leetcode?.verified && <BadgeCheck size={14} className="shrink-0 text-success" />}
                     </span>
                   </td>
                   <td className="px-4">{s.totalQuestions ?? "-"}</td>
                   <td className="px-4">{s.peakRating ?? "-"}</td>
                   <td className="px-4">{s.predicted ? `M${s.predicted}` : "-"}</td>
                   <td className="px-4">{s.actual ? `M${s.actual}` : "-"}</td>
-                  <td className="px-4 text-xs text-zinc-500">{fmtDay(s.lastActiveAt)}</td>
-                  <td className="px-4 text-xs text-zinc-500">{fmtDay(s.lastSyncedAt)}</td>
+                  <td className="px-4 text-xs text-subtle-foreground">{fmtDay(s.lastActiveAt)}</td>
+                  <td className="px-4 text-xs text-subtle-foreground">{fmtDay(s.lastSyncedAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -186,7 +186,7 @@ function Students({ onRosterChanged }) {
         )}
       </div>
       {data && (
-        <div className="flex items-center gap-3 text-sm text-zinc-400">
+        <div className="flex items-center gap-3 text-sm text-muted-foreground">
           <button disabled={filters.page <= 1} onClick={() => setFilters((f) => ({ ...f, page: f.page - 1 }))} className={ghost}>Previous</button>
           <span>Page {filters.page} of {pages} · {data.total} students</span>
           <button disabled={filters.page >= pages} onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))} className={ghost}>Next</button>

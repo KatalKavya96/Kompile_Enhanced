@@ -18,7 +18,7 @@ const TABS = [
 function Stat({ label, value }) {
   return (
     <div className={`${card} py-4`}>
-      <p className="text-xs uppercase tracking-wide text-zinc-500">{label}</p>
+      <p className="text-xs uppercase tracking-wide text-subtle-foreground">{label}</p>
       <p className="text-2xl font-bold mt-1">{value ?? "-"}</p>
     </div>
   );
@@ -31,7 +31,7 @@ function AdminConsole() {
   useEffect(() => { loadOverview(); }, [loadOverview]);
 
   return (
-    <div className="max-w-6xl mx-auto w-full p-4 sm:p-6 flex flex-col gap-4 text-white">
+    <div className="max-w-6xl mx-auto w-full p-4 sm:p-6 flex flex-col gap-4 text-foreground">
       <h1 className="text-2xl font-extrabold tracking-tight">Admin console</h1>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <Stat label="Students" value={overview?.students} />

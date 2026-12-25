@@ -63,7 +63,7 @@ function RoomSpace() {
       <div className="flex justify-between max-sm:gap-2">
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-1.5 text-gray-400 hover:text-white transition-colors mb-4 group"
+          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors mb-4 group"
         >
           <ArrowLeft
             size={18}
@@ -75,7 +75,7 @@ function RoomSpace() {
         <button
           onClick={handleLeaveRoom}
           disabled={isLeaving}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-red-400 border border-red-500/30 hover:bg-red-500/10 hover:text-red-300 hover:border-red-500/60 disabled:opacity-50 transition-all cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-destructive border border-destructive/30 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/60 disabled:opacity-50 transition-all cursor-pointer"
         >
           <LogOut size={15} />
           {isLeaving ? "Leaving…" : "Exit Room"}
@@ -85,9 +85,9 @@ function RoomSpace() {
         <div className="mb-4">
           <h1 className="text-4xl font-bold max-sm:break-all max-sm:text-2xl">{room?.name}</h1>
           {admins.length > 0 && (
-            <p className="mt-1 text-sm text-gray-300">
+            <p className="mt-1 text-sm text-foreground/85">
               {admins.map(({ username }) => username).join(", ")}
-              <span className="ml-2 rounded bg-orange-500/10 px-2 py-0.5 font-medium text-[#ff9d3c]">
+              <span className="ml-2 rounded bg-brand/10 px-2 py-0.5 font-medium text-brand">
                 {admins.length === 1 ? "Admin" : "Admins"}
               </span>
             </p>
@@ -95,12 +95,12 @@ function RoomSpace() {
         </div>
         <span className="flex items-center gap-2">
           Invite Code :{" "}
-          <span className="text-[#ff9d3c]">{room?.inviteCode}</span>
+          <span className="text-brand">{room?.inviteCode}</span>
           <button aria-label="Copy invite code" onClick={() => handleCopy(room?.inviteCode)}>
             {copied ? (
-              <CopyCheck size={20} className="text-green-500" />
+              <CopyCheck size={20} className="text-success" />
             ) : (
-              <Copy size={20} className="text-gray-400 hover:text-white" />
+              <Copy size={20} className="text-muted-foreground hover:text-foreground" />
             )}
           </button>
         </span>
@@ -112,8 +112,8 @@ function RoomSpace() {
             onClick={() => setActiveTabs(key)}
             className={`px-4 py-2 rounded-lg font-medium transition-all ${
               activeTabs === key
-                ? "bg-[#ff9d3c] text-black shadow-lg shadow-orange-500/20"
-                : "bg-[#111111] border border-gray-800 text-gray-400 hover:border-gray-600 hover:text-gray-200"
+                ? "bg-primary text-primary-foreground shadow-lg"
+                : "bg-card border border-border text-muted-foreground hover:border-input hover:text-foreground"
             }`}
           >
             {label}

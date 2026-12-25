@@ -111,22 +111,22 @@ export default function CompanyDashboard() {
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="text-3xl font-black text-white tracking-tight">
+            <h2 className="text-3xl font-black text-foreground tracking-tight">
               Questions
             </h2>
-            <p className="text-gray-500 font-medium">
+            <p className="text-subtle-foreground font-medium">
               Practice most frequent {company?.name ?? ""} questions
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs font-bold">
-            <span className="text-orange-500 bg-orange-500/10 px-3 py-1.5 rounded-full border border-orange-500/20">
+            <span className="text-brand bg-brand/10 px-3 py-1.5 rounded-full border border-brand/20">
               UPDATED WEEKLY
             </span>
-            <span className="text-gray-400 bg-white/5 px-3 py-1.5 rounded-full border border-gray-800">
+            <span className="text-muted-foreground bg-foreground/5 px-3 py-1.5 rounded-full border border-border">
               {loading ? "…" : `${company?.totalQuestions ?? questions.length}+ TOTAL`}
             </span>
             {company && (
-              <span className="text-green-400 bg-green-500/10 px-3 py-1.5 rounded-full border border-green-500/20">
+              <span className="text-success bg-success/10 px-3 py-1.5 rounded-full border border-success/20">
                 {company.solvedCount ?? 0} / {company.totalQuestions ?? 0} SOLVED
               </span>
             )}
@@ -148,8 +148,8 @@ export default function CompanyDashboard() {
           />
         )}
         {loading && (
-          <div className="h-64 flex items-center justify-center bg-[#0f0f0f] border border-gray-800 rounded-3xl">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orange-500"></div>
+          <div className="h-64 flex items-center justify-center bg-background border border-border rounded-3xl">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand"></div>
           </div>
         )}
       </div>

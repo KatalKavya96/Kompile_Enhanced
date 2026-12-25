@@ -38,8 +38,8 @@ const AdminConsole = lazy(() => import("./pages/admin/AdminConsole.jsx"));
 const Resources = lazy(() => import("./pages/resources/Resources.jsx"));
 
 const PageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center bg-black">
-    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-orange-500" />
+  <div className="min-h-screen flex items-center justify-center bg-background">
+    <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand" />
   </div>
 );
 
@@ -51,8 +51,8 @@ const ProtectedRoute = ({ children, skipOnboarding = false }) => {
 
   if (isAuthLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-orange-500" />
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand" />
       </div>
     );
   }
@@ -87,8 +87,8 @@ const PublicRoute = ({ children }) => {
 
   if (isAuthLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-black">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-orange-500" />
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-brand" />
       </div>
     );
   }
@@ -117,9 +117,9 @@ function App() {
         toastOptions={{
           duration: 6000,
           style: {
-            background: "#1a1a1a",
-            color: "#e5e7eb",
-            border: "1px solid #2d2d2d",
+            background: "var(--muted)",
+            color: "var(--foreground)",
+            border: "1px solid var(--border)",
             borderRadius: "8px",
             padding: "8px 12px",
             fontSize: "12px",

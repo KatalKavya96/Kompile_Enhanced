@@ -18,16 +18,16 @@ import {
 function LeetcodeData({ LeetcodeData, userName, isOwner = false, isVerified = false, onVerified }) {
   if (!userName) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 w-full h-56 bg-[#0d0d0d] rounded-xl border border-[#2e2e2e]">
+      <div className="flex flex-col items-center justify-center gap-4 w-full h-56 bg-background rounded-xl border border-border">
         <img src="/assets/platformLogos/leetcode-logo.png" alt="LeetCode" className="w-10 h-10 opacity-40" />
         <div className="text-center">
-          <p className="text-zinc-300 font-medium text-sm mb-1">No LeetCode username set</p>
-          {isOwner && <p className="text-zinc-500 text-xs">Connect your account to track your progress</p>}
+          <p className="text-foreground/85 font-medium text-sm mb-1">No LeetCode username set</p>
+          {isOwner && <p className="text-subtle-foreground text-xs">Connect your account to track your progress</p>}
         </div>
         {isOwner && (
           <Link
             to="/user_data?tab=platforms"
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#f89f1b] hover:bg-[#e08e10] text-black text-sm font-semibold transition-colors"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors"
           >
             <Settings size={14} />
             Add in Settings
@@ -39,7 +39,7 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false, isVerified = fa
 
   if (!LeetcodeData) {
     return (
-      <div className="flex justify-center items-center w-full h-48 bg-[#151515] rounded-xl border border-[#2e2e2e] mb-5 text-zinc-400">
+      <div className="flex justify-center items-center w-full h-48 bg-card rounded-xl border border-border mb-5 text-muted-foreground">
         No LeetCode profile stats found for this user.
       </div>
     );
@@ -48,8 +48,8 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false, isVerified = fa
   return (
     <div className="flex flex-col gap-3">
       {isOwner && !isVerified && <LeetcodeVerifyCard handle={userName} onVerified={onVerified} />}
-      <div className="w-full bg-black rounded-xl border border-[#2e2e2e] p-3 flex flex-col">
-        <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-2">
+      <div className="w-full bg-card rounded-xl border border-border p-3 flex flex-col">
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-2">
           Submission Heatmap
         </h2>
         <div className="w-full flex items-center justify-center overflow-x-auto">
@@ -64,8 +64,8 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false, isVerified = fa
       </div>
 
       <div className="flex gap-3 justify-between w-full items-stretch">
-        <div className="w-1/3 bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col items-center justify-center">
-          <h1 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide text-center">
+        <div className="w-1/3 bg-card rounded-xl border border-border p-5 text-foreground flex flex-col items-center justify-center">
+          <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide text-center">
             Total Questions
           </h1>
           <h1 className="text-4xl font-bold mt-2">
@@ -73,8 +73,8 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false, isVerified = fa
           </h1>
         </div>
 
-        <div className="w-1/3 bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col items-center justify-center">
-          <h1 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide text-center">
+        <div className="w-1/3 bg-card rounded-xl border border-border p-5 text-foreground flex flex-col items-center justify-center">
+          <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide text-center">
             Total Active Days
           </h1>
           <h1 className="text-4xl font-bold mt-2">
@@ -82,43 +82,43 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false, isVerified = fa
           </h1>
         </div>
 
-        <div className="w-1/3 bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col">
-          <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-3">
+        <div className="w-1/3 bg-card rounded-xl border border-border p-5 text-foreground flex flex-col">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
             Languages
           </h2>
           <div className="flex flex-col gap-2 flex-1 justify-center">
             {LeetcodeData?.languages?.slice(0, 3).map((lang) => (
               <div
                 key={lang.name}
-                className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-white/5"
+                className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-foreground/5"
               >
-                <span className="text-sm font-medium text-zinc-300">
+                <span className="text-sm font-medium text-foreground/85">
                   {lang.name}
                 </span>
-                <span className="text-sm font-bold text-white">
+                <span className="text-sm font-bold text-foreground">
                   {lang.count}
                 </span>
               </div>
-            )) ?? <span className="text-zinc-500 text-sm">No data</span>}
+            )) ?? <span className="text-subtle-foreground text-sm">No data</span>}
           </div>
         </div>
       </div>
 
       <div className="flex gap-3 justify-between w-full">
-        <div className="w-1/2 bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex justify-around items-center">
+        <div className="w-1/2 bg-card rounded-xl border border-border p-5 text-foreground flex justify-around items-center">
           <div className="flex flex-col items-center">
-            <h1 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">
+            <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
               Contest Rating
             </h1>
-            <h1 className="text-4xl font-bold mt-2 text-[#f89f1b]">
+            <h1 className="text-4xl font-bold mt-2 text-brand">
               {LeetcodeData?.stats?.contestRating
                 ? Math.round(LeetcodeData.stats.contestRating)
                 : "-"}
             </h1>
           </div>
-          <div className="w-px h-12 bg-[#2e2e2e]" />
+          <div className="w-px h-12 bg-border" />
           <div className="flex flex-col items-center">
-            <h1 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide">
+            <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
               Contests Attended
             </h1>
             <h1 className="text-4xl font-bold mt-2">
@@ -126,8 +126,8 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false, isVerified = fa
             </h1>
           </div>
         </div>
-        <div className="w-1/2 bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col">
-          <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-4">
+        <div className="w-1/2 bg-card rounded-xl border border-border p-5 text-foreground flex flex-col">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
             DSA Problems Solved
           </h2>
           <div className="flex items-center gap-6 flex-1">
@@ -142,20 +142,20 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false, isVerified = fa
                 {
                   label: "Easy",
                   key: "easySolved",
-                  color: "text-green-500",
-                  bg: "bg-green-500/10",
+                  color: "text-success",
+                  bg: "bg-success/10",
                 },
                 {
                   label: "Medium",
                   key: "mediumSolved",
-                  color: "text-[#f89f1b]",
-                  bg: "bg-[#f89f1b]/10",
+                  color: "text-warning",
+                  bg: "bg-warning/10",
                 },
                 {
                   label: "Hard",
                   key: "hardSolved",
-                  color: "text-red-500",
-                  bg: "bg-red-500/10",
+                  color: "text-destructive",
+                  bg: "bg-destructive/10",
                 },
               ].map(({ label, key, color, bg }) => (
                 <div
@@ -165,7 +165,7 @@ function LeetcodeData({ LeetcodeData, userName, isOwner = false, isVerified = fa
                   <span className={`text-sm font-semibold ${color}`}>
                     {label}
                   </span>
-                  <span className="text-sm font-bold text-white">
+                  <span className="text-sm font-bold text-foreground">
                     {LeetcodeData?.stats?.[key] ?? 0}
                   </span>
                 </div>

@@ -1,6 +1,6 @@
-# Deploying Kompile
+# Deploying LCC DSA
 
-Kompile runs as one web service on Render with a MongoDB Atlas database. It is separate from the original Kompile: use a new Atlas project, a new Google client and new keys, never the original's.
+LCC DSA runs as one web service on Render with a MongoDB Atlas database. It is separate from the original Kompile: use a new Atlas project, a new Google client and new keys, never the original's.
 
 The service serves the site and the API from one address. On two addresses, the sign-in cookies count as third-party and Safari blocks them, so students on iPhones couldn't stay signed in.
 
@@ -9,11 +9,11 @@ The service serves the site and the API from one address. On two addresses, the 
 1. In [MongoDB Atlas](https://cloud.mongodb.com), create a project and a free cluster, near Singapore if you keep the region in `render.yaml`.
 2. Add a database user with a long random password and the "Read and write to any database" role.
 3. Under Network Access, allow `0.0.0.0/0`. Render's free servers have no fixed address, so the password is what protects the data.
-4. Copy the connection string and put a database name before the `?`, for example `...mongodb.net/kompile-pod?retryWrites=true`. This is `MONGO_URL`.
+4. Copy the connection string and put a database name before the `?`, for example `...mongodb.net/lcc-dsa?retryWrites=true`. This is `MONGO_URL`.
 
 ## 2. Google sign-in
 
-1. In [Google Cloud](https://console.cloud.google.com), create a project and set up the OAuth consent screen. If you're using a university account, choose **Internal**; otherwise choose **External** and publish the app. Kompile only asks for name, email and picture.
+1. In [Google Cloud](https://console.cloud.google.com), create a project and set up the OAuth consent screen. If you're using a university account, choose **Internal**; otherwise choose **External** and publish the app. LCC DSA only asks for name, email and picture.
 2. Create an OAuth client of type "Web application". Its redirect URI is `https://YOUR-SERVICE.onrender.com/api/v1/auth/google/callback`. You learn the exact address in step 3, so come back and fill it in.
 3. Keep the client ID and secret for step 3.
 

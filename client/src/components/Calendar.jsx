@@ -31,7 +31,7 @@ function EventContent({ eventInfo }) {
         style={{
           fontSize: "12px",
           fontWeight: 500,
-          color: "#e0e0e0",
+          color: "var(--foreground)",
           whiteSpace: "nowrap",
           overflow: "hidden",
           textOverflow: "ellipsis",
@@ -76,8 +76,8 @@ export default function Calendar({ eventInfo }) {
     start: c.start,
     end: c.end,
     url: c.href,
-    backgroundColor: "#282828",
-    borderColor: "#3a3a3a",
+    backgroundColor: "var(--border)",
+    borderColor: "var(--border)",
     extendedProps: {
       platform: c.host,
     },
@@ -89,32 +89,32 @@ export default function Calendar({ eventInfo }) {
         .fc {
           --fc-page-bg-color: transparent;
           --fc-neutral-bg-color: transparent;
-          --fc-border-color: #2e2e2e;
+          --fc-border-color: var(--border);
           
-          --fc-button-text-color: #888;
+          --fc-button-text-color: var(--muted-foreground);
           --fc-button-bg-color: transparent;
-          --fc-button-border-color: #2e2e2e;
-          --fc-button-hover-bg-color: #222;
-          --fc-button-hover-border-color: #3a3a3a;
-          --fc-button-active-bg-color: #222;
-          --fc-button-active-border-color: #3a3a3a;
+          --fc-button-border-color: var(--border);
+          --fc-button-hover-bg-color: var(--muted);
+          --fc-button-hover-border-color: var(--border);
+          --fc-button-active-bg-color: var(--muted);
+          --fc-button-active-border-color: var(--border);
           
-          --fc-today-bg-color: #2a3545; /* subtle dark blue/grey for today */
+          --fc-today-bg-color: var(--accent); /* subtle dark blue/grey for today */
           font-family: inherit;
         }
         
         .fc-theme-standard .fc-scrollgrid {
-          border-color: #2e2e2e;
+          border-color: var(--border);
           border-radius: 4px;
         }
 
         .fc-theme-standard th {
-          border-color: #2e2e2e;
+          border-color: var(--border);
           padding: 8px 0;
         }
 
         .fc-theme-standard td {
-          border-color: #2e2e2e;
+          border-color: var(--border);
         }
 
         /* Toolbar adjustments */
@@ -125,7 +125,7 @@ export default function Calendar({ eventInfo }) {
         .fc .fc-toolbar-title {
           font-size: 1.25rem;
           font-weight: 600;
-          color: #ffffff;
+          color: var(--foreground);
         }
 
         @media (width < 640px) {
@@ -144,12 +144,12 @@ export default function Calendar({ eventInfo }) {
         }
         
         .fc .fc-button-primary:not(:disabled):hover {
-          color: #fff;
+          color: var(--foreground);
         }
 
         .fc .fc-button-primary:not(:disabled).fc-button-active, 
         .fc .fc-button-primary:not(:disabled):active {
-          color: #fff;
+          color: var(--foreground);
         }
 
         .fc .fc-icon {
@@ -158,7 +158,7 @@ export default function Calendar({ eventInfo }) {
 
         /* Header cells (Sun, Mon...) */
         .fc .fc-col-header-cell-cushion {
-          color: #888;
+          color: var(--muted-foreground);
           font-weight: 500;
           font-size: 0.85rem;
         }
@@ -169,7 +169,7 @@ export default function Calendar({ eventInfo }) {
         }
 
         .fc .fc-daygrid-day-number {
-          color: #6b6b6b;
+          color: var(--subtle-foreground);
           font-size: 0.8rem;
           padding: 6px 8px;
         }
@@ -183,20 +183,20 @@ export default function Calendar({ eventInfo }) {
         }
         
         .fc .fc-event:hover {
-          background-color: #333 !important;
-          border-color: #444 !important;
+          background-color: var(--border) !important;
+          border-color: var(--subtle-foreground) !important;
           cursor: pointer;
           transform: none;
           z-index: 5;
         }
 
         .fc-h-event {
-          background-color: #282828;
-          border: 1px solid #3a3a3a;
+          background-color: var(--border);
+          border: 1px solid var(--border);
         }
       `}</style>
 
-      <div className="bg-[#141414] border border-[#2e2e2e] rounded-xl p-4 max-sm:p-2 md:p-6 shadow-xl h-full flex flex-col">
+      <div className="bg-card border border-border rounded-xl p-4 max-sm:p-2 md:p-6 shadow-xl h-full flex flex-col">
         <FullCalendar
           plugins={[dayGridPlugin]}
           initialView="dayGridMonth"

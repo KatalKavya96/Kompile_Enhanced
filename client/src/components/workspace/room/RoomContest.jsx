@@ -9,7 +9,7 @@ import {
 import RoomContestForm from "./RoomContestForm.jsx";
 
 const pollInterval = 15_000;
-const outlineButton = "rounded-lg border border-gray-700 bg-[#1b1b1b] px-3 py-2 text-sm hover:bg-[#262626] disabled:text-gray-400";
+const outlineButton = "rounded-lg border border-input bg-muted px-3 py-2 text-sm hover:bg-accent disabled:text-muted-foreground";
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 function phase(contest, now) {
@@ -103,11 +103,11 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
   const canVerify = status === "Live" || status === "Verification open";
 
   return (
-    <section aria-label={contest.title} className="space-y-4 rounded-xl border border-gray-800 bg-[#111111] p-4">
+    <section aria-label={contest.title} className="space-y-4 rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-xl font-semibold">{contest.title}</h3>
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-muted-foreground">
             {dateTime.format(new Date(contest.startsAt))} – {dateTime.format(new Date(contest.endsAt))}
           </p>
         </div>
@@ -116,27 +116,27 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
           {deadline && <p role="timer" className="font-mono text-sm tabular-nums">{timeRemaining(deadline, now)}</p>}
           {status === "Live" && data?.canEndContest && (
             <button type="button" onClick={endContest} disabled={ending}
-              className={`${outlineButton} mt-2 text-red-300`}>
+              className={`${outlineButton} mt-2 text-destructive`}>
               {ending ? "Ending…" : "End contest"}
             </button>
           )}
         </div>
       </div>
-      <p className="text-sm text-gray-400">
+      <p className="text-sm text-muted-foreground">
         {contest.questionCount} questions · Easy {contest.points.easy} pts · Medium {contest.points.medium} pts · Hard {contest.points.hard} pts
       </p>
-      {endError && <p role="alert" className="text-red-400">{endError}</p>}
-      {pollError && <p role="status" className="text-amber-300">{pollError}</p>}
+      {endError && <p role="alert" className="text-destructive">{endError}</p>}
+      {pollError && <p role="status" className="text-warning">{pollError}</p>}
       {status === "Upcoming" && <p>Questions unlock when the contest starts.</p>}
-      {!data && !pollError && <p role="status" className="text-gray-400">Loading contest…</p>}
+      {!data && !pollError && <p role="status" className="text-muted-foreground">Loading contest…</p>}
       {data && status !== "Upcoming" && (
         <>
           <h4 className="font-semibold">Questions</h4>
-          {canVerify && <p className="text-sm text-gray-400">
+          {canVerify && <p className="text-sm text-muted-foreground">
             Verify each solve promptly. LeetCode returns your 10 most recent accepted submissions.
             Only solves submitted during the contest count, and verification closes 3 minutes after it ends.
           </p>}
-          <ul className="divide-y divide-gray-800">
+          <ul className="divide-y divide-border">
             {data.questions.map((question) => {
               const state = verification[question.questionId];
               const verified = state?.verified || data.verifiedQuestionIds.includes(question.questionId);
@@ -145,19 +145,19 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <a href={`https://leetcode.com/problems/${question.slug}/`} target="_blank" rel="noreferrer"
-                        className="font-medium text-[#ff9d3c] hover:underline">{question.title}</a>
-                      <p className="text-sm text-gray-400">
+                        className="font-medium text-brand hover:underline">{question.title}</a>
+                      <p className="text-sm text-muted-foreground">
                         <span className="capitalize">{question.difficulty}</span> · {contest.points[question.difficulty]} pts
                       </p>
                     </div>
-                    {verified ? <span role="status" className="text-green-400">Verified</span> : canVerify && (
+                    {verified ? <span role="status" className="text-success">Verified</span> : canVerify && (
                       <button type="button" onClick={() => verify(question.questionId)} disabled={state?.pending}
                         aria-label={`Verify solve for ${question.title}`} className={outlineButton}>
                         {state?.pending ? "Verifying…" : "Verify solve"}
                       </button>
                     )}
                   </div>
-                  {state?.error && <p role="alert" className="mt-2 text-sm text-red-400">{state.error}</p>}
+                  {state?.error && <p role="alert" className="mt-2 text-sm text-destructive">{state.error}</p>}
                 </li>
               );
             })}
@@ -166,7 +166,7 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
           {data.standings.length ? (
             <div className="overflow-x-auto">
               <table aria-label="Contest leaderboard" className="w-full text-left text-sm">
-                <thead className="text-gray-400">
+                <thead className="text-muted-foreground">
                   <tr>
                     <th scope="col" className="p-2">Rank</th>
                     <th scope="col" className="p-2">Member</th>
@@ -174,7 +174,7 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
                     <th scope="col" className="p-2">Points</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-800">
+                <tbody className="divide-y divide-border">
                   {data.standings.map((entry) => (
                     <tr key={entry.userId}>
                       <td className="p-2">{entry.rank}</td>
@@ -186,7 +186,7 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
                 </tbody>
               </table>
             </div>
-          ) : <p className="text-sm text-gray-400">No verified solves yet.</p>}
+          ) : <p className="text-sm text-muted-foreground">No verified solves yet.</p>}
         </>
       )}
     </section>
@@ -255,18 +255,18 @@ export default function RoomContest({ roomId, roomDetail, onPermissionChange }) 
         <h2 className="text-2xl font-semibold">Room contests</h2>
         {roomDetail?.canCreateContests && !creating && (
           <button type="button" onClick={() => setCreating(true)} disabled={!contests}
-            className="rounded-lg bg-[#ff9d3c] px-4 py-2 font-medium text-black disabled:opacity-50">Create contest</button>
+            className="rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-50">Create contest</button>
         )}
       </div>
       {roomDetail && (
-        <details className="rounded-xl border border-gray-800 bg-[#111111] p-4">
+        <details className="rounded-xl border border-border bg-card p-4">
           <summary className="cursor-pointer font-medium">
             {roomDetail.viewerRole === "admin" ? "Room members and contest permissions" : "Room members"}
           </summary>
           <ul className="mt-3 space-y-2">
             {roomDetail.members.map((member) => (
               <li key={member.userId} className="flex flex-wrap items-center justify-between gap-2">
-                <span>{member.username} {member.role === "admin" && <span className="ml-1 text-sm text-[#ff9d3c]">Admin</span>}</span>
+                <span>{member.username} {member.role === "admin" && <span className="ml-1 text-sm text-brand">Admin</span>}</span>
                 {roomDetail.viewerRole === "admin" && member.role === "member" && (
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={member.canCreateContests} disabled={pendingPermission !== null}
@@ -277,7 +277,7 @@ export default function RoomContest({ roomId, roomDetail, onPermissionChange }) 
               </li>
             ))}
           </ul>
-          {permissionError && <p role="alert" className="mt-2 text-red-400">{permissionError}</p>}
+          {permissionError && <p role="alert" className="mt-2 text-destructive">{permissionError}</p>}
         </details>
       )}
       {creating && (
@@ -288,21 +288,21 @@ export default function RoomContest({ roomId, roomDetail, onPermissionChange }) 
         }} />
       )}
       {listError && (
-        <p role="alert" className="text-red-400">
+        <p role="alert" className="text-destructive">
           {listError} <button type="button" className="underline" onClick={() => {
             setListError("");
             setListAttempt((previous) => previous + 1);
           }}>Retry</button>
         </p>
       )}
-      {!contests && !listError && <p role="status" className="text-gray-400">Loading contests…</p>}
-      {contests?.length === 0 && <p className="text-gray-400">No contests have been scheduled.</p>}
+      {!contests && !listError && <p role="status" className="text-muted-foreground">Loading contests…</p>}
+      {contests?.length === 0 && <p className="text-muted-foreground">No contests have been scheduled.</p>}
       {selected && (
         <>
           <label className="block">
             Contest
             <select value={selected._id} onChange={(event) => setSelectedId(event.target.value)}
-              className="mt-1 block max-w-full rounded-lg border border-gray-700 bg-[#1b1b1b] p-2">
+              className="mt-1 block max-w-full rounded-lg border border-input bg-muted p-2">
               {contests.map((contest) => (
                 <option key={contest._id} value={contest._id}>{contest.title} · {phase(contest, now)}</option>
               ))}

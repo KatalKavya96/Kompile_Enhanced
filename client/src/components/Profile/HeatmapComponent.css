@@ -1,19 +1,19 @@
 .react-calendar-heatmap .color-empty {
-  fill: #2e2e2e;
+  fill: var(--heat-0);
 }
 .react-calendar-heatmap .color-scale-1 {
-  fill: #0e4429;
+  fill: var(--heat-1);
 }
 .react-calendar-heatmap .color-scale-2 {
-  fill: #006d32;
+  fill: var(--heat-2);
 }
 .react-calendar-heatmap .color-scale-3 {
-  fill: #26a641;
+  fill: var(--heat-3);
 }
 .react-calendar-heatmap .color-scale-4 {
-  fill: #39d353;
+  fill: var(--heat-4);
 }
 .react-calendar-heatmap text {
-  fill: #a1a1aa;
+  fill: var(--muted-foreground);
   font-size: 8px;
 }

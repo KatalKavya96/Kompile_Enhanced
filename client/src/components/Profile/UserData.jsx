@@ -1,4 +1,4 @@
-import GridComponent from "../GridComponent.jsx";
+import PageShell from "../PageShell.jsx";
 import Navbar from "../Navbar.jsx";
 import { useContext, useState, useEffect } from "react";
 import DataInputCard from "./DataInputCard.jsx";
@@ -132,27 +132,27 @@ function UserData() {
   return (
     <>
       <Navbar />
-      <GridComponent>
-        <div className="w-full min-h-screen pt-24 pb-10 px-4 md:px-8 max-w-[1400px] mx-auto text-white flex gap-10 items-start self-start max-md:flex-col max-md:gap-4">
+      <PageShell>
+        <div className="w-full min-h-screen pt-24 pb-10 px-4 md:px-8 max-w-[1400px] mx-auto text-foreground flex gap-10 items-start self-start max-md:flex-col max-md:gap-4">
           <div className="w-64 shrink-0 flex flex-col gap-2 max-md:w-full">
             <NavLink
               to={`/workspace/profile/${user?.username ?? ""}`}
               className="mb-6 w-fit"
               aria-label="Back to profile"
             >
-              <ArrowBigLeft className="h-10 w-10 text-orange-500 hover:bg-orange-500/20 rounded-full p-1 transition" />
+              <ArrowBigLeft className="h-10 w-10 text-brand hover:bg-brand/20 rounded-full p-1 transition" />
             </NavLink>
 
             <button
               onClick={() => setActiveTab("basicInfo")}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors ${activeTab === "basicInfo" ? "bg-[#2e2e2e] text-white" : "text-zinc-400 hover:bg-[#1f1f1f] hover:text-zinc-200"}`}
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors ${activeTab === "basicInfo" ? "bg-border text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
             >
               <User size={20} />
               Basic Info
             </button>
             <button
               onClick={() => setActiveTab("platforms")}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors ${activeTab === "platforms" ? "bg-[#2e2e2e] text-white" : "text-zinc-400 hover:bg-[#1f1f1f] hover:text-zinc-200"}`}
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors ${activeTab === "platforms" ? "bg-border text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
             >
               <LayoutGrid size={20} />
               Platforms
@@ -170,14 +170,14 @@ function UserData() {
               <div>
                 <div className="mb-10">
                   <h1 className="text-3xl font-bold mb-2">Platforms</h1>
-                  <p className="text-zinc-400">
+                  <p className="text-muted-foreground">
                     You can update and verify your platform details here.
                   </p>
                 </div>
 
                 <div className="space-y-10">
                   <section>
-                    <h2 className="text-xl font-semibold mb-4 text-zinc-200">
+                    <h2 className="text-xl font-semibold mb-4 text-foreground">
                       Problem Solving
                     </h2>
                     <div className="space-y-2">
@@ -206,7 +206,7 @@ function UserData() {
                   <div className="flex justify-end mt-10">
                     <button
                       onClick={handleSubmit}
-                      className="px-6 py-2.5 bg-[#f89f1b] hover:bg-[#e08e10] text-black font-semibold rounded-lg transition-colors"
+                      className="px-6 py-2.5 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold rounded-lg transition-colors"
                     >
                       Save Changes
                     </button>
@@ -216,7 +216,7 @@ function UserData() {
             )}
           </div>
         </div>
-      </GridComponent>
+      </PageShell>
     </>
   );
 }

@@ -28,21 +28,21 @@ function SubStepAccordion({ subStep, parentLabel }) {
       disableGutters
       elevation={0}
       sx={{
-        backgroundColor: "#111111",
-        border: "1px solid #1f2937",
+        backgroundColor: "var(--card)",
+        border: "1px solid var(--border)",
         mb: 1,
         transition: "border-top 0.2s",
-        "&:hover": { borderTop: "1px solid #f97316" },
+        "&:hover": { borderTop: "1px solid var(--brand)" },
       }}
     >
       <AccordionSummary
         ref={summary}
-        expandIcon={<ExpandMoreIcon sx={{ color: "#9ca3af" }} />}
+        expandIcon={<ExpandMoreIcon sx={{ color: "var(--muted-foreground)" }} />}
       >
         <Typography
           variant="caption"
           color="text.secondary"
-          sx={{ ml: 1, color: "#9ca3af" }}
+          sx={{ ml: 1, color: "var(--muted-foreground)" }}
         >
           {subStep.code} {" | "} {subStep.title ?? subStep.name ?? subStep._id}
           {" | "} {subStep.solvedCount} / {subStep.totalCount}
@@ -70,18 +70,18 @@ function StriversA2Ztopics({ step }) {
       expanded={expanded}
       onChange={(_, isExpanded) => setExpanded(isExpanded)}
       sx={{
-        backgroundColor: "#111111",
-        border: "1px solid #1f2937",
+        backgroundColor: "var(--card)",
+        border: "1px solid var(--border)",
         mb: 1,
         transition: "border-top 0.2s",
-        "&:hover": { borderTop: "1px solid #f97316" },
+        "&:hover": { borderTop: "1px solid var(--brand)" },
       }}
     >
       <AccordionSummary
         ref={summary}
-        expandIcon={<ExpandMoreIcon sx={{ color: "#9ca3af" }} />}
+        expandIcon={<ExpandMoreIcon sx={{ color: "var(--muted-foreground)" }} />}
       >
-        <Typography variant="h6" fontWeight={700} sx={{ color: "#9ca3af" }}>
+        <Typography variant="h6" fontWeight={700} sx={{ color: "var(--muted-foreground)" }}>
           {step.code}
           {": "}
           {title}

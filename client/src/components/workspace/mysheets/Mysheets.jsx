@@ -22,13 +22,13 @@ function Mysheets() {
   }, []);
 
   return (
-    <div className="@container text-white">
+    <div className="@container text-foreground">
       <h1 className="mb-6 text-3xl font-bold">My Sheets</h1>
 
       {error ? (
-        <p role="alert" className="text-gray-300">Could not load sheets.</p>
+        <p role="alert" className="text-foreground/85">Could not load sheets.</p>
       ) : sheetsData?.length === 0 ? (
-        <p className="text-gray-300">No sheets available.</p>
+        <p className="text-foreground/85">No sheets available.</p>
       ) : (
         <div className="grid grid-cols-1 gap-4 @min-[28rem]:grid-cols-2 @min-[42rem]:grid-cols-3">
           {sheetsData ? sheetsData.map((sheet) => (

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import GridComponent from "../../components/GridComponent";
+import PageShell from "../../components/PageShell";
 import { forgotPassword, resetPassword } from "../../api/auth.api";
 import toast from "react-hot-toast";
-import DigitalRain from "../../components/DigitalRain";
+import Logo from "../../components/Logo";
+import ThemeToggle from "../../components/ThemeToggle";
 
 const ArrowLeft = () => (
   <svg
@@ -26,7 +27,7 @@ const KeyIcon = () => (
     height="36"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#f97316"
+    stroke="var(--brand)"
     strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -43,7 +44,7 @@ const MailIcon = () => (
     height="36"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#f97316"
+    stroke="var(--brand)"
     strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -59,7 +60,7 @@ const CheckCircleIcon = () => (
     height="36"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#22c55e"
+    stroke="var(--success)"
     strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -75,7 +76,7 @@ const XCircleIcon = () => (
     height="36"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#ef4444"
+    stroke="var(--destructive)"
     strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -91,7 +92,7 @@ const LoaderIcon = () => (
     height="36"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#f97316"
+    stroke="var(--brand)"
     strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -253,14 +254,14 @@ export default function Forgotpassword() {
   const panels = {
     [STATUS.REQUEST]: {
       icon: <KeyIcon />,
-      iconBg: "rgba(249,115,22,0.08)",
+      iconBg: "color-mix(in srgb, var(--brand) 8%, transparent)",
       title: "Forgot password?",
       subtitle:
         "No worries! Enter your registered email address and we'll send you a password reset link.",
       body: (
         <form onSubmit={handleRequestReset} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5 text-left">
-            <label htmlFor="fp-email" className="text-gray-300 text-sm font-medium">
+            <label htmlFor="fp-email" className="text-foreground/85 text-sm font-medium">
               Email address
             </label>
             <input
@@ -272,7 +273,7 @@ export default function Forgotpassword() {
               placeholder="Enter your email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-[#1c1c1c] border border-[#2e2e2e] rounded-xl px-4 py-2.5 text-white text-sm placeholder-gray-600 outline-none focus:border-orange-500 transition-colors"
+              className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors"
             />
           </div>
 
@@ -280,12 +281,12 @@ export default function Forgotpassword() {
             id="fp-submit-btn"
             type="submit"
             disabled={loading || !email.trim()}
-            className="w-full bg-orange-500 hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2 mt-1"
+            className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg flex items-center justify-center gap-2 mt-1"
           >
             {loading ? (
               <>
                 <span
-                  className="inline-block w-4 h-4 border-2 border-white/20 border-t-white rounded-full"
+                  className="inline-block w-4 h-4 border-2 border-border border-t-border rounded-full"
                   style={{ animation: "fp-spin 0.8s linear infinite" }}
                 />
                 Sending link…
@@ -298,7 +299,7 @@ export default function Forgotpassword() {
           <button
             type="button"
             onClick={() => navigate("/login")}
-            className="w-full text-xs text-gray-400 hover:text-white transition-colors py-1 cursor-pointer bg-transparent border-none"
+            className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors py-1 cursor-pointer bg-transparent border-none"
           >
             Return to sign in
           </button>
@@ -308,7 +309,7 @@ export default function Forgotpassword() {
 
     [STATUS.SENT]: {
       icon: <MailIcon />,
-      iconBg: "rgba(249,115,22,0.08)",
+      iconBg: "color-mix(in srgb, var(--brand) 8%, transparent)",
       title: "Check your inbox",
       subtitle: `If ${email || "that email"} has an account, a password reset link is on its way. Click the link inside to set a new password.`,
       body: (
@@ -317,12 +318,12 @@ export default function Forgotpassword() {
             id="fp-resend-btn"
             onClick={handleRequestReset}
             disabled={loading || resendCooldown > 0}
-            className="w-full flex items-center justify-center gap-2 bg-[#1c1c1c] hover:bg-[#242424] disabled:opacity-50 disabled:cursor-not-allowed border border-[#2e2e2e] hover:border-orange-500/50 text-white font-semibold text-sm rounded-xl py-2.5 cursor-pointer transition-all duration-200"
+            className="w-full flex items-center justify-center gap-2 bg-muted hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed border border-border hover:border-brand/50 text-foreground font-semibold text-sm rounded-xl py-2.5 cursor-pointer transition-all duration-200"
           >
             {loading ? (
               <>
                 <span
-                  className="inline-block w-4 h-4 border-2 border-white/20 border-t-orange-500 rounded-full"
+                  className="inline-block w-4 h-4 border-2 border-border border-t-brand rounded-full"
                   style={{ animation: "fp-spin 0.8s linear infinite" }}
                 />
                 Sending…
@@ -340,14 +341,14 @@ export default function Forgotpassword() {
           <button
             type="button"
             onClick={() => navigate("/login")}
-            className="w-full bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg shadow-orange-500/20"
+            className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] text-primary-foreground font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg"
           >
             Back to Login
           </button>
 
-          <p className="text-gray-500 text-xs text-center mt-1">
+          <p className="text-subtle-foreground text-xs text-center mt-1">
             Didn't receive the email? Check your{" "}
-            <span className="text-gray-400">spam/junk</span> folder.
+            <span className="text-muted-foreground">spam/junk</span> folder.
           </p>
         </div>
       ),
@@ -355,13 +356,13 @@ export default function Forgotpassword() {
 
     [STATUS.RESET_FORM]: {
       icon: <KeyIcon />,
-      iconBg: "rgba(249,115,22,0.08)",
+      iconBg: "color-mix(in srgb, var(--brand) 8%, transparent)",
       title: "Set new password",
       subtitle: "Please create a strong password containing at least 8 characters.",
       body: (
         <form onSubmit={handleResetPassword} className="flex flex-col gap-4 text-left">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="fp-new-password" className="text-gray-300 text-sm font-medium">
+            <label htmlFor="fp-new-password" className="text-foreground/85 text-sm font-medium">
               New Password
             </label>
             <div className="relative">
@@ -373,13 +374,13 @@ export default function Forgotpassword() {
                 placeholder="Enter new password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full bg-[#1c1c1c] border border-[#2e2e2e] rounded-xl px-4 py-2.5 text-white text-sm placeholder-gray-600 outline-none focus:border-orange-500 transition-colors pr-10"
+                className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors pr-10"
               />
               <button
                 type="button"
                 aria-label="Show or hide password"
                 onClick={() => setShowPassword((p) => !p)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors bg-transparent border-none cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle-foreground hover:text-foreground/85 transition-colors bg-transparent border-none cursor-pointer"
               >
                 {showPassword ? <EyeOffIcon /> : <EyeIcon />}
               </button>
@@ -387,7 +388,7 @@ export default function Forgotpassword() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="fp-confirm-password" className="text-gray-300 text-sm font-medium">
+            <label htmlFor="fp-confirm-password" className="text-foreground/85 text-sm font-medium">
               Confirm Password
             </label>
             <div className="relative">
@@ -398,13 +399,13 @@ export default function Forgotpassword() {
                 placeholder="Confirm new password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full bg-[#1c1c1c] border border-[#2e2e2e] rounded-xl px-4 py-2.5 text-white text-sm placeholder-gray-600 outline-none focus:border-orange-500 transition-colors pr-10"
+                className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors pr-10"
               />
               <button
                 type="button"
                 aria-label="Show or hide confirmation"
                 onClick={() => setShowConfirmPassword((p) => !p)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors bg-transparent border-none cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-subtle-foreground hover:text-foreground/85 transition-colors bg-transparent border-none cursor-pointer"
               >
                 {showConfirmPassword ? <EyeOffIcon /> : <EyeIcon />}
               </button>
@@ -415,12 +416,12 @@ export default function Forgotpassword() {
             id="fp-reset-btn"
             type="submit"
             disabled={loading || !newPassword || !confirmPassword}
-            className="w-full bg-orange-500 hover:bg-orange-600 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2 mt-1"
+            className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg flex items-center justify-center gap-2 mt-1"
           >
             {loading ? (
               <>
                 <span
-                  className="inline-block w-4 h-4 border-2 border-white/20 border-t-white rounded-full"
+                  className="inline-block w-4 h-4 border-2 border-border border-t-border rounded-full"
                   style={{ animation: "fp-spin 0.8s linear infinite" }}
                 />
                 Resetting password…
@@ -435,7 +436,7 @@ export default function Forgotpassword() {
 
     [STATUS.RESET_SUCCESS]: {
       icon: <CheckCircleIcon />,
-      iconBg: "rgba(34,197,94,0.08)",
+      iconBg: "color-mix(in srgb, var(--success) 8%, transparent)",
       title: "Password reset complete!",
       subtitle:
         "Your password has been updated successfully. You can now sign in with your new credentials.",
@@ -443,7 +444,7 @@ export default function Forgotpassword() {
         <button
           id="fp-go-login"
           onClick={() => navigate("/login")}
-          className="w-full bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg shadow-orange-500/20"
+          className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] text-primary-foreground font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg"
         >
           Continue to Sign In
         </button>
@@ -452,7 +453,7 @@ export default function Forgotpassword() {
 
     [STATUS.RESET_ERROR]: {
       icon: <XCircleIcon />,
-      iconBg: "rgba(239,68,68,0.08)",
+      iconBg: "color-mix(in srgb, var(--destructive) 8%, transparent)",
       title: "Invalid or expired link",
       subtitle:
         "This password reset link is invalid or has already expired. Please request a new link.",
@@ -463,14 +464,14 @@ export default function Forgotpassword() {
               navigate("/forgot-password");
               setStatus(STATUS.REQUEST);
             }}
-            className="w-full bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg shadow-orange-500/20"
+            className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] text-primary-foreground font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg"
           >
             Request New Reset Link
           </button>
           <button
             type="button"
             onClick={() => navigate("/login")}
-            className="w-full text-xs text-gray-400 hover:text-white transition-colors py-1 cursor-pointer bg-transparent border-none"
+            className="w-full text-xs text-muted-foreground hover:text-foreground transition-colors py-1 cursor-pointer bg-transparent border-none"
           >
             Return to sign in
           </button>
@@ -482,7 +483,7 @@ export default function Forgotpassword() {
   const panel = panels[status] || panels[STATUS.REQUEST];
 
   return (
-    <GridComponent>
+    <PageShell>
       <style>{`
         @keyframes fp-spin { to { transform: rotate(360deg); } }
         @keyframes fp-fadeUp {
@@ -493,47 +494,33 @@ export default function Forgotpassword() {
       `}</style>
 
       <div className="min-h-screen flex flex-col font-sans relative">
-        {/* Digital Rain background */}
-        <DigitalRain
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            opacity: 0.45,
-            zIndex: 0,
-            pointerEvents: "none",
-          }}
-        />
 
         {/* Navbar */}
-        <nav className="relative z-50 flex items-center justify-between px-6 md:px-8 py-4 border-b border-white/[0.07]">
+        <nav className="relative z-50 flex items-center justify-between px-6 md:px-8 py-4 border-b border-border">
           <div className="flex items-center gap-2.5">
             <button
               id="fp-back-btn"
               onClick={() => navigate(-1)}
-              className="text-white flex items-center p-1 cursor-pointer bg-transparent border-none hover:text-orange-400 transition-colors"
+              className="text-foreground flex items-center p-1 cursor-pointer bg-transparent border-none hover:text-brand transition-colors"
               aria-label="Go back"
             >
               <ArrowLeft />
             </button>
-            <Link
-              to="/"
-              className="text-white font-extrabold text-xl tracking-tight no-underline"
-            >
-              Kom<span className="text-orange-500">pile</span>
+            <Link to="/" className="no-underline">
+              <Logo className="text-xl" />
             </Link>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-5 max-sm:gap-3">
+            <ThemeToggle />
             <Link
               to="/login"
-              className="bg-orange-500 text-white px-4 md:px-5 py-2 rounded-lg font-semibold text-sm no-underline hover:bg-orange-600 transition-colors"
+              className="bg-primary text-primary-foreground px-4 md:px-5 py-2 rounded-lg font-semibold text-sm no-underline hover:bg-primary-hover transition-colors"
             >
               Sign In
             </Link>
             <Link
               to="/register"
-              className="text-orange-500 font-medium text-sm no-underline hover:text-orange-400 transition-colors"
+              className="text-brand font-medium text-sm max-sm:hidden no-underline hover:text-brand transition-colors"
             >
               Sign Up
             </Link>
@@ -543,20 +530,9 @@ export default function Forgotpassword() {
         {/* Main Content */}
         <div className="relative z-50 flex flex-1 items-center justify-center px-4 py-12">
           <div className="fp-card w-full max-w-md relative">
-            {/* Glow */}
-            <div
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none rounded-full blur-3xl"
-              style={{
-                width: 340,
-                height: 260,
-                background:
-                  "radial-gradient(circle, rgba(160,80,10,0.38) 0%, transparent 70%)",
-                zIndex: 0,
-              }}
-            />
 
             {/* Card */}
-            <div className="relative z-10 bg-[#111111] border border-white/[0.07] rounded-2xl p-8 flex flex-col items-center gap-6 shadow-2xl shadow-black/60">
+            <div className="relative z-10 bg-card border border-border rounded-2xl p-8 flex flex-col items-center gap-6 shadow-2xl">
               {/* Icon */}
               <div
                 className="w-20 h-20 rounded-2xl flex items-center justify-center transition-colors duration-300"
@@ -567,10 +543,10 @@ export default function Forgotpassword() {
 
               {/* Text */}
               <div className="text-center">
-                <h1 className="text-white text-2xl font-extrabold tracking-tight mb-2">
+                <h1 className="text-foreground text-2xl font-extrabold tracking-tight mb-2">
                   {panel.title}
                 </h1>
-                <p className="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">
+                <p className="text-muted-foreground text-sm leading-relaxed max-w-xs mx-auto">
                   {panel.subtitle}
                 </p>
               </div>
@@ -578,15 +554,15 @@ export default function Forgotpassword() {
               {/* Action / Form */}
               {panel.body && (
                 <>
-                  <div className="w-full h-px bg-white/[0.06]" />
+                  <div className="w-full h-px bg-foreground/[0.06]" />
                   <div className="w-full">{panel.body}</div>
                 </>
               )}
 
               {/* Footer */}
-              <p className="text-gray-600 text-xs text-center">
+              <p className="text-subtle-foreground text-xs text-center">
                 Need help?{" "}
-                <span className="text-orange-500 cursor-pointer hover:text-orange-400 transition-colors">
+                <span className="text-brand cursor-pointer hover:text-brand transition-colors">
                   Contact Support
                 </span>
               </p>
@@ -594,6 +570,6 @@ export default function Forgotpassword() {
           </div>
         </div>
       </div>
-    </GridComponent>
+    </PageShell>
   );
 }

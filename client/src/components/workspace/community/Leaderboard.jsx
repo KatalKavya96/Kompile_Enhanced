@@ -48,21 +48,21 @@ function InitialsAvatar({ username, size = "sm", borderClass = "" }) {
 const rankConfig = {
   1: {
     icon: Trophy,
-    color: "text-yellow-400",
-    bg: "bg-yellow-400/10",
-    border: "border-yellow-400/30",
+    color: "text-warning",
+    bg: "bg-warning/10",
+    border: "border-warning/30",
   },
   2: {
     icon: Medal,
-    color: "text-gray-300",
+    color: "text-foreground/85",
     bg: "bg-gray-300/10",
-    border: "border-gray-300/20",
+    border: "border-input",
   },
   3: {
     icon: Award,
-    color: "text-amber-600",
-    bg: "bg-amber-600/10",
-    border: "border-amber-600/30",
+    color: "text-warning",
+    bg: "bg-warning/10",
+    border: "border-warning/30",
   },
 };
 
@@ -79,8 +79,8 @@ function RankBadge({ rank }) {
     );
   }
   return (
-    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#1e1e1e] border border-gray-800">
-      <span className="text-sm font-bold text-gray-400">#{rank}</span>
+    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-muted border border-border">
+      <span className="text-sm font-bold text-muted-foreground">#{rank}</span>
     </div>
   );
 }
@@ -96,7 +96,7 @@ function Leaderboard({
   if (loading) {
     return (
       <div className={`px-6 pb-6 max-sm:px-0 ${className}`}>
-        <div className="flex items-center justify-center h-64 text-gray-500 text-sm animate-pulse">
+        <div className="flex items-center justify-center h-64 text-subtle-foreground text-sm animate-pulse">
           Loading leaderboard…
         </div>
       </div>
@@ -106,7 +106,7 @@ function Leaderboard({
   if (error) {
     return (
       <div className={`px-6 pb-6 max-sm:px-0 ${className}`}>
-        <div className="flex items-center justify-center h-64 text-red-400 text-sm">
+        <div className="flex items-center justify-center h-64 text-destructive text-sm">
           {error}
         </div>
       </div>
@@ -127,9 +127,9 @@ function Leaderboard({
           return (
             <div
               key={user.userId}
-              className={`relative flex flex-col items-center rounded-xl border max-sm:min-w-0 max-sm:px-1.5 ${config.border} bg-[#111111] ${
+              className={`relative flex flex-col items-center rounded-xl border max-sm:min-w-0 max-sm:px-1.5 ${config.border} bg-card ${
                 actualRank === 1
-                  ? "gap-3 p-8 pt-10 scale-105 max-sm:scale-100 max-sm:gap-1.5 max-sm:pb-3 max-sm:pt-5 shadow-2xl shadow-yellow-500/10"
+                  ? "gap-3 p-8 pt-10 scale-105 max-sm:scale-100 max-sm:gap-1.5 max-sm:pb-3 max-sm:pt-5 shadow-2xl"
                   : "gap-2 p-6 pt-8 max-sm:gap-1.5 max-sm:pb-3 max-sm:pt-4"
               }`}
             >
@@ -152,7 +152,7 @@ function Leaderboard({
                 #{actualRank}
               </span>
               <span
-                className={`text-white font-semibold truncate max-w-full text-center ${
+                className={`text-foreground font-semibold truncate max-w-full text-center ${
                   actualRank === 1 ? "text-base" : "text-sm"
                 }`}
               >
@@ -168,20 +168,20 @@ function Leaderboard({
         })}
       </div>
 
-      <div className="bg-[#111111] border border-gray-800 rounded-xl overflow-hidden">
-        <div className="grid grid-cols-12 px-5 max-sm:grid-cols-[2.75rem_minmax(0,1fr)_minmax(4rem,auto)] max-sm:px-2 py-3 border-b border-gray-800 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+      <div className="bg-card border border-border rounded-xl overflow-hidden">
+        <div className="grid grid-cols-12 px-5 max-sm:grid-cols-[2.75rem_minmax(0,1fr)_minmax(4rem,auto)] max-sm:px-2 py-3 border-b border-border text-xs font-semibold text-subtle-foreground uppercase tracking-wider">
           <div className="col-span-1">Rank</div>
           <div className="col-span-7 max-sm:col-span-1">User</div>
           <div className="col-span-4 max-sm:col-span-1 text-right">{valueLabel}</div>
         </div>
 
-        <div className="divide-y divide-gray-800/60">
+        <div className="divide-y divide-border">
           {rows.map((user, idx) => (
             <div
               key={user.userId}
               onClick={() => navigate(`/workspace/profile/${user.username}`)}
-              className={`grid grid-cols-12 px-5 max-sm:grid-cols-[2.75rem_minmax(0,1fr)_minmax(4rem,auto)] max-sm:px-2 py-3.5 items-center transition-colors duration-150 hover:bg-white/[0.02] group cursor-pointer ${
-                idx < 3 ? "bg-white/[0.01]" : ""
+              className={`grid grid-cols-12 px-5 max-sm:grid-cols-[2.75rem_minmax(0,1fr)_minmax(4rem,auto)] max-sm:px-2 py-3.5 items-center transition-colors duration-150 hover:bg-foreground/[0.02] group cursor-pointer ${
+                idx < 3 ? "bg-foreground/[0.01]" : ""
               }`}
             >
               <div className="col-span-1">
@@ -190,7 +190,7 @@ function Leaderboard({
 
               <div className="col-span-7 max-sm:col-span-1 flex items-center gap-3 max-sm:min-w-0 max-sm:gap-1.5">
                 <InitialsAvatar username={user.username} size="sm" />
-                <span className="text-white font-medium text-sm max-sm:truncate group-hover:text-orange-400 transition-colors">
+                <span className="text-foreground font-medium text-sm max-sm:truncate group-hover:text-brand transition-colors">
                   {user.username}
                 </span>
               </div>
@@ -199,12 +199,12 @@ function Leaderboard({
                 <span
                   className={`text-sm font-bold ${
                     user.rank === 1
-                      ? "text-yellow-400"
+                      ? "text-warning"
                       : user.rank === 2
-                        ? "text-gray-300"
+                        ? "text-foreground/85"
                         : user.rank === 3
-                          ? "text-amber-600"
-                          : "text-gray-300"
+                          ? "text-warning"
+                          : "text-foreground/85"
                   }`}
                 >
                   {user.value.toLocaleString()}

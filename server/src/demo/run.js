@@ -1,4 +1,4 @@
-// Runs all of Kompile on one computer with sample students. Needs no accounts
+// Runs all of LCC DSA on one computer with sample students. Needs no accounts
 // and no database: npm run demo. Data stays in server/.demo-db between runs;
 // npm run demo -- --reset starts over.
 import { spawnSync } from "node:child_process";
@@ -29,7 +29,7 @@ function run(title, command, args, cwd, env = {}) {
 
 const [major, minor] = process.versions.node.split(".").map(Number);
 if (major < 22 || (major === 22 && minor < 12)) {
-  console.error(`Kompile needs Node.js 22.12 or later. This is ${process.version}.`);
+  console.error(`LCC DSA needs Node.js 22.12 or later. This is ${process.version}.`);
   process.exit(1);
 }
 await new Promise((resolve) => {
@@ -92,7 +92,7 @@ while (!(await fetch(`${url}/api/v1/healthcheck/ready`).then((r) => r.ok, () => 
 }
 const { DEMO_PASSWORD } = await import("./sampleData.js");
 console.log(`
-Kompile is running at ${url}
+LCC DSA is running at ${url}
 
   Student   demo.student@nst.rishihood.edu.in
   Admin     demo.admin@nst.rishihood.edu.in

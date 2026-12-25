@@ -17,16 +17,16 @@ export default function LoveBabbartopic() {
   const topicTitle = slugToTitle(topicSlug);
 
   return (
-    <div className="text-white">
+    <div className="text-foreground">
       <SheetBack to="/workspace/sheets/love-babbar-450">Back to Love Babbar Sheet</SheetBack>
       <div className="mb-6">
         <h1 className="text-3xl font-bold">{topicTitle}</h1>
-        <p className="text-gray-400 text-sm mt-1">
+        <p className="text-muted-foreground text-sm mt-1">
           {questions.length} Questions
         </p>
       </div>
 
-      <div className="flex items-center gap-4 px-4 pb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+      <div className="flex items-center gap-4 px-4 pb-2 text-xs font-semibold text-subtle-foreground uppercase tracking-wider">
         <span className="shrink-0 w-5" />
 
         <span className="flex-1">Problem</span>
@@ -43,7 +43,7 @@ export default function LoveBabbartopic() {
           ))}
         </div>
       ) : (
-        <p className="text-gray-500 text-sm mt-8 text-center">
+        <p className="text-subtle-foreground text-sm mt-8 text-center">
           No questions found for "{topicTitle}".
         </p>
       )}

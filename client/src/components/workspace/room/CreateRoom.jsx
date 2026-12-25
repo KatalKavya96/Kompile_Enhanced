@@ -45,23 +45,23 @@ function CreateRoom({ open, setOpen, onSuccess }) {
     >
       {/* Modal panel — stop click propagation so clicking inside doesn't close */}
       <div
-        className="relative w-full max-w-md bg-[#111111] border border-gray-800 rounded-2xl p-8 shadow-2xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:p-5"
+        className="relative w-full max-w-md bg-card border border-border rounded-2xl p-8 shadow-2xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close */}
         <button
           onClick={() => setOpen(false)}
           aria-label="Close"
-          className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
+          className="absolute top-4 right-4 text-subtle-foreground hover:text-foreground transition-colors"
         >
           <X size={18} />
         </button>
 
-        <h2 className="text-xl font-bold text-white mb-6">Create a Room</h2>
+        <h2 className="text-xl font-bold text-foreground mb-6">Create a Room</h2>
 
         <form onSubmit={handleCreateRoom} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Room Name
             </label>
             <input
@@ -73,13 +73,13 @@ function CreateRoom({ open, setOpen, onSuccess }) {
                 setFormData({ ...formData, name: e.target.value })
               }
               placeholder="e.g. DSA Grind Squad"
-              className="w-full px-4 py-2.5 bg-[#1a1a1a] border border-gray-700 rounded-xl text-white placeholder-gray-600 outline-none focus:border-orange-500 transition-colors"
+              className="w-full px-4 py-2.5 bg-muted border border-input rounded-xl text-foreground placeholder-subtle-foreground outline-none focus:border-brand transition-colors"
               autoFocus
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-gray-400 uppercase tracking-wider">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
               Max Members (2–10)
             </label>
             <input
@@ -91,14 +91,14 @@ function CreateRoom({ open, setOpen, onSuccess }) {
               onChange={(e) =>
                 setFormData({ ...formData, maxMembers: e.target.value })
               }
-              className="w-full px-4 py-2.5 bg-[#1a1a1a] border border-gray-700 rounded-xl text-white outline-none focus:border-orange-500 transition-colors"
+              className="w-full px-4 py-2.5 bg-muted border border-input rounded-xl text-foreground outline-none focus:border-brand transition-colors"
             />
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="mt-2 w-full px-4 py-2.5 bg-orange-500 hover:bg-orange-400 disabled:opacity-50 text-black font-semibold rounded-xl transition-colors cursor-pointer"
+            className="mt-2 w-full px-4 py-2.5 bg-primary hover:bg-primary-hover disabled:opacity-50 text-primary-foreground font-semibold rounded-xl transition-colors cursor-pointer"
           >
             {isLoading ? "Creating…" : "Create Room"}
           </button>

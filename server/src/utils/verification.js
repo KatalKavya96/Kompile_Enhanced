@@ -7,11 +7,11 @@ export function generateVerificationCode() {
   const bytes = crypto.randomBytes(8);
   let code = "";
   for (const b of bytes) code += ALPHABET[b % ALPHABET.length];
-  return `KOMPILE-${code}`;
+  return `LCCDSA-${code}`;
 }
 
-// The code must appear as its own token, so "KOMPILE-ABCD1234X" does not
-// count as "KOMPILE-ABCD1234".
+// The code must appear as its own token, so "LCCDSA-ABCD1234X" does not
+// count as "LCCDSA-ABCD1234".
 export function textContainsCode(text, code) {
   if (typeof text !== "string" || !code) return false;
   return text.split(/[^A-Za-z0-9-]+/).includes(code);

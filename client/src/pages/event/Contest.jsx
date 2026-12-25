@@ -57,7 +57,7 @@ export default function Contest() {
 
 
   return (
-    <div className="bg-[#0a0a0a] min-h-screen text-white flex flex-col font-sans">
+    <div className="bg-background min-h-screen text-foreground flex flex-col font-sans">
       <Navbar />
 
       {/* main content container */}
@@ -72,8 +72,8 @@ export default function Contest() {
                 onClick={() => setPlatform(p.key)}
                 className={`px-3 py-1.5 rounded-lg text-sm cursor-pointer transition-colors ${
                   platform === p.key
-                    ? "bg-orange-500 text-white"
-                    : "bg-[#141414] border border-[#2e2e2e] text-gray-400 hover:text-white"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-card border border-border text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {p.label}
@@ -81,8 +81,8 @@ export default function Contest() {
             ))}
           </div>
           {/* search bar */}
-          {/* <div className="flex-1 max-w-md bg-[#141414] border border-[#2e2e2e] rounded-lg px-4 py-2.5 flex items-center shadow-sm">
-            <span className="text-gray-500 mr-3">
+          {/* <div className="flex-1 max-w-md bg-card border border-border rounded-lg px-4 py-2.5 flex items-center shadow-sm">
+            <span className="text-subtle-foreground mr-3">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="14"
@@ -96,16 +96,16 @@ export default function Contest() {
             <input
               type="text"
               placeholder="Search Contests"
-              className="bg-transparent border-none outline-none text-sm w-full text-white placeholder-gray-500"
+              className="bg-transparent border-none outline-none text-sm w-full text-foreground placeholder-subtle-foreground"
             />
           </div> */}
         </div>
 
         {/* layout */}
         <div className="flex w-full gap-6 items-stretch xl:h-[calc(100vh-180px)] xl:min-h-[600px] max-xl:flex-col-reverse">
-          <div className="flex w-full xl:w-[400px] max-xl:max-h-[32rem] bg-[#141414] border border-[#2e2e2e] rounded-xl flex-shrink-0 flex-col overflow-hidden h-full">
-            <div className="p-5 border-b border-[#2e2e2e] flex-shrink-0">
-              <h2 className="text-xl font-bold text-[#e0e0e0]">
+          <div className="flex w-full xl:w-[400px] max-xl:max-h-[32rem] bg-card border border-border rounded-xl flex-shrink-0 flex-col overflow-hidden h-full">
+            <div className="p-5 border-b border-border flex-shrink-0">
+              <h2 className="text-xl font-bold text-foreground">
                 Upcoming Contest
               </h2>
             </div>
@@ -113,14 +113,14 @@ export default function Contest() {
             <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar scrollbar-thumb-orange-500 scrollbar-track-zinc-800">
               {loading ? (
                 <div className="flex justify-center items-center h-32">
-                  <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-gray-500"></div>
+                  <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-input"></div>
                 </div>
               ) : error ? (
-                <div className="text-red-500 text-sm text-center py-4">
+                <div className="text-destructive text-sm text-center py-4">
                   {error}
                 </div>
               ) : contests.length === 0 ? (
-                <div className="text-gray-500 text-sm text-center py-4">
+                <div className="text-subtle-foreground text-sm text-center py-4">
                   No contests available.
                 </div>
               ) : (
@@ -150,11 +150,11 @@ export default function Contest() {
 
           <div className="flex-1 relative h-full max-xl:min-w-0 max-xl:h-[32rem] max-xl:flex-none">
             {loading ? (
-              <div className="flex justify-center items-center h-full bg-[#141414] border border-[#2e2e2e] rounded-xl">
-                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-gray-500"></div>
+              <div className="flex justify-center items-center h-full bg-card border border-border rounded-xl">
+                <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-input"></div>
               </div>
             ) : error ? (
-              <div className="flex justify-center items-center h-full bg-[#141414] border border-[#2e2e2e] rounded-xl text-red-500 text-sm">
+              <div className="flex justify-center items-center h-full bg-card border border-border rounded-xl text-destructive text-sm">
                 Failed to load contests: {error}
               </div>
             ) : (

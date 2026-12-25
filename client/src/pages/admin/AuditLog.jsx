@@ -36,17 +36,17 @@ function AuditLog() {
       <div className={`${card} p-0 overflow-x-auto`}>
         {!entries ? <Empty>Loading...</Empty> : !entries.length ? <Empty>No entries.</Empty> : (
           <table className="w-full text-xs">
-            <thead className="uppercase text-zinc-500 text-left">
+            <thead className="uppercase text-subtle-foreground text-left">
               <tr>{["When", "Action", "By", "Before", "After"].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr>
             </thead>
             <tbody>
               {entries.map((e) => (
-                <tr key={e._id} className="border-t border-white/[0.05] align-top">
-                  <td className="px-4 py-2 whitespace-nowrap text-zinc-400">{fmtDate(e.at)}</td>
-                  <td className="px-4 py-2 text-zinc-200">{e.action}</td>
+                <tr key={e._id} className="border-t border-border align-top">
+                  <td className="px-4 py-2 whitespace-nowrap text-muted-foreground">{fmtDate(e.at)}</td>
+                  <td className="px-4 py-2 text-foreground">{e.action}</td>
                   <td className="px-4 py-2">{e.actorId?.username || e.actorType}</td>
-                  <td className="px-4 py-2 text-zinc-500 font-mono break-all">{short(e.before)}</td>
-                  <td className="px-4 py-2 text-zinc-400 font-mono break-all">{short(e.after)}</td>
+                  <td className="px-4 py-2 text-subtle-foreground font-mono break-all">{short(e.before)}</td>
+                  <td className="px-4 py-2 text-muted-foreground font-mono break-all">{short(e.after)}</td>
                 </tr>
               ))}
             </tbody>
@@ -54,7 +54,7 @@ function AuditLog() {
         )}
       </div>
       {cursor && <button onClick={() => load(cursor)} className={`${ghost} w-fit`}>Load older</button>}
-      <p className="text-xs text-zinc-500">The audit log can't be edited or deleted, by admins either.</p>
+      <p className="text-xs text-subtle-foreground">The audit log can't be edited or deleted, by admins either.</p>
     </div>
   );
 }

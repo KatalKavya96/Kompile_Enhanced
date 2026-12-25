@@ -8,7 +8,7 @@ import Empty from "./Empty.jsx";
 
 const BATCH = 100;
 
-// The uploaded list of everyone who should be on Kompile, and who is missing.
+// The uploaded list of everyone who should be on LCC DSA, and who is missing.
 function StudentList({ onChanged }) {
   const [missing, setMissing] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -83,27 +83,27 @@ function StudentList({ onChanged }) {
           </label>
         </div>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-subtle-foreground">
         CSV columns: <code>email</code>, and optionally <code>name</code>, <code>group</code> and <code>graduation year</code>. Uploading again adds new people and updates the rest.
       </p>
       {result && (
-        <p className="text-sm text-zinc-300">
+        <p className="text-sm text-foreground/85">
           Added {result.added}, already listed {result.updated}.
           {result.skipped > 0 && ` ${result.skipped} rows had no email.`}
-          {result.invalid.length > 0 && <span className="text-amber-300"> Not university emails: {result.invalid.join(", ")}</span>}
+          {result.invalid.length > 0 && <span className="text-warning"> Not university emails: {result.invalid.join(", ")}</span>}
         </p>
       )}
       {!missing ? <Empty>Loading...</Empty> : !missing.length ? (
-        <p className="text-sm text-zinc-400">Nobody is missing from the uploaded list.</p>
+        <p className="text-sm text-muted-foreground">Nobody is missing from the uploaded list.</p>
       ) : (
-        <ul className="max-h-72 overflow-y-auto text-sm divide-y divide-white/[0.05]">
+        <ul className="max-h-72 overflow-y-auto text-sm divide-y divide-border">
           {missing.map((s) => (
             <li key={s.email} className="flex items-center gap-3 py-2">
               <span className="min-w-0 flex-1 break-words">
                 {s.fullname || s.email}
-                {s.fullname && <span className="block text-xs text-zinc-500">{s.email}</span>}
+                {s.fullname && <span className="block text-xs text-subtle-foreground">{s.email}</span>}
               </span>
-              {s.group && <span className="text-xs text-zinc-400">{s.group}</span>}
+              {s.group && <span className="text-xs text-muted-foreground">{s.group}</span>}
               <button onClick={() => remove(s.email)} className={ghost} aria-label={`Remove ${s.email} from the list`}><X size={14} /></button>
             </li>
           ))}

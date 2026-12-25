@@ -21,14 +21,14 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <main role="alert" className="min-h-screen flex flex-col items-center justify-center gap-4 bg-black px-6 text-center text-white">
+      <main role="alert" className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background px-6 text-center text-foreground">
         <h1 className="text-2xl font-bold">Something went wrong on this page</h1>
-        <p className="text-zinc-400">Your progress is saved. Reload, or go back to the home page.</p>
+        <p className="text-muted-foreground">Your progress is saved. Reload, or go back to the home page.</p>
         <div className="flex gap-3">
-          <button onClick={() => window.location.reload()} className="rounded-lg bg-orange-500 px-4 py-2 font-semibold hover:bg-orange-600">
+          <button onClick={() => window.location.reload()} className="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground hover:bg-primary-hover">
             Reload
           </button>
-          <a href="/" className="rounded-lg border border-zinc-700 px-4 py-2 hover:border-orange-500">Home</a>
+          <a href="/" className="rounded-lg border border-input px-4 py-2 hover:border-brand">Home</a>
         </div>
       </main>
     );

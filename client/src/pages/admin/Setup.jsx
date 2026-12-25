@@ -5,9 +5,9 @@ import { card, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 
 const STATES = {
-  true: { Icon: CircleCheck, tone: "text-emerald-400", label: "Ready" },
-  false: { Icon: CircleAlert, tone: "text-amber-400", label: "Needs attention" },
-  null: { Icon: Info, tone: "text-zinc-400", label: "For your information" },
+  true: { Icon: CircleCheck, tone: "text-success", label: "Ready" },
+  false: { Icon: CircleAlert, tone: "text-warning", label: "Needs attention" },
+  null: { Icon: Info, tone: "text-muted-foreground", label: "For your information" },
 };
 
 function Setup() {
@@ -31,7 +31,7 @@ function Setup() {
             <Icon size={18} aria-label={label} className={`${tone} mt-0.5 shrink-0`} />
             <div className="min-w-0">
               <p className="font-medium">{name}</p>
-              <p className="text-sm text-zinc-400 break-words">{detail}</p>
+              <p className="text-sm text-muted-foreground break-words">{detail}</p>
             </div>
           </li>
         );
