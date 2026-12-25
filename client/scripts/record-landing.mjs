@@ -26,9 +26,9 @@ const SIZES = {
   phone: { viewport: { width: 390, height: 700 }, output: [624, 1120], hasTouch: true, isMobile: true },
 };
 
-// The Juspay link is left out because it is for students, and gone after the drive.
+// Juspay is left out because this page is public, and the drive ends.
 const HIDE = `
-  nav > .gold-ring, a[href="/workspace/juspay-oa"] { display: none !important; }
+  nav > .gold-ring, li:has(> * > * > a[href="/workspace/juspay-oa"]), a[href="/workspace/juspay-oa"] { display: none !important; }
   .fixed.cursor-pointer > button { display: none !important; } /* the opening's Skip */
   [data-rht-toaster] { display: none !important; } /* the sample accounts can't sync */
   ::-webkit-scrollbar { display: none; }
@@ -54,25 +54,28 @@ const VIDEOS = {
       await film.hold(300);
     },
   },
-  // A walk through the profile and the leaderboard.
+  // A walk through the leaderboard and the student's profile.
   tour: {
     student: "aarav.mehta",
-    path: "/workspace/profile/aarav-mehta",
-    ready: "text=Milestone scores",
+    path: "/workspace/community",
+    ready: "text=Tara Bose",
     async play(film) {
       await film.hold(900);
-      await film.scrollBy(900, 2200);
-      await film.hold(900);
-      await film.scrollBy(900, 2200);
-      await film.hold(900);
-      await film.scrollTo(null, 1300);
-      await film.visit("/workspace/community", "text=Tara Bose");
-      await film.hold(film.phone ? 500 : 1500);
       await film.click("button:has-text('Peak rating')", "text=Tara Bose");
       if (film.phone) await film.scrollTo("text=Tara Bose", 1200); // the filters fill a phone's screen
-      await film.hold(1500);
+      await film.hold(1300);
       if (film.phone) await film.scrollTo(null, 900);
       await film.visit("/workspace/profile/aarav-mehta", "text=Milestone scores");
+      await film.hold(900);
+      if (film.phone) await film.scrollTo("text=Milestone scores", 1000);
+      await film.click("[aria-label='Milestone'] button:has-text('M3')", "h3:has-text('Milestone 3'), p:has-text('Milestone 3')");
+      await film.hold(1600);
+      await film.scrollTo("text=Milestones earned", 1700);
+      await film.hold(700);
+      await film.scrollTo("text=Submissions", 1500);
+      await film.hold(1100);
+      await film.scrollTo(null, 1300);
+      await film.visit("/workspace/community", "text=Tara Bose");
       await film.hold(300);
     },
   },
