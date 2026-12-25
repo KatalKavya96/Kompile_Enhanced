@@ -175,7 +175,7 @@ Accounts with the admin role carry an "LCC Admin" tag beside their name on the l
 
 The contest calendar shows LeetCode, Codeforces and CodeChef by default, and you can filter by platform. The API accepts `platforms=leetcode,codeforces,...` and returns at most 100 days per request.
 
-The Resources page (`/workspace/resources`) has four tabs: Sheets, Company-wise, Newton OAs and External. Admins add and remove the Newton OA and external links on that page. Only http(s) links are accepted, and every change is audited. Room leaderboards for LeetCode metrics list only students with a verified LeetCode account, and no admins.
+The Practice page has three tabs: Sheets (`/workspace/sheets`), Companies (`/workspace/company-kit`) and Resources (`/workspace/resources`). Each tab keeps the address it had as a separate page. Admins add and remove the Newton OA and other links on the Resources tab. Only http(s) links are accepted, and every change is audited. Room leaderboards for LeetCode metrics list only students with a verified LeetCode account, and no admins.
 
 ## Sessions and limits
 
