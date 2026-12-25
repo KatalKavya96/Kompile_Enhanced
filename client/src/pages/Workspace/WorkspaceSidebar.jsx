@@ -3,6 +3,7 @@ import { UserContext } from "../../context/UserContext";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   Home,
+  CalendarDays,
   Users,
   Settings,
   ChevronLeft,
@@ -58,6 +59,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
       to: `/workspace/profile/${user?.username ?? ""}`,
     },
     { icon: ClipboardList, label: "Assignments", to: "/workspace/assignments" },
+    { icon: CalendarDays, label: "Calendar", to: "/workspace/calendar" },
     { icon: Award, label: "Milestones", to: "/workspace/milestones" },
     { icon: BookOpenCheck, label: "Practice", to: "/workspace/sheets" },
     { icon: Users, label: "Leaderboard", to: "/workspace/community" },

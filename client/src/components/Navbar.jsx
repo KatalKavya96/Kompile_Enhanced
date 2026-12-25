@@ -99,7 +99,8 @@ function Navbar() {
 
   const navLinks = [
     { label: "Workspace", to: "/workspace" },
-    { label: "Contests", to: "/events" },
+    // Signed-in people have the calendar in the sidebar.
+    ...(isLoggedIn ? [] : [{ label: "Contests", to: "/events" }]),
   ];
 
   return (
