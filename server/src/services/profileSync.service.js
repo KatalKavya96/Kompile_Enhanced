@@ -6,6 +6,7 @@ import { transformCodeforcesResponse } from "../transformers/codeforces.transfor
 
 import { recordLeetcodeSolves } from "./assignment.service.js";
 import { sameHandle } from "../utils/handles.js";
+import { isBusy } from "../utils/lane.js";
 
 export const platformSyncers = {
   leetcode: { fetchRaw: fetchLeetcodeRawData, transform: transformLeetcodeResponse },
@@ -20,13 +21,16 @@ export const getPlatformUsername = (user, platformName) => {
 };
 
 // Fetches one platform and stores it. peakRating only ever rises for the same
-// handle; a new handle starts from its own history.
-export async function syncPlatform({ userId, platform, username, fetchRaw, transform }) {
+// handle; a new handle starts from its own history. `inBackground` lets waiting
+// students go first.
+export async function syncPlatform({ userId, platform, username, fetchRaw, transform, inBackground = false }) {
   let transformed;
   try {
-    const raw = await fetchRaw(username);
+    const raw = await fetchRaw(username, { inBackground });
     transformed = transform(raw);
   } catch (err) {
+    // We were told to wait, which says nothing about this student's account.
+    if (isBusy(err)) throw err;
     await PlatformProfile.findOneAndUpdate(
       { userId, platform, handle: username },
       { $set: { syncStatus: "failed" } },

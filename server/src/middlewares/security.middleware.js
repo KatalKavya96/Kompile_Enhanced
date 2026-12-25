@@ -99,11 +99,16 @@ export const apiKey = (req) => {
   }
 };
 
-// Broad ceiling for the whole API.
+// Broad ceiling for the whole API. Before a student is signed in we only know
+// their IP address, which on campus is the address of everyone else too, so that
+// one has room for a full lecture hall signing in within a minute.
 export const apiLimiter = limiter({
-  keyGenerator: apiKey,
+  keyGenerator: (req) => (req.rateKey = apiKey(req)),
   windowMs: 60 * 1000,
-  limit: Number(process.env.API_RATE_LIMIT || 300),
+  limit: (req) =>
+    req.rateKey.startsWith("user:")
+      ? Number(process.env.API_RATE_LIMIT || 300)
+      : Number(process.env.API_IP_RATE_LIMIT || 3000),
 });
 
 // Cache-Control helper for read endpoints.

@@ -3,9 +3,11 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
-// Every query that returns a full user record leaves these out.
+// Every query that returns a full user record leaves these out. All but `stats`
+// are secret. `stats` is a year of daily activity, most of the record's size, and
+// this record is read on every request; it has its own route, /platforms/stats.
 export const PRIVATE_FIELDS =
-  "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry";
+  "-stats -password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry";
 
 const MAX_SESSIONS = 5;
 export const hashToken = (token) => crypto.createHash("sha256").update(String(token)).digest("hex");
@@ -60,6 +62,7 @@ const userSchema = new Schema(
     googleId: {
       type: String,
       default: null,
+      index: true,
     },
     isEmailVerified: {
       type: Boolean,
@@ -146,18 +149,21 @@ const userSchema = new Schema(
       },
       topicAnalysis: [
         {
+          _id: false,
           topic: { type: String },
           count: { type: Number, default: 0 },
         },
       ],
       languages: [
         {
+          _id: false,
           name: { type: String },
           count: { type: Number, default: 0 },
         },
       ],
       heatmap: [
         {
+          _id: false,
           date: { type: Date },
           count: { type: Number, default: 0 },
         },
@@ -295,12 +301,13 @@ const platformProfileSchema = new Schema(
     },
     languages: [
       {
+        _id: false,
         name: String,
         count: Number,
       },
     ],
-    topicAnalysis: [{ topic: String, count: Number }],
-    heatmap: [{ date: Date, count: Number }],
+    topicAnalysis: [{ _id: false, topic: String, count: Number }],
+    heatmap: [{ _id: false, date: Date, count: Number }],
     // Highest contest rating ever seen for this handle. Only goes up, so a
     // bad contest never takes away a milestone the student already reached.
     peakRating: { type: Number, default: null },

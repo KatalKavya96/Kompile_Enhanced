@@ -5,26 +5,30 @@ import { escapeRegex } from "../utils/regex.js";
 import { Company } from "../models/company.models.js";
 import { CompanyQuestion } from "../models/companyQuestion.models.js";
 import { UserCompanyProgress } from "../models/userCompanyProgress.models.js";
+import { remember } from "../utils/remember.js";
+
+const allCompanies = remember(() => Company.find().sort({ name: 1 }).lean());
 
 export const getAllCompanies = asyncHandler(async (req, res) => {
-  const companies = await Company.find().sort({ name: 1 }).lean();
+  const [companies, counts] = await Promise.all([
+    allCompanies(),
+    UserCompanyProgress.aggregate([
+      { $match: { userId: req.user._id } },
+      { $group: { _id: "$companyId", solved: { $sum: 1 } } },
+    ]),
+  ]);
+  const solvedAt = new Map(counts.map((c) => [String(c._id), c.solved]));
 
-  const withProgress = await Promise.all(
-    companies.map(async (company) => {
-      const solved = await UserCompanyProgress.countDocuments({
-        userId: req.user._id,
-        companyId: company._id,
-      });
-
-      return {
-        ...company,
-        solvedCount: solved,
-        percentSolved: company.totalQuestions
-          ? Math.round((solved / company.totalQuestions) * 100)
-          : 0,
-      };
-    }),
-  );
+  const withProgress = companies.map((company) => {
+    const solved = solvedAt.get(String(company._id)) ?? 0;
+    return {
+      ...company,
+      solvedCount: solved,
+      percentSolved: company.totalQuestions
+        ? Math.round((solved / company.totalQuestions) * 100)
+        : 0,
+    };
+  });
 
   return res
     .status(200)

@@ -11,6 +11,7 @@ import {
 } from "../models/milestone.models.js";
 import { DEFAULT_MILESTONE_LEVELS } from "../config/milestoneDefaults.js";
 import { sameHandle } from "../utils/handles.js";
+import { remember } from "../utils/remember.js";
 import { describeEvents, evaluateMilestones } from "./milestone.evaluator.js";
 
 // Fills the levels collection on first use; never overwrites admin edits.
@@ -23,26 +24,29 @@ export async function ensureMilestoneLevels() {
   }
 }
 
-export async function getMilestoneLevels() {
+// Nearly every page needs these. Call getMilestoneLevels.clear() after a change.
+export const getMilestoneLevels = remember(async () => {
   await ensureMilestoneLevels();
   return MilestoneLevel.find().sort({ level: 1 }).lean();
-}
+});
+
+const sheetSizes = remember(async (slugs) => {
+  const sheets = await Sheet.find({ slug: { $in: slugs.split(",") } }).select("_id slug").lean();
+  return Promise.all(sheets.map(async (s) => ({ ...s, total: await SheetQuestion.countDocuments({ sheetId: s._id }) })));
+});
 
 // { userId: { slug: { done, total } } } for the sheets some level asks for.
 async function sheetProgress(userIds, slugs) {
   if (!slugs.length) return () => ({});
-  const sheets = await Sheet.find({ slug: { $in: slugs } }).select("_id slug").lean();
-  const [totals, done] = await Promise.all([
-    Promise.all(sheets.map((s) => SheetQuestion.countDocuments({ sheetId: s._id }))),
-    UserSheetProgress.aggregate([
-      { $match: { userId: { $in: userIds }, sheetId: { $in: sheets.map((s) => s._id) }, completed: true } },
-      { $group: { _id: { userId: "$userId", sheetId: "$sheetId" }, count: { $sum: 1 } } },
-    ]),
+  const sheets = await sheetSizes(slugs.join(","));
+  const done = await UserSheetProgress.aggregate([
+    { $match: { userId: { $in: userIds }, sheetId: { $in: sheets.map((s) => s._id) }, completed: true } },
+    { $group: { _id: { userId: "$userId", sheetId: "$sheetId" }, count: { $sum: 1 } } },
   ]);
   const counts = new Map(done.map((d) => [`${d._id.userId}:${d._id.sheetId}`, d.count]));
   return (userId) =>
     Object.fromEntries(
-      sheets.map((s, i) => [s.slug, { done: counts.get(`${userId}:${s._id}`) || 0, total: totals[i] }]),
+      sheets.map((s) => [s.slug, { done: counts.get(`${userId}:${s._id}`) || 0, total: s.total }]),
     );
 }
 

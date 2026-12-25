@@ -114,6 +114,7 @@ export const setPassMark = asyncHandler(async (req, res) => {
     { $set: { "criteria.$.minPercent": minPercent } },
   ).lean();
   if (!before) throw new ApiError(404, `Milestone ${level} has no ${kind} score`);
+  getMilestoneLevels.clear();
   await recordAudit({
     req,
     action: "milestone.passmark.change",

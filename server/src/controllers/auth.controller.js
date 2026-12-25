@@ -225,7 +225,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
   } catch {
     throw new ApiError(401, "Invalid refresh token");
   }
-  const user = await User.findById(decoded._id);
+  const user = await User.findById(decoded._id).select("email username sessionVersion");
   const current = user && (decoded.sv ?? 0) === (user.sessionVersion || 0);
   const tokens = current ? await user.rotateSession(incoming) : null;
   if (!tokens) throw new ApiError(401, "Invalid refresh token");

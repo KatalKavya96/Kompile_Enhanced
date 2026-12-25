@@ -6,6 +6,19 @@ import jwt from "jsonwebtoken";
 const readToken = (req) =>
   req.cookies?.accessToken || req.header("Authorization")?.replace(/^Bearer\s+/i, "").trim();
 
+// One page sends several requests at once. Those that arrive while the account is
+// being read share that read; nothing is kept afterwards, so a role or password
+// change counts from the next request. Handlers must not change req.user.
+const loading = new Map();
+function loadAccount(id) {
+  let account = loading.get(id);
+  if (!account) {
+    account = User.findById(id).select(PRIVATE_FIELDS).exec().finally(() => loading.delete(id));
+    loading.set(id, account);
+  }
+  return account;
+}
+
 // The account behind an access token, or null. A token made before the last
 // password change carries an old session version and is refused.
 async function userFromToken(token) {
@@ -15,7 +28,7 @@ async function userFromToken(token) {
   } catch {
     return null;
   }
-  const user = await User.findById(decoded._id).select(PRIVATE_FIELDS);
+  const user = await loadAccount(String(decoded._id));
   return user && (decoded.sv ?? 0) === (user.sessionVersion || 0) ? user : null;
 }
 

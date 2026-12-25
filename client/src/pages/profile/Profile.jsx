@@ -69,8 +69,8 @@ function Profile() {
   // own one (no name); otherwise Sync would seem to do nothing.
   const statsUsername = isOwner ? undefined : targetUsername;
 
-  const fetchAllStats = async (uname, isCurrent = () => true) => {
-    setIsStatsLoading(true);
+  const fetchAllStats = async (uname, isCurrent = () => true, { quietly = false } = {}) => {
+    if (!quietly) setIsStatsLoading(true);
     try {
       const [allStatsRes, leetcode, codeforces] = await Promise.allSettled([
         getAllUserStats(uname),
@@ -165,8 +165,10 @@ function Profile() {
     setNotFound(false);
     setSelected("all");
 
+    // Saved stats show at once. LeetCode can take a while when many students
+    // are syncing, so the page refreshes after the sync instead of waiting.
     async function loadStats() {
-      setIsStatsLoading(true);
+      const saved = fetchAllStats(statsUsername, isCurrent);
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const today = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone }).format(new Date());
       const syncKey = `kompile:profile-auto-sync:${targetUsername.toLowerCase()}`;
@@ -179,13 +181,14 @@ function Profile() {
           });
           saveAutoSyncDay(syncKey, today);
           if (current && response.data?.failed) toast.error(response.message, { id: syncToastId });
+          await saved;
+          if (current && response.data?.attempted) await fetchAllStats(statsUsername, isCurrent, { quietly: true });
         } catch (error) {
           if (current) toast.error(error.response?.data?.message || "Automatic profile sync failed", { id: syncToastId });
         } finally {
           if (current) setIsSyncing(false);
         }
       }
-      if (current) await fetchAllStats(statsUsername, isCurrent);
     }
 
     fetchBasicInfo(targetUsername, isCurrent);
@@ -232,7 +235,7 @@ function Profile() {
       />
 
       <div ref={statsRef} className="w-full min-w-0 flex-1 scroll-mt-20">
-        {isStatsLoading ? (
+        {isStatsLoading || (isSyncing && !hasData) ? (
           <div role="status" aria-label="Loading stats" className="flex h-48 items-center justify-center">
             <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-brand" />
           </div>

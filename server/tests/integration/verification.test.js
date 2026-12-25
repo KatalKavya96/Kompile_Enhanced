@@ -20,7 +20,7 @@ const { JobLock, acquireJobLock } = await import("../../src/models/jobLock.model
 const { AuditLog } = await import("../../src/models/auditLog.models.js");
 const leetcode = await import("../../src/services/leetcode.service.js");
 const { syncPlatform, platformSyncers } = await import("../../src/services/profileSync.service.js");
-const { runNightlyProfileSync } = await import("../../src/jobs/profileSync.job.js");
+const { catchUpMissedSync, runNightlyProfileSync } = await import("../../src/jobs/profileSync.job.js");
 const { runPhase2Migration } = await import("../../src/migrations/2026-12-phase2-handle-claims.js");
 const mongoose = (await import("mongoose")).default;
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import(
@@ -191,7 +191,7 @@ describe("nightly profile sync", () => {
     const summary = await runNightlyProfileSync({ pauseMs: 0 });
     expect(summary).toMatchObject({ students: 2, attempted: 1, fresh: 1, failed: 0 });
     expect(leetcode.fetchLeetcodeRawData).toHaveBeenCalledTimes(1);
-    expect(leetcode.fetchLeetcodeRawData).toHaveBeenCalledWith("stale1");
+    expect(leetcode.fetchLeetcodeRawData).toHaveBeenCalledWith("stale1", { inBackground: true });
     const profile = await PlatformProfile.findOne({ userId: stale._id });
     expect(profile.peakRating).toBe(1900);
     expect(await AuditLog.countDocuments({ action: "sync.nightly" })).toBe(1);
@@ -206,6 +206,25 @@ describe("nightly profile sync", () => {
     });
     const summary = await runNightlyProfileSync({ pauseMs: 0 });
     expect(summary).toMatchObject({ attempted: 2, failed: 1 });
+  });
+
+  it("stops when LeetCode refuses us, blames no student, and finishes on the next try", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const h of ["r1", "r2", "r3"]) await withLeetcode(h);
+    const real = leetcode.fetchLeetcodeRawData.getMockImplementation();
+    leetcode.fetchLeetcodeRawData.mockImplementation(async (h) => {
+      if (h !== "r1") throw Object.assign(new Error("busy"), { code: "UPSTREAM_BUSY" });
+      return rawProfile({ rating: 1500, history: [] });
+    });
+    const first = await runNightlyProfileSync({ concurrency: 1, pauseMs: 0 });
+    expect(first).toMatchObject({ students: 2, attempted: 2, failed: 1, stopped: expect.any(String) });
+    expect(await PlatformProfile.countDocuments({ syncStatus: "failed" })).toBe(0);
+
+    leetcode.fetchLeetcodeRawData.mockImplementation(async () => rawProfile({ rating: 1500, history: [] }));
+    expect(await catchUpMissedSync({ pauseMs: 0 })).toMatchObject({ students: 3, fresh: 1, attempted: 2, failed: 0 });
+    expect(await catchUpMissedSync({ pauseMs: 0 })).toBeNull();
+    leetcode.fetchLeetcodeRawData.mockImplementation(real);
+    vi.restoreAllMocks();
   });
 
   it("does not run twice at once", async () => {

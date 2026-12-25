@@ -16,3 +16,6 @@ process.env.SYNC_RATE_LIMIT ||= "1000";
 process.env.VERIFY_RATE_LIMIT ||= "1000";
 process.env.AUTH_IP_RATE_LIMIT ||= "10000";
 process.env.API_RATE_LIMIT ||= "100000";
+process.env.API_IP_RATE_LIMIT ||= "100000";
+// Suites empty the database between tests, so nothing may be remembered.
+process.env.SHARED_CACHE_MS ||= "0";

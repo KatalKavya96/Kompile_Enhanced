@@ -1,6 +1,7 @@
 import { User, PlatformProfile } from "../models/user.models.js";
 import { MilestoneAward } from "../models/milestone.models.js";
 import { getMilestoneLevels } from "./milestone.service.js";
+import { remember } from "../utils/remember.js";
 
 // The pod leaderboard lists everyone with an account, admins included, because
 // pod leads are students too. LeetCode numbers nobody has proven are theirs are
@@ -13,11 +14,9 @@ export const RANKING_METRICS = {
 };
 
 const CACHE_TTL_MS = Number(process.env.LEADERBOARD_CACHE_MS ?? 60_000);
-let cache = null; // { at, rows } for everyone; filters and order are applied per request
-
-export function clearRankingsCache() {
-  cache = null;
-}
+// Everyone's rows; filters and order are applied per request.
+const everyone = remember(async () => ({ at: Date.now(), rows: await loadRows() }), CACHE_TTL_MS);
+export const clearRankingsCache = () => everyone.clear();
 
 // Standard competition ranking: equal students share a rank (1, 2, 2, 4). A
 // metric's `tiebreak` counts towards the rank. After that, questions and then
@@ -109,8 +108,7 @@ export async function getRankings({
   limit = 25,
   userId = null,
 }) {
-  if (!cache || Date.now() - cache.at > CACHE_TTL_MS) cache = { at: Date.now(), rows: await loadRows() };
-  const { at, rows } = cache;
+  const { at, rows } = await everyone();
 
   const matching = rows.filter((r) =>
     (year == null || r.graduationYear === year) &&

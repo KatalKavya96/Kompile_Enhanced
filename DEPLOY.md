@@ -27,7 +27,9 @@ Email sign-up is optional. It needs a domain you own that is verified in Resend,
 
 With a custom domain, also set `PUBLIC_URL` to it and add its redirect URI in Google.
 
-The `free` plan sleeps after 15 minutes without visitors, and the next visit waits about a minute. The nightly LeetCode sync then runs when the server wakes. For the whole batch, change `plan` to `0.5c-512mb` so it stays awake.
+The `free` plan sleeps after 15 minutes without visitors, and the next visit waits about a minute. The nightly LeetCode sync then runs when the server wakes. For the whole batch, change `plan` to `0.5c-512mb` ($7 a month) so it stays awake.
+
+Pick the same region for the server and the database. Every page asks the database several things in a row, and each one makes the trip between the two regions.
 
 ## 4. First-time data
 
@@ -54,6 +56,21 @@ Then sign in on an iPhone, verify a real LeetCode account, and take one student 
 1. **Admin**, then **Students**, then **Upload student list**.
 2. Start with one group of 10 to 15 for a few days, then invite everyone.
 3. **Copy emails** under "Not joined yet" gives you who to remind.
+
+## Room for 600 students
+
+Measured on 25 December 2026 with 600 made-up students, 60 ms between server and database, and LeetCode faked.
+
+| Limit | Free | Enough for |
+|---|---|---|
+| Server CPU | 0.1 of a core on `free`, 0.5 on `0.5c-512mb` | About 50 students arriving per minute on `free`. 300 in 30 seconds worked on `0.5c-512mb` |
+| Database calls | 100 a second on a free Atlas cluster | About 3 students arriving per second, a home page and a profile each |
+| Database size | 0.5 GB | 600 students take about 30 MB |
+| Traffic | 5 GB a month on Render | About 14,000 first visits; later visits are far smaller |
+
+- LeetCode and Codeforces see everyone as one caller, so all calls to each go through one queue (`server/src/utils/lane.js`). If LeetCode still refuses, the nightly sync stops and tries again every 30 minutes. Raise `LEETCODE_GAP_MS` if **Setup** keeps showing that.
+- Everyone on campus Wi-Fi can share one IP address, so limits before sign-in are per address and wide (`API_IP_RATE_LIMIT`); after sign-in each student has their own.
+- Run one server. The queues, the short caches and the rate limits live in its memory, so a second one would need them moved to a shared store such as Redis.
 
 ## Keeping it running
 

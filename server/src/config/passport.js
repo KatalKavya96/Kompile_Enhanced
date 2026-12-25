@@ -45,7 +45,7 @@ export async function findOrCreateGoogleUser(profile) {
   const email = value.trim().toLowerCase();
   if (verified !== true || !isAllowedEmail(email)) return null;
 
-  const linked = await User.findOne({ googleId: profile.id });
+  const linked = await User.findOne({ googleId: profile.id }).select("-stats");
   if (linked) return linked;
 
   const existing = await User.findOne({ email });

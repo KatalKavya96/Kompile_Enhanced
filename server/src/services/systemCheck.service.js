@@ -30,7 +30,7 @@ export async function systemChecks({ req, now = new Date() }) {
   const google = isGoogleAuthConfigured();
   const email = isEmailConfigured();
   const run = lastSync?.after;
-  const syncOk = Boolean(lastSync) && now - lastSync.at < 2 * DAY_MS && !(run.attempted && run.failed / run.attempted > 0.2);
+  const syncOk = Boolean(lastSync) && now - lastSync.at < 2 * DAY_MS && !run.stopped && !(run.attempted && run.failed / run.attempted > 0.2);
 
   return [
     {
@@ -43,7 +43,7 @@ export async function systemChecks({ req, now = new Date() }) {
       name: "Nightly sync",
       ok: syncOk,
       detail: lastSync
-        ? `Last run ${lastSync.at.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}. Students: ${run.students}, failed: ${run.failed}`
+        ? `Last run ${lastSync.at.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}. Students: ${run.students}, failed: ${run.failed}${run.stopped ? `. Stopped early: ${run.stopped}. It carries on by itself within the hour` : ""}`
         : "Hasn't run yet",
     },
     {

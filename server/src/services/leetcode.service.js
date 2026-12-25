@@ -1,5 +1,6 @@
 import { ApiError } from "../utils/api-error.js";
 import axios from "axios";
+import { createLane, isBusy } from "../utils/lane.js";
 
 const LEETCODE_API_URL = "https://leetcode.com/graphql";
 
@@ -85,6 +86,17 @@ const leetcodeClient = axios.create({
   },
 });
 
+// LeetCode publishes no limit, so this is a guess on the careful side.
+const leetcodeLane = createLane({
+  site: "LeetCode",
+  gapMs: Number(process.env.LEETCODE_GAP_MS ?? 250),
+  concurrency: 4,
+  maxWaiting: 80,
+  isRefusal: (err) => [403, 429].includes(err?.response?.status),
+});
+const askLeetcode = (query, variables, options) =>
+  leetcodeLane(() => leetcodeClient.post("", { query, variables }), options);
+
 const LEETCODE_OWNERSHIP_QUERY = `
   query ownership($username: String!) {
     matchedUser(username: $username) {
@@ -97,9 +109,9 @@ const LEETCODE_OWNERSHIP_QUERY = `
 // Reads the fields a student can edit on their own LeetCode profile, so we can
 // check that the verification code is there. Returns the canonical username.
 export const fetchLeetcodeOwnershipProfile = async (username) => {
-  const response = await leetcodeClient
-    .post("", { query: LEETCODE_OWNERSHIP_QUERY, variables: { username } })
-    .catch(() => {
+  const response = await askLeetcode(LEETCODE_OWNERSHIP_QUERY, { username })
+    .catch((err) => {
+      if (isBusy(err)) throw err;
       throw new ApiError(502, "LeetCode is unavailable. Try again shortly.");
     });
   const user = response.data?.data?.matchedUser;
@@ -121,8 +133,8 @@ export const fetchRecentLeetcodeAccepted = async (username, limit = 10) => {
       }
     }
   `;
-  const response = await leetcodeClient.post("", { query, variables: { username, limit } })
-    .catch(() => { throw new ApiError(502, "LeetCode is unavailable. Try again shortly."); });
+  const response = await askLeetcode(query, { username, limit })
+    .catch((err) => { throw isBusy(err) ? err : new ApiError(502, "LeetCode is unavailable. Try again shortly."); });
   const submissions = response.data?.data?.recentAcSubmissionList;
   if (!Array.isArray(submissions)) {
     throw new ApiError(502, "LeetCode could not return recent accepted submissions.");
@@ -130,14 +142,12 @@ export const fetchRecentLeetcodeAccepted = async (username, limit = 10) => {
   return submissions;
 };
 
-export const fetchLeetcodeRawData = async (username) => {
+export const fetchLeetcodeRawData = async (username, options) => {
   let response;
   try {
-    response = await leetcodeClient.post("", {
-      query: LEETCODE_PROFILE_QUERY,
-      variables: { username },
-    });
+    response = await askLeetcode(LEETCODE_PROFILE_QUERY, { username }, options);
   } catch (err) {
+    if (isBusy(err)) throw err;
     if (err.response) {
       throw new ApiError(
         502,
@@ -156,10 +166,7 @@ export const fetchLeetcodeRawData = async (username) => {
 
   // Fetch calendar separately so permission restrictions on userCalendar don't break profile fetching
   try {
-    const calendarRes = await leetcodeClient.post("", {
-      query: LEETCODE_CALENDAR_QUERY,
-      variables: { username },
-    });
+    const calendarRes = await askLeetcode(LEETCODE_CALENDAR_QUERY, { username }, options);
     if (calendarRes.data.data?.matchedUser?.userCalendar) {
       user.userCalendar = calendarRes.data.data.matchedUser.userCalendar;
     }

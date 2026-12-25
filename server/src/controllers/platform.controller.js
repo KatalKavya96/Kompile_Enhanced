@@ -4,6 +4,7 @@ import { ApiError } from "../utils/api-error.js";
 import { User } from "../models/user.models.js";
 import { PlatformProfile } from "../models/user.models.js";
 import { sameHandle } from "../utils/handles.js";
+import { isBusy } from "../utils/lane.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 import {
   platformSyncers as platforms,
@@ -12,9 +13,7 @@ import {
 } from "../services/profileSync.service.js";
 
 export const syncLeetcodeProfile = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id);
-  if (!user) throw new ApiError(404, "User not found");
-
+  const { user } = req;
   const leetcodeUsername = getPlatformUsername(user, "leetcode");
   if (!leetcodeUsername) {
     throw new ApiError(400, "No LeetCode username connected for this user");
@@ -33,9 +32,7 @@ export const syncLeetcodeProfile = asyncHandler(async (req, res) => {
 });
 
 export const syncCodeforcesProfile = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id);
-  if (!user) throw new ApiError(404, "User not found");
-
+  const { user } = req;
   const codeforcesUsername = getPlatformUsername(user, "codeforces");
   if (!codeforcesUsername) {
     throw new ApiError(400, "No Codeforces username connected for this user");
@@ -96,7 +93,9 @@ async function syncConnectedProfiles(user, calendar) {
 
   if (!due.length) return noSyncNeeded;
   const results = await Promise.allSettled(due.map(syncPlatform));
-  const failures = results.flatMap((result, index) => result.status === "rejected"
+  // The daily sync runs by itself, so a site being busy isn't worth an error: the
+  // page shows the saved numbers and the nightly sync catches up.
+  const failures = results.flatMap((result, index) => result.status === "rejected" && !(calendar && isBusy(result.reason))
     ? [{ platform: due[index].platform, reason: result.reason?.message }]
     : []);
   if (failures.length) {
@@ -122,7 +121,7 @@ export const syncAllProfiles = asyncHandler(async (req, res) => {
     }
   }
 
-  const user = await User.findById(req.user._id).select("+profileAutoSyncAttemptedAt");
+  const user = await User.findById(req.user._id).select("connectedPlatforms profileAutoSyncAttemptedAt").lean();
   if (!user) throw new ApiError(404, "User not found");
 
   const key = String(user._id);
@@ -150,17 +149,13 @@ export const syncAllProfiles = asyncHandler(async (req, res) => {
 
 export const getUserStats = asyncHandler(async (req, res) => {
   const username = req.params.username || req.query.username;
-  let user;
-  if (username) {
-    user = await User.findOne({ username });
-  } else if (req.user?._id) {
-    user = await User.findById(req.user._id);
-  }
+  const read = () => User.findOne(username ? { username } : { _id: req.user._id }).select("stats").lean();
+  let user = await read();
   if (!user) throw new ApiError(404, "User not found");
 
-  if (!user.stats || !user.stats.lastSyncedAt) {
+  if (!user.stats?.lastSyncedAt) {
     await recomputeUserStats(user._id);
-    user = await User.findById(user._id);
+    user = await read();
   }
 
   return res
@@ -180,13 +175,9 @@ export const getSpecificPlatformData = asyncHandler(async (req, res) => {
     );
   }
 
-  let user;
-  if (username) {
-    user = await User.findOne({ username });
-  } else if (req.user?._id) {
-    user = await User.findById(req.user._id);
-  }
-
+  const user = username
+    ? await User.findOne({ username }).select("connectedPlatforms").lean()
+    : req.user;
   if (!user) {
     throw new ApiError(404, "User not found");
   }
@@ -200,7 +191,7 @@ export const getSpecificPlatformData = asyncHandler(async (req, res) => {
   let profile = await PlatformProfile.findOne({
     userId: user._id,
     platform,
-  });
+  }).lean();
 
   // Only the signed-in owner may trigger a live sync. Public profile views read
   // stored data, so anonymous traffic can never make the server call LeetCode.
