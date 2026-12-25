@@ -1,5 +1,4 @@
 import SheetLoading from "../sheetsDash/SheetLoading";
-import PageHeader from "../../PageHeader";
 import MysheetsCard from "./MysheetsCard";
 import { useState, useEffect } from "react";
 import { getAllSheetsStats } from "../../../api/sheets.api";
@@ -23,9 +22,7 @@ function Mysheets() {
   }, []);
 
   return (
-    <div className="@container flex flex-col gap-6 text-foreground">
-      <PageHeader title="Sheets" />
-
+    <div className="@container text-foreground">
       {error ? (
         <p role="alert" className="text-foreground/85">Could not load sheets.</p>
       ) : sheetsData?.length === 0 ? (

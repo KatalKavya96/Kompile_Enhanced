@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 
-// Links shown on the Resources page. Sheets and company-wise questions have
+// Links shown on the Resources tab of the Practice page. Sheets and company-wise questions have
 // their own collections; this holds Newton OAs and external links.
 const resourceSchema = new Schema(
   {
