@@ -12,6 +12,7 @@ import {
   MilestoneAward,
 } from "../models/milestone.models.js";
 import { earnedLevels, evaluateUserMilestones, getMilestoneLevels, studentEvents } from "../services/milestone.service.js";
+import { nextMilestone } from "../services/nextMilestone.js";
 import { applyHeldScores, scorePercent } from "../services/heldScore.service.js";
 import { eventResults } from "../services/eventResults.service.js";
 import { RosterEntry } from "../models/roster.models.js";
@@ -42,7 +43,13 @@ export const getMyMilestones = asyncHandler(async (req, res) => {
       .lean(),
     studentEvents(req.user._id, evaluation),
   ]);
-  return res.status(200).json(new ApiResponse(200, { ...evaluation, submissions, events }, "Your milestones"));
+  return res.status(200).json(new ApiResponse(200, { ...evaluation, submissions, events, progress: nextMilestone(evaluation) }, "Your milestones"));
+});
+
+// For the ring in the top bar: the same numbers as above, without the lists.
+export const getMyProgress = asyncHandler(async (req, res) => {
+  const evaluation = await evaluateUserMilestones(req.user);
+  return res.status(200).json(new ApiResponse(200, nextMilestone(evaluation), "Your progress"));
 });
 
 export const submitNextLevel = asyncHandler(async (req, res) => {

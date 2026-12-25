@@ -66,6 +66,10 @@ describe("full milestone flow", () => {
 
     let me = (await sAgent.get("/api/v1/milestones/me")).body.data;
     expect(me).toMatchObject({ actual: 0, predicted: 1, canSubmit: false });
+    const progress = (await sAgent.get("/api/v1/milestones/me/progress")).body.data;
+    expect(progress).toMatchObject({ actual: 0, next: { level: 1 }, percent: 50 });
+    expect(me.progress).toEqual(progress);
+    expect((await request(app).get("/api/v1/milestones/me/progress")).status).toBe(401);
     expect((await sAgent.post("/api/v1/milestones/submit")).status).toBe(400);
 
     const eventId = await newtonEvent(aAgent);

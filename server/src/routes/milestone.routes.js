@@ -6,6 +6,7 @@ import { cacheFor, submitLimiter } from "../middlewares/security.middleware.js";
 import {
   listLevels,
   getMyMilestones,
+  getMyProgress,
   submitNextLevel,
   getUserMilestones,
   createEvent,
@@ -23,6 +24,7 @@ import {
 export const milestoneRouter = Router();
 milestoneRouter.get("/levels", cacheFor(300), listLevels);
 milestoneRouter.get("/me", verifyJWT, requireOnboarding, getMyMilestones);
+milestoneRouter.get("/me/progress", verifyJWT, requireOnboarding, getMyProgress);
 milestoneRouter.post("/submit", verifyJWT, requireOnboarding, submitLimiter, submitNextLevel);
 milestoneRouter.get("/user/:username", optionalJWT, getUserMilestones);
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useContext, useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import { CheckCircle2, Circle, Lock, Award, Clock } from "lucide-react";
 import { getMyMilestones, submitMilestone } from "../../api/milestones.api.js";
@@ -7,13 +7,9 @@ import PageHeader from "../../components/PageHeader";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
 import EventList from "../../components/milestones/EventList";
 import EventResult from "../../components/milestones/EventResult";
+import { UserContext } from "../../context/UserContext";
 import { milestoneColor } from "../../lib/milestoneColor";
-
-function formatValue(c) {
-  if (c.unavailable) return "Not set up yet";
-  if (c.type === "peak_rating") return `${c.current ?? "-"} / ${c.target}`;
-  return `${c.current ?? 0} / ${c.target ?? "-"}`;
-}
+import { formatTask, setNextMilestone } from "../../lib/nextMilestone";
 
 function Criterion({ c }) {
   const Icon = c.met ? CheckCircle2 : Circle;
@@ -24,7 +20,7 @@ function Criterion({ c }) {
         <span className="text-sm text-foreground">{c.label}</span>
       </span>
       <span className="text-sm text-muted-foreground">
-        {c.type === "event_score" ? <EventResult passMark={c.target} highest={c.current} average={c.average} /> : formatValue(c)}
+        {c.type === "event_score" ? <EventResult passMark={c.target} highest={c.current} average={c.average} /> : formatTask(c)}
       </span>
     </li>
   );
@@ -78,16 +74,20 @@ function LevelCard({ level, events, state, pending, onSubmit, canSubmit, submitt
 }
 
 function Milestones() {
+  const { user } = useContext(UserContext);
+  const userId = user.id;
   const [data, setData] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      setData((await getMyMilestones()).data);
+      const { data: mine } = await getMyMilestones();
+      setData(mine);
+      setNextMilestone(userId, mine.progress);
     } catch (e) {
       toast.error(e?.response?.data?.message || "Couldn't load milestones");
     }
-  }, []);
+  }, [userId]);
   useEffect(() => { load(); }, [load]);
 
   const onSubmit = async () => {

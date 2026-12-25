@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { logoutUser } from "../api/auth.api";
 import { useContext, useState, useEffect, useRef } from "react";
 import { UserContext } from "../context/UserContext.jsx";
@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import Logo from "./Logo";
 import { setEffectsEnabled, useEffectsEnabled } from "../lib/milestoneEffects";
+import { useNextMilestone } from "../lib/nextMilestone";
+import { ProgressAvatar, ProgressDetails, ProgressLabel } from "./milestones/NextMilestone";
 import StudentName from "./milestones/StudentName";
 import ThemeToggle from "./ThemeToggle";
 
@@ -24,6 +26,8 @@ const navLinkCls = ({ isActive }) =>
 function Navbar() {
   const { user, logout } = useContext(UserContext);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const progress = useNextMilestone(user, pathname);
   const effectsOn = useEffectsEnabled();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -121,16 +125,15 @@ function Navbar() {
               aria-expanded={dropdownOpen}
               className="flex items-center gap-2 px-2 py-1 rounded-full hover:bg-foreground/5 transition-all duration-200 group cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-hover flex items-center justify-center text-primary-foreground text-xs font-bold shadow-md">
-                {initials}
-              </div>
+              <ProgressLabel progress={progress} />
+              <ProgressAvatar initials={initials} progress={progress} />
               <ChevronDown
                 className={`w-4 h-4 text-muted-foreground group-hover:text-foreground transition-all duration-200 ${dropdownOpen ? "rotate-180" : ""}`}
               />
             </button>
 
             {dropdownOpen && (
-              <div className="absolute right-0 mt-2 w-52 bg-card border border-border rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+              <div className="absolute right-0 mt-2 w-72 bg-card border border-border rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
                 <div className="px-4 py-3 border-b border-border">
                   <p className="text-foreground text-sm font-semibold truncate">
                     <StudentName name={displayName} level={user.milestone} admin={user.role === "admin"} />
@@ -139,6 +142,12 @@ function Navbar() {
                     {user.email}
                   </p>
                 </div>
+
+                {progress?.next && (
+                  <div className="border-b border-border">
+                    <ProgressDetails progress={progress} onOpen={() => setDropdownOpen(false)} />
+                  </div>
+                )}
 
                 <div className="py-1">
                   {menuItems.map(({ icon: Icon, label, to }) => (
@@ -180,6 +189,12 @@ function Navbar() {
       </div>
 
       <div className="flex items-center gap-2 lg:hidden">
+        {isLoggedIn && progress && (
+          <Link to="/workspace/milestones" aria-label={progress.percent == null ? "Milestones" : `Milestones, ${progress.percent}% to M${progress.next.level}`} className="flex items-center gap-1.5">
+            <ProgressLabel progress={progress} className="max-sm:hidden" />
+            <ProgressAvatar initials={initials} progress={progress} compact />
+          </Link>
+        )}
         <ThemeToggle className="size-11" />
         {/* Hamburger button — mobile only */}
       <button
@@ -229,9 +244,7 @@ function Navbar() {
           {isLoggedIn ? (
             <>
               <div className="flex items-center gap-3 px-3 py-2">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-primary-hover flex items-center justify-center text-primary-foreground text-xs font-bold shadow-md shrink-0">
-                  {initials}
-                </div>
+                <ProgressAvatar initials={initials} progress={progress} />
                 <div className="min-w-0">
                   <p className="text-foreground text-sm font-semibold truncate">
                     <StudentName name={displayName} level={user.milestone} admin={user.role === "admin"} />
@@ -239,6 +252,7 @@ function Navbar() {
                   <p className="text-subtle-foreground text-xs truncate">{user.email}</p>
                 </div>
               </div>
+              <ProgressDetails progress={progress} onOpen={() => setMobileOpen(false)} />
 
               {menuItems.map(({ icon: Icon, label, to }) => (
                 <button
