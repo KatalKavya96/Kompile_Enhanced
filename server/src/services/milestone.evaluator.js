@@ -84,6 +84,26 @@ export function evaluateMilestones(input) {
   return { actual, predicted: Math.max(predicted, actual), nextLevel: next?.level ?? null, canSubmit, levels: results };
 }
 
+// Groups a student's events, as described below, for the profile: one section
+// per milestone and one for OA mocks. `held` counts every event held; the
+// average covers only the ones with a score, because NA is never a zero.
+export function scoreSections(events, levels) {
+  const summary = (rows) => {
+    const percents = rows.filter((e) => e.score != null).map((e) => (e.score / e.maxScore) * 100);
+    const average = percents.length ? percents.reduce((sum, p) => sum + p, 0) / percents.length : null;
+    return { held: rows.length, taken: percents.length, average: average == null ? null : Math.round(average * 100) / 100 };
+  };
+  const oa = events.filter((e) => e.kind === "oa");
+  return {
+    milestones: levels.map(({ level, name }) => {
+      const rows = events.filter((e) => e.level === level);
+      const kinds = ["contest", "mock"].map((kind) => ({ kind, ...summary(rows.filter((e) => e.kind === kind)) }));
+      return { level, name, kinds: kinds.filter((k) => k.held), events: rows };
+    }),
+    oa: { ...summary(oa), events: oa },
+  };
+}
+
 // What a student sees for each contest or mock that has been held, with or
 // without a score of their own. `events` hold { _id, level, kind, title,
 // maxScore, resultsFinal, score } where score is null when there is none.

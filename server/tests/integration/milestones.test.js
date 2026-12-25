@@ -16,13 +16,17 @@ const { Room } = await import("../../src/models/room.models.js");
 const { RoomMember } = await import("../../src/models/roomMember.models.js");
 const { RosterEntry } = await import("../../src/models/roster.models.js");
 const { AuditLog } = await import("../../src/models/auditLog.models.js");
+const { clearRankingsCache } = await import("../../src/services/rankings.service.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
 
 beforeAll(async () => {
   await connectTestDb("milestones");
   await Promise.all([MilestoneAward.init(), MilestoneSubmission.init(), EventScore.init(), HeldScore.init()]);
 });
-beforeEach(() => resetDb());
+beforeEach(async () => {
+  clearRankingsCache(); // profiles read the leaderboard's saved rows
+  await resetDb();
+});
 afterAll(() => disconnectTestDb());
 
 // A student with a verified LeetCode account and synced stats.
@@ -332,6 +336,43 @@ describe("permanence and locking", () => {
     expect(anon.body.data.predicted).toBeUndefined();
     const self = await (await loginAs(app, s)).get(`/api/v1/milestones/user/${s.username}`);
     expect(self.body.data.predicted).toBe(2);
+  });
+});
+
+describe("scores on a profile", () => {
+  it("only the student and admins get them, and OA mocks never count towards a milestone", async () => {
+    const s = await student({ questions: 300, peak: 1700 });
+    const aAgent = await loginAs(app, await admin());
+    const events = "/api/v1/admin/milestones/events";
+    const add = (body) => aAgent.post(events).send({ heldAt: "2026-12-01", maxScore: 100, ...body });
+    expect((await add({ kind: "contest", title: "No level" })).status).toBe(400);
+    const oa = (await add({ kind: "oa", title: "OA 1", level: 1 })).body.data.event;
+    expect(oa.level).toBeNull();
+    // One score from the account, one held until the student opens the profile.
+    await aAgent.post(`${events}/${oa._id}/scores`).send({ scores: [{ email: s.email, score: 95 }] });
+    const contest = await newtonEvent(aAgent);
+    const sAgent = await loginAs(app, s);
+    await HeldScore.create({ eventId: contest, email: s.email, score: 40 });
+
+    const url = `/api/v1/milestones/user/${s.username}`;
+    const own = (await sAgent.get(url)).body.data.scores;
+    expect(own.oa).toMatchObject({ held: 1, taken: 1, average: 95 });
+    expect(own.oa.events[0]).toMatchObject({ title: "OA 1", score: 95 });
+    expect(own.milestones[0]).toMatchObject({ level: 1, kinds: [{ kind: "contest", held: 1, taken: 1, average: 40 }] });
+    expect((await aAgent.get(url)).body.data.scores).toEqual(own);
+
+    const classmate = await loginAs(app, await student());
+    for (const viewer of [classmate, request(app)]) {
+      const { data } = (await viewer.get(url)).body;
+      expect(data.scores).toBeUndefined();
+      expect(JSON.stringify(data)).not.toContain("OA 1");
+    }
+
+    const me = (await sAgent.get("/api/v1/milestones/me")).body.data;
+    expect(me.canSubmit).toBe(false); // 95 on the OA doesn't make up for 40 in the contest
+    expect(me.levels[0].criteria.find((c) => c.type === "event_score").current).toBe(40);
+    const { results } = (await aAgent.get(`${events}/${oa._id}/results`)).body.data;
+    expect(results).toMatchObject([{ email: s.email, score: 95, highest: 95, attempts: 1 }]);
   });
 });
 
