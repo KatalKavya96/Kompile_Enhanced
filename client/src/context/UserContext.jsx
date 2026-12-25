@@ -1,5 +1,6 @@
 import { createContext, useState, useEffect } from "react";
 import { getCurrentUser } from "../api/auth.api";
+import { SIGNED_OUT } from "../api/axiosInstance";
 
 export const UserContext = createContext();
 
@@ -61,7 +62,7 @@ export const UserProvider = ({ children }) => {
         role: data.role || prev.role || "student",
         onboardingComplete: data.onboardingComplete ?? prev.onboardingComplete ?? false,
         graduationYear: data.education?.graduationYear ?? prev.graduationYear,
-        avatar: data.avatar?.url || data.avatar || prev.avatar,
+        avatar: data.avatar?.url ?? prev.avatar,
         platform_data: normalizePlatformData(data, prev.platform_data),
       };
     });
@@ -85,6 +86,13 @@ export const UserProvider = ({ children }) => {
   const logout = () => {
     setUser(defaultUser);
   };
+
+  // The session ended and couldn't be renewed. Clearing the user makes
+  // protected pages send the visitor to the login page.
+  useEffect(() => {
+    window.addEventListener(SIGNED_OUT, logout);
+    return () => window.removeEventListener(SIGNED_OUT, logout);
+  }, []);
 
   const updateBasicInfo = (info) => {
     setUser((prev) => ({

@@ -141,7 +141,6 @@ function Login() {
         error?.message ||
         "Login failed. Please try again.";
       toast.error(message);
-      console.log(error);
     } finally {
       setIsLoading(false);
     }
@@ -183,6 +182,7 @@ function Login() {
         <nav className="relative z-50 flex items-center justify-between px-6 md:px-8 py-4 border-b border-white/[0.07]">
           <div className="flex items-center gap-2.5">
             <button
+              aria-label="Back to home"
               onClick={() => navigate("/")}
               className="text-white flex items-center p-1 cursor-pointer bg-transparent border-none"
             >
@@ -268,6 +268,7 @@ function Login() {
                     />
                     <button
                       type="button"
+                      aria-label="Show or hide password"
                       onClick={() => setShowPassword((v) => !v)}
                       className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors bg-transparent border-none flex items-center cursor-pointer"
                     >

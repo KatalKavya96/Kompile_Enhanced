@@ -3,6 +3,13 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
+// Every query that returns a full user record leaves these out.
+export const PRIVATE_FIELDS =
+  "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry";
+
+const MAX_SESSIONS = 5;
+export const hashToken = (token) => crypto.createHash("sha256").update(String(token)).digest("hex");
+
 const userSchema = new Schema(
   {
     avatar: {
@@ -11,7 +18,7 @@ const userSchema = new Schema(
         localPath: String,
       },
       default: {
-        url: `https://placehold.co/200x200`,
+        url: "",
         localPath: "",
       },
     },
@@ -64,9 +71,16 @@ const userSchema = new Schema(
       type: Date,
       default: null,
     },
-    refreshToken: {
-      type: String,
+    // One entry per signed-in device, newest last. Only a hash is kept, so a
+    // leaked database can't be used to sign in.
+    sessions: {
+      type: [{ _id: false, tokenHash: String }],
+      default: undefined,
+      select: false,
     },
+    // Goes up when the password changes. Tokens carry the version they were
+    // made with, so every older one stops working at once.
+    sessionVersion: { type: Number, default: 0 },
     forgotPasswordToken: {
       type: String,
     },
@@ -145,7 +159,7 @@ const userSchema = new Schema(
       languages: [
         {
           name: { type: String },
-          percentage: { type: Number, default: 0 },
+          count: { type: Number, default: 0 },
         },
       ],
       heatmap: [
@@ -169,7 +183,7 @@ userSchema.virtual("onboardingComplete").get(function () {
 });
 
 userSchema.pre("save", async function () {
-  if (!this.isModified("password")) return;
+  if (!this.isModified("password") || !this.password) return;
   this.password = await bcrypt.hash(this.password, 10);
 });
 
@@ -183,6 +197,7 @@ userSchema.methods.generateAccessToken = async function () {
       _id: this._id,
       email: this.email,
       username: this.username,
+      sv: this.sessionVersion || 0,
     },
     process.env.ACCESS_TOKEN_SECRET,
     { expiresIn: process.env.ACCESS_TOKEN_EXPIRY },
@@ -193,10 +208,49 @@ userSchema.methods.generateRefreshToken = async function () {
   return jwt.sign(
     {
       _id: this._id,
+      sv: this.sessionVersion || 0,
+      jti: crypto.randomUUID(),
     },
     process.env.REFRESH_TOKEN_SECRET,
     { expiresIn: process.env.REFRESH_TOKEN_EXPIRY },
   );
+};
+
+// Starts a session on a new device; the oldest device drops off past the cap.
+userSchema.methods.startSession = async function () {
+  const [accessToken, refreshToken] = await Promise.all([
+    this.generateAccessToken(),
+    this.generateRefreshToken(),
+  ]);
+  await this.constructor.updateOne(
+    { _id: this._id },
+    {
+      $push: { sessions: { $each: [{ tokenHash: hashToken(refreshToken) }], $slice: -MAX_SESSIONS } },
+      $unset: { refreshToken: "" },
+    },
+    { strict: false },
+  );
+  return { accessToken, refreshToken };
+};
+
+// Swaps a session's refresh token for a new one in a single database step, so
+// each refresh token works once. Returns null when it isn't an open session.
+userSchema.methods.rotateSession = async function (oldRefreshToken) {
+  const [accessToken, refreshToken] = await Promise.all([
+    this.generateAccessToken(),
+    this.generateRefreshToken(),
+  ]);
+  const { matchedCount } = await this.constructor.updateOne(
+    { _id: this._id, "sessions.tokenHash": hashToken(oldRefreshToken) },
+    { $set: { "sessions.$.tokenHash": hashToken(refreshToken) } },
+  );
+  return matchedCount ? { accessToken, refreshToken } : null;
+};
+
+// Signs the account out everywhere. Call before saving a new password.
+userSchema.methods.revokeSessions = function () {
+  this.sessionVersion = (this.sessionVersion || 0) + 1;
+  this.sessions = [];
 };
 
 userSchema.methods.generateTemporaryToken = async function () {
@@ -248,7 +302,6 @@ const platformProfileSchema = new Schema(
     languages: [
       {
         name: String,
-        percentage: Number,
         count: Number,
       },
     ],

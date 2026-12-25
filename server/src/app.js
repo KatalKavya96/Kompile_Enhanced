@@ -7,6 +7,7 @@ import cors from "cors";
 import helmet from "helmet";
 import compression from "compression";
 import { apiLimiter, rejectMongoOperators } from "./middlewares/security.middleware.js";
+import { ApiError } from "./utils/api-error.js";
 import passport from "./config/passport.js";
 import healthCheckRouter from "./routes/healthcheck.routes.js";
 import authRouter from "./routes/auth.routes.js";
@@ -85,8 +86,16 @@ app.get("/", (req, res) => {
 // Global error handler
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  // Input that got past the validators but that the database refused is the
+  // caller's mistake, not a server fault.
+  if (err.name === "ValidationError" || err.name === "CastError") {
+    err = new ApiError(400, "Some of the information sent isn't valid");
+  } else if (err.code === 11000 || err.name === "VersionError") {
+    err = new ApiError(409, "That was already taken or just changed. Refresh and try again.");
+  }
   const raw = Number(err.statusCode || err.status);
   const statusCode = raw >= 400 && raw < 600 ? raw : 500;
+  res.set("Cache-Control", "no-store"); // a cached route's lifetime is for good answers only
   if (statusCode >= 500) {
     console.error(`[${req.id}] ${req.method} ${req.originalUrl}`, err);
     return res.status(statusCode).json({

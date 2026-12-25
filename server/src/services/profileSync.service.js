@@ -4,6 +4,8 @@ import { fetchLeetcodeRawData } from "./leetcode.service.js";
 import { transformLeetcodeResponse } from "../transformers/leetcode.transformer.js";
 import { transformCodeforcesResponse } from "../transformers/codeforces.transformer.js";
 
+import { sameHandle } from "../utils/handles.js";
+
 export const platformSyncers = {
   leetcode: { fetchRaw: fetchLeetcodeRawData, transform: transformLeetcodeResponse },
   codeforces: { fetchRaw: fetchCodeforcesData, transform: transformCodeforcesResponse },
@@ -33,14 +35,14 @@ export async function syncPlatform({ userId, platform, username, fetchRaw, trans
 
   const { peakRating, ...rest } = transformed;
   const existing = await PlatformProfile.findOne({ userId, platform }).select("handle").lean();
-  const sameHandle = existing?.handle === username;
+  const isSameHandle = sameHandle(existing?.handle, username);
   const update = {
     $set: { handle: username, ...rest, lastSyncedAt: new Date(), syncStatus: "success" },
   };
   if (peakRating != null) {
-    if (sameHandle) update.$max = { peakRating };
+    if (isSameHandle) update.$max = { peakRating };
     else update.$set.peakRating = peakRating;
-  } else if (!sameHandle) {
+  } else if (!isSameHandle) {
     update.$set.peakRating = null;
   }
 

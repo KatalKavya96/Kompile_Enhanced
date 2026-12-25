@@ -14,7 +14,6 @@ export default function LoveBabbarSheet() {
       const res = await getSheetBySlug("love-babbar-450");
       setSheets(res.data);
     } catch (error) {
-      console.log(error);
       setError(true);
       toast.error(error.message);
     }

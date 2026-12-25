@@ -1,5 +1,4 @@
 import React from "react";
-import { Edit2 } from "lucide-react";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext.jsx";
 
@@ -21,33 +20,30 @@ function BasicInfoForm({ formData, onChange, onSave }) {
           <div className="bg-[#141414] border border-[#2e2e2e] rounded-xl p-6 space-y-6">
             <div className="flex items-center gap-6">
               <div className="relative">
-                <img
-                  src={
-                    user.avatar ||
-                    "https://images.unsplash.com/photo-1500648767791-00dcc994a43e"
-                  }
-                  alt="Profile"
-                  className="w-24 h-24 rounded-full object-cover"
-                />
-                <button className="absolute bottom-0 right-0 p-1.5 bg-[#2e2e2e] rounded-full border border-black hover:bg-[#3e3e3e]">
-                  <Edit2 size={14} className="text-zinc-400" />
-                </button>
+                {user.avatar && !user.avatar.includes("placehold") ? (
+                  <img src={user.avatar} alt="" className="w-24 h-24 rounded-full object-cover" />
+                ) : (
+                  <div aria-hidden="true" className="flex size-24 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-3xl font-bold">
+                    {(user.username || "?").slice(0, 2).toUpperCase()}
+                  </div>
+                )}
               </div>
 
               <div className="flex-1">
                 <p className="text-sm text-zinc-400 mb-2">
-                  Komplie Id:{" "}
+                  Kompile ID:{" "}
                   <span className="text-blue-500 font-medium ml-2">
                     {user?.username || "Not set"}
                   </span>
                 </p>
                 <div className="flex gap-4">
                   <div className="flex-1">
-                    <label className="block text-sm font-medium mb-2">
+                    <label htmlFor="info-firstName" className="block text-sm font-medium mb-2">
                       First Name <span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
+                      id="info-firstName"
                       name="firstName"
                       value={formData.firstName}
                       onChange={onChange}
@@ -56,11 +52,12 @@ function BasicInfoForm({ formData, onChange, onSave }) {
                     />
                   </div>
                   <div className="flex-1">
-                    <label className="block text-sm font-medium mb-2">
+                    <label htmlFor="info-lastName" className="block text-sm font-medium mb-2">
                       Last Name
                     </label>
                     <input
                       type="text"
+                      id="info-lastName"
                       name="lastName"
                       value={formData.lastName}
                       onChange={onChange}
@@ -73,9 +70,10 @@ function BasicInfoForm({ formData, onChange, onSave }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">Email</label>
+              <label htmlFor="info-email" className="block text-sm font-medium mb-2">Email</label>
               <input
                 type="email"
+                id="info-email"
                 name="email"
                 value={user?.email || ""}
                 readOnly
@@ -84,10 +82,11 @@ function BasicInfoForm({ formData, onChange, onSave }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label htmlFor="info-bio" className="block text-sm font-medium mb-2">
                 Bio (Max 200 Characters)
               </label>
               <textarea
+                id="info-bio"
                 name="bio"
                 value={formData.bio}
                 onChange={onChange}
@@ -98,11 +97,12 @@ function BasicInfoForm({ formData, onChange, onSave }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label htmlFor="info-country" className="block text-sm font-medium mb-2">
                 Country <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <select
+                  id="info-country"
                   name="country"
                   value={formData.country}
                   onChange={onChange}
@@ -138,12 +138,13 @@ function BasicInfoForm({ formData, onChange, onSave }) {
           </h2>
           <div className="bg-[#141414] border border-[#2e2e2e] rounded-xl p-6 space-y-6">
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label htmlFor="info-college" className="block text-sm font-medium mb-2">
                 School / College / University{" "}
                 <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
+                id="info-college"
                 name="college"
                 value={formData.college}
                 onChange={onChange}
@@ -153,11 +154,12 @@ function BasicInfoForm({ formData, onChange, onSave }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label htmlFor="info-degree" className="block text-sm font-medium mb-2">
                 Degree <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <select
+                  id="info-degree"
                   name="degree"
                   value={formData.degree}
                   onChange={onChange}
@@ -193,11 +195,12 @@ function BasicInfoForm({ formData, onChange, onSave }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label htmlFor="info-branch" className="block text-sm font-medium mb-2">
                 Branch <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <select
+                  id="info-branch"
                   name="branch"
                   value={formData.branch}
                   onChange={onChange}
@@ -230,11 +233,12 @@ function BasicInfoForm({ formData, onChange, onSave }) {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2">
+              <label htmlFor="info-graduationYear" className="block text-sm font-medium mb-2">
                 Year of Graduation <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <select
+                  id="info-graduationYear"
                   name="graduationYear"
                   value={formData.graduationYear}
                   onChange={onChange}

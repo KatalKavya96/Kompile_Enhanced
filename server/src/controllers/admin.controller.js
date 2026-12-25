@@ -8,9 +8,9 @@ import { HandleClaim } from "../models/handleClaim.models.js";
 import { MilestoneAward, MilestoneSubmission, EventScore } from "../models/milestone.models.js";
 import { evaluateUserMilestones } from "../services/milestone.service.js";
 import { recordAudit } from "../utils/audit.js";
-import { assertHandleAvailable, normalizeHandle } from "../utils/handles.js";
+import { applyHandle, assertHandleAvailable, normalizeHandle } from "../utils/handles.js";
+import { escapeRegex } from "../utils/regex.js";
 
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const toId = (v) => {
   if (typeof v !== "string" || !mongoose.isValidObjectId(v)) throw new ApiError(400, "Invalid id");
   return new mongoose.Types.ObjectId(v);
@@ -137,16 +137,8 @@ export const setStudentLeetcode = asyncHandler(async (req, res) => {
   const user = await User.findById(id);
   if (!user) throw new ApiError(404, "Student not found");
   await assertHandleAvailable("leetcode", handle, user._id);
-  const entry = user.connectedPlatforms.find((p) => p.platform === "leetcode");
-  const before = entry?.username || null;
-  if (before === handle) throw new ApiError(400, "That is already the student's LeetCode username");
-  if (entry) {
-    entry.username = handle;
-    entry.isVerified = false;
-    entry.verifiedAt = null;
-  } else {
-    user.connectedPlatforms.push({ platform: "leetcode", username: handle });
-  }
+  const change = applyHandle(user, "leetcode", handle);
+  if (!change) throw new ApiError(400, "That is already the student's LeetCode username");
   await user.save({ validateBeforeSave: false });
   await HandleClaim.deleteMany({ userId: user._id, platform: "leetcode" });
   await recordAudit({
@@ -154,7 +146,7 @@ export const setStudentLeetcode = asyncHandler(async (req, res) => {
     action: "handle.admin_change",
     targetType: "user",
     targetId: user._id,
-    before: { platform: "leetcode", handle: before },
+    before: { platform: "leetcode", handle: change.before || null },
     after: { platform: "leetcode", handle, reason },
   });
   return res.status(200).json(new ApiResponse(200, { handle }, "LeetCode username changed; the student must verify again"));

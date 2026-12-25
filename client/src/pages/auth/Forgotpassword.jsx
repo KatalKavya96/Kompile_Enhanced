@@ -205,7 +205,7 @@ export default function Forgotpassword() {
       await forgotPassword({ email: email.trim() });
       setStatus(STATUS.SENT);
       setResendCooldown(60);
-      toast.success("Password reset email sent! Check your inbox.");
+      toast.success("If that email has an account, a link is on its way.");
     } catch (err) {
       toast.error(
         err?.response?.data?.message ||
@@ -224,8 +224,8 @@ export default function Forgotpassword() {
       toast.error("Please enter your new password");
       return;
     }
-    if (newPassword.length < 6) {
-      toast.error("Password must be at least 6 characters long");
+    if (newPassword.length < 8) {
+      toast.error("Password must be at least 8 characters long");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -310,7 +310,7 @@ export default function Forgotpassword() {
       icon: <MailIcon />,
       iconBg: "rgba(249,115,22,0.08)",
       title: "Check your inbox",
-      subtitle: `We've sent a password reset link to ${email || "your email"}. Click the link inside to set a new password.`,
+      subtitle: `If ${email || "that email"} has an account, a password reset link is on its way. Click the link inside to set a new password.`,
       body: (
         <div className="flex flex-col gap-3">
           <button
@@ -357,7 +357,7 @@ export default function Forgotpassword() {
       icon: <KeyIcon />,
       iconBg: "rgba(249,115,22,0.08)",
       title: "Set new password",
-      subtitle: "Please create a strong password containing at least 6 characters.",
+      subtitle: "Please create a strong password containing at least 8 characters.",
       body: (
         <form onSubmit={handleResetPassword} className="flex flex-col gap-4 text-left">
           <div className="flex flex-col gap-1.5">
@@ -377,6 +377,7 @@ export default function Forgotpassword() {
               />
               <button
                 type="button"
+                aria-label="Show or hide password"
                 onClick={() => setShowPassword((p) => !p)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors bg-transparent border-none cursor-pointer"
               >
@@ -401,6 +402,7 @@ export default function Forgotpassword() {
               />
               <button
                 type="button"
+                aria-label="Show or hide confirmation"
                 onClick={() => setShowConfirmPassword((p) => !p)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors bg-transparent border-none cursor-pointer"
               >

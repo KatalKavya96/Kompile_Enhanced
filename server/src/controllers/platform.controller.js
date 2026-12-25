@@ -3,6 +3,7 @@ import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { User } from "../models/user.models.js";
 import { PlatformProfile } from "../models/user.models.js";
+import { sameHandle } from "../utils/handles.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 import {
   platformSyncers as platforms,
@@ -88,7 +89,7 @@ async function syncConnectedProfiles(user, calendar) {
       .select("platform handle lastSyncedAt")
       .lean();
     due = connected.filter(({ platform, username }) => !profiles.some((profile) =>
-      profile.platform === platform && profile.handle === username &&
+      profile.platform === platform && sameHandle(profile.handle, username) &&
       profile.lastSyncedAt && calendar.format(profile.lastSyncedAt) === today,
     ));
   }
@@ -210,7 +211,7 @@ export const getSpecificPlatformData = asyncHandler(async (req, res) => {
     req.query.cached !== "true" &&
     (!profile ||
       profile.syncStatus !== "success" ||
-      profile.handle !== platformUsername ||
+      !sameHandle(profile.handle, platformUsername) ||
       !profile.stats?.activeDays)
   ) {
     const config = platforms[platform];
@@ -233,7 +234,7 @@ export const getSpecificPlatformData = asyncHandler(async (req, res) => {
     }
   }
 
-  if (!profile || profile.handle !== platformUsername || (profile.syncStatus === "failed" && req.query.cached !== "true")) {
+  if (!profile || !sameHandle(profile.handle, platformUsername) || (profile.syncStatus === "failed" && req.query.cached !== "true")) {
     throw new ApiError(
       404,
       `Failed to fetch ${platform} profile stats for username '${platformUsername}'.`,

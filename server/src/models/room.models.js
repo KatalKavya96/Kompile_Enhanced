@@ -18,7 +18,6 @@ const roomSchema = new Schema(
       ref: "User",
       required: true,
     },
-    avtar: { type: String, default: "" },
     maxMembers: { type: Number, default: 5 },
 
     inviteCode: {

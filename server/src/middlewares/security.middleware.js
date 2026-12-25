@@ -1,3 +1,4 @@
+import jwt from "jsonwebtoken";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { ApiError } from "../utils/api-error.js";
 
@@ -33,31 +34,74 @@ const limiter = (options) =>
     ...options,
   });
 
-// Brute force protection on credential and email endpoints (per IP).
-export const authLimiter = limiter({
+// Everyone on the campus Wi-Fi shares a few public IP addresses, so a plain
+// per-IP limit would let one student lock the whole batch out. Brute force on
+// one account is stopped by a tight limit per IP + email; trying one password
+// on many accounts is stopped by a wider limit per IP.
+const AUTH_WINDOW = {
   windowMs: 15 * 60 * 1000,
-  limit: Number(process.env.AUTH_RATE_LIMIT || 20),
   message: "Too many attempts. Please wait 15 minutes and try again.",
+};
+const perAccount = limiter({
+  ...AUTH_WINDOW,
+  limit: Number(process.env.AUTH_RATE_LIMIT || 20),
+  keyGenerator: (req) => {
+    const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+    return `${ipKeyGenerator(req.ip)}|${email.slice(0, 254)}`;
+  },
+});
+const authIpLimit = Number(process.env.AUTH_IP_RATE_LIMIT || 300);
+export const loginLimiter = [
+  limiter({ ...AUTH_WINDOW, limit: authIpLimit, skipSuccessfulRequests: true }),
+  perAccount,
+];
+export const authLimiter = [limiter({ ...AUTH_WINDOW, limit: authIpLimit }), perAccount];
+
+const perUser = (req) => (req.user?._id ? String(req.user._id) : ipKeyGenerator(req.ip));
+
+// Checking the old password is a guess at a credential too.
+export const changePasswordLimiter = limiter({
+  ...AUTH_WINDOW,
+  limit: Number(process.env.AUTH_RATE_LIMIT || 20),
+  keyGenerator: perUser,
 });
 
 // Platform syncs call LeetCode/Codeforces; limit per signed-in user.
 export const syncLimiter = limiter({
   windowMs: 10 * 60 * 1000,
   limit: Number(process.env.SYNC_RATE_LIMIT || 5),
-  keyGenerator: (req) => (req.user?._id ? String(req.user._id) : ipKeyGenerator(req.ip)),
+  keyGenerator: perUser,
   message: "Too many sync requests. Please wait a few minutes.",
+});
+
+// Its own counter, so syncing right before a submission doesn't use it up.
+export const submitLimiter = limiter({
+  windowMs: 10 * 60 * 1000,
+  limit: Number(process.env.SUBMIT_RATE_LIMIT || 10),
+  keyGenerator: perUser,
 });
 
 // Ownership checks call LeetCode; a student needs only a few tries.
 export const verifyLimiter = limiter({
   windowMs: 10 * 60 * 1000,
   limit: Number(process.env.VERIFY_RATE_LIMIT || 10),
-  keyGenerator: (req) => (req.user?._id ? String(req.user._id) : ipKeyGenerator(req.ip)),
+  keyGenerator: perUser,
   message: "Too many verification attempts. Please wait a few minutes.",
 });
 
-// Broad ceiling for the whole API (per IP).
+// Signed-in requests are counted per student, everything else per IP. The token
+// is verified here, so a made-up one can't be used to get a fresh allowance.
+export const apiKey = (req) => {
+  try {
+    return `user:${jwt.verify(req.cookies?.accessToken, process.env.ACCESS_TOKEN_SECRET)._id}`;
+  } catch {
+    return ipKeyGenerator(req.ip);
+  }
+};
+
+// Broad ceiling for the whole API.
 export const apiLimiter = limiter({
+  keyGenerator: apiKey,
   windowMs: 60 * 1000,
   limit: Number(process.env.API_RATE_LIMIT || 300),
 });

@@ -12,7 +12,7 @@ export const getSheetDetail = asyncHandler(async (req, res) => {
   const sheet = await Sheet.findOne({ slug }).lean();
 
   if (!sheet) {
-    throw new ApiError(400, "Sheet not found");
+    throw new ApiError(404, "Sheet not found");
   }
 
   const sheetId = sheet._id;

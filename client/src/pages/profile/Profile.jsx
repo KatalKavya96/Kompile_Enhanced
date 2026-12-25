@@ -43,6 +43,7 @@ function Profile() {
   const [codeforcesData, setCodeforcesData] = useState();
   const [allStats, setAllStats] = useState();
   const [isStatsLoading, setIsStatsLoading] = useState(true);
+  const [notFound, setNotFound] = useState(false);
   const [milestone, setMilestone] = useState(null);
   const [userData, setUserData] = useState({
     name: "",
@@ -69,6 +70,10 @@ function Profile() {
   const isOwner =
     Boolean(user?.username) &&
     (!username || username.toLowerCase() === user.username.toLowerCase());
+
+  // The public stats address is cached for a minute, so the owner reads their
+  // own one (no name); otherwise Sync would seem to do nothing.
+  const statsUsername = isOwner ? undefined : targetUsername;
 
   const fetchAllStats = async (uname, isCurrent = () => true) => {
     setIsStatsLoading(true);
@@ -105,10 +110,9 @@ function Profile() {
       const response = await syncAll();
       if (response.data?.failed) toast.error(response.message, { id: syncToastId });
       else toast.success(response.message || "All profiles synced successfully", { id: syncToastId });
-      await fetchAllStats(targetUsername);
+      await fetchAllStats(statsUsername);
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to sync profiles", { id: syncToastId });
-      console.log("Sync all error:", error);
     } finally {
       setIsSyncing(false);
     }
@@ -159,8 +163,9 @@ function Profile() {
         codeforcesUsername,
       });
     } catch (error) {
-      if (isCurrent()) toast.error(error.response?.data?.message || "Failed to fetch user data");
-      console.log("Error while fetching basic info:", error);
+      if (!isCurrent()) return;
+      if (error.response?.status === 404) setNotFound(true);
+      else toast.error(error.response?.data?.message || "Failed to fetch user data");
     }
   };
 
@@ -168,6 +173,7 @@ function Profile() {
     if (!targetUsername || isAuthLoading) return;
     let current = true;
     const isCurrent = () => current;
+    setNotFound(false);
 
     async function loadStats() {
       setIsStatsLoading(true);
@@ -189,7 +195,7 @@ function Profile() {
           if (current) setIsSyncing(false);
         }
       }
-      if (current) await fetchAllStats(targetUsername, isCurrent);
+      if (current) await fetchAllStats(statsUsername, isCurrent);
     }
 
     fetchBasicInfo(targetUsername, isCurrent);
@@ -198,7 +204,16 @@ function Profile() {
       .catch(() => { if (current) setMilestone(null); });
     loadStats();
     return () => { current = false; };
-  }, [targetUsername, isOwner, isAuthLoading]);
+  }, [targetUsername, statsUsername, isOwner, isAuthLoading]);
+
+  if (notFound) {
+    return (
+      <div role="alert" className="py-32 text-center text-white">
+        <h1 className="mb-2 text-2xl font-bold">No student called “{targetUsername}”</h1>
+        <p className="text-zinc-400">Check the spelling of the username in the link.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full pb-6 max-w-[1600px] mx-auto">
@@ -223,6 +238,7 @@ function Profile() {
                     onClick={handleSyncAll}
                     disabled={isSyncing}
                     title="Sync all profiles"
+                    aria-label="Sync all profiles"
                     className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-[#2e2e2e] transition-colors disabled:opacity-50 cursor-pointer"
                   >
                     <RefreshCw
@@ -231,7 +247,7 @@ function Profile() {
                     />
                   </button>
                   <div>
-                    <NavLink to="/user_data">
+                    <NavLink to="/user_data" aria-label="Edit profile">
                       <UserCog size={24} />
                     </NavLink>
                   </div>

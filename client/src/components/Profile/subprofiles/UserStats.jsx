@@ -16,7 +16,7 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
               <div>
                 <p className="text-sm font-semibold text-white mb-0.5">No platforms connected</p>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  No LeetCode, Codeforces, or GitHub username set.
+                  No LeetCode or Codeforces username set.
                   {isOwner && " Add your usernames to track your progress."}
                 </p>
               </div>
@@ -48,8 +48,8 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
           </div>
         </div>
 
-        {/* Stats / Skills / Languages — stack on mobile, 3 cols on md+ */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 w-full">
+        {/* Totals and languages: stacked on mobile, side by side on md+ */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
           {/* Total Questions + Total Active Days */}
           <div className="bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col items-center justify-center gap-4">
             <div className="flex flex-col items-center">
@@ -101,8 +101,8 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
-          <div className="bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col sm:flex-row gap-5 items-center">
-            <div className="flex flex-col items-center justify-center shrink-0 sm:pr-5 sm:border-r border-[#2e2e2e] pb-3 sm:pb-0 border-b sm:border-b-0 w-full sm:w-auto">
+          <div className="bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col 2xl:flex-row gap-5 items-center">
+            <div className="flex flex-col items-center justify-center shrink-0 2xl:pr-5 2xl:border-r border-[#2e2e2e] pb-3 2xl:pb-0 border-b 2xl:border-b-0 w-full 2xl:w-auto">
               <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide text-center whitespace-nowrap">
                 Total Contests
               </h2>
@@ -194,7 +194,9 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
                     <span className={`text-sm font-semibold ${color}`}>
                       {label}
                     </span>
-                    <span className="text-sm font-bold text-white">{}</span>
+                    <span className="text-sm font-bold text-white">
+                      {allStats?.difficulty?.[label.toLowerCase()] ?? "-"}
+                    </span>
                   </div>
                 ))}
               </div>

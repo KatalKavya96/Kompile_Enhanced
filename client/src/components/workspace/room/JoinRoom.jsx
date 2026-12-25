@@ -44,6 +44,7 @@ function JoinRoom({ open, setOpen, onSuccess }) {
       >
         <button
           onClick={() => setOpen(false)}
+          aria-label="Close"
           className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors"
         >
           <X size={18} />

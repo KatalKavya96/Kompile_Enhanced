@@ -11,14 +11,14 @@ function Room() {
   const [loading, setLoading] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [rooms, setRooms] = useState([]);
+  const [search, setSearch] = useState("");
+  const shownRooms = rooms.filter(({ name }) => name.toLowerCase().includes(search.trim().toLowerCase()));
 
   const fetchRooms = async () => {
     setLoading(true);
     try {
       const result = await getRooms();
       setRooms(result.data?.rooms ?? []);
-      console.log("Rooms Data:", result.data?.rooms);
-      toast.success("Rooms fetched successfully");
     } catch {
       toast.error("Failed to fetch rooms");
     }
@@ -41,6 +41,9 @@ function Room() {
           <input
             type="text"
             placeholder="Search Your Rooms"
+            aria-label="Search your rooms"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
             className="bg-transparent border-none outline-none text-white"
           />
         </span>
@@ -76,8 +79,13 @@ function Room() {
                 <div className="h-4 bg-gray-700 rounded w-1/4"></div>
               </div>
             ))
-          : rooms.map((room) => <RoomsCard key={room.id} room={room} />)}
+          : shownRooms.map((room) => <RoomsCard key={room._id} room={room} />)}
       </div>
+      {!loading && !shownRooms.length && (
+        <p className="mt-6 text-center text-gray-500">
+          {rooms.length ? "No room matches your search." : "You're not in any room yet. Create one or join with an invite code."}
+        </p>
+      )}
     </>
   );
 }

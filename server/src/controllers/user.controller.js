@@ -1,7 +1,7 @@
 import { asyncHandler } from "../utils/async-handler.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
-import { User } from "../models/user.models.js";
+import { PRIVATE_FIELDS, User } from "../models/user.models.js";
 import { recordAudit } from "../utils/audit.js";
 import { HandleClaim } from "../models/handleClaim.models.js";
 import { hasAnyAward } from "../services/milestone.service.js";
@@ -10,10 +10,8 @@ import {
   assertHandleAvailable,
   graduationYearRange,
   normalizeHandle,
+  sameHandle,
 } from "../utils/handles.js";
-
-const PRIVATE_FIELDS =
-  "-password -refreshToken -emailVerificationToken -emailVerificationExpiry -forgotPasswordToken -forgotPasswordExpiry";
 
 // What anyone may see about a student. Email, role, sign-in details and
 // onboarding state stay private to the student and admins.
@@ -50,7 +48,7 @@ async function applyHandleChanges(user, { leetcode, codeforces }, { leetcodeRequ
     const current = user.connectedPlatforms.find((p) => p.platform === platform)?.username || "";
     // After the first milestone award the LeetCode account is locked, so a
     // student can't earn a level on one account and then switch to another.
-    if (platform === "leetcode" && current && current !== handle && (await hasAnyAward(user._id))) {
+    if (platform === "leetcode" && current && !sameHandle(current, handle) && (await hasAnyAward(user._id))) {
       throw new ApiError(409, "Your LeetCode account is locked after your first milestone. Ask an admin to change it.");
     }
     const change = applyHandle(user, platform, handle);

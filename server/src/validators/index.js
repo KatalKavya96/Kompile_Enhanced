@@ -1,60 +1,57 @@
 import { body, query } from "express-validator";
 import { param } from "express-validator";
 
+const emailField = () =>
+  body("email")
+    .isString()
+    .withMessage("Email is required")
+    .bail()
+    .trim()
+    .isEmail()
+    .withMessage("Email is invalid")
+    .toLowerCase();
+
+const newPasswordField = (name) =>
+  body(name)
+    .isString()
+    .withMessage("Password is required")
+    .bail()
+    .isLength({ min: 8, max: 128 })
+    .withMessage("Password must be 8 to 128 characters");
+
 const userRegisterValidator = () => {
   return [
-    body("email")
-      .trim()
-      .notEmpty()
-      .withMessage("email is required")
-      .isEmail()
-      .withMessage("Email is invalid"),
+    emailField(),
+    // Usernames appear in links such as /profile/:username.
     body("username")
+      .isString()
+      .withMessage("Username is required")
+      .bail()
       .trim()
-      .notEmpty()
-      .withMessage("username is required")
-      .isLength({ min: 3 })
-      .withMessage("Username must be at least 3 characters long"),
-    body("password")
-      .notEmpty()
-      .withMessage("Password is required")
-      .isLength({ min: 8, max: 128 })
-      .withMessage("Password must be 8 to 128 characters"),
-    body("confirmPassword")
-      .trim()
-      .notEmpty()
-      .withMessage("Confirm password is required"),
-    body("fullName").optional().trim(),
+      .matches(/^[A-Za-z0-9_-]{3,30}$/)
+      .withMessage("Username must be 3 to 30 letters, numbers, - or _"),
+    newPasswordField("password"),
+    body("confirmPassword").notEmpty().withMessage("Confirm password is required"),
   ];
 };
 
 const userLoginValidator = () => {
   return [
-    body("email").optional().isEmail().withMessage("Invalid Email"),
-    body("password").notEmpty().withMessage("password is required"),
+    emailField(),
+    body("password", "Password is required").isString().notEmpty(),
   ];
 };
 
 const userChangeCurrentPasswordValidator = () => {
   return [
-    body("oldPassword").notEmpty().withMessage("Old password is required"),
-    body("newPassword").notEmpty().withMessage("New password is required"),
+    body("oldPassword", "Old password is required").isString().notEmpty(),
+    newPasswordField("newPassword"),
   ];
 };
 
-const userForgotPasswordValidator = () => {
-  return [
-    body("email")
-      .notEmpty()
-      .withMessage("Email is required")
-      .isEmail()
-      .withMessage("Email is invalid"),
-  ];
-};
+const userForgotPasswordValidator = () => [emailField()];
 
-const userResetForgotPasswordValidator = () => {
-  return [body("newPassword").notEmpty().withMessage("Password is required")];
-};
+const userResetForgotPasswordValidator = () => [newPasswordField("newPassword")];
 
 const userUpdateBasicInfoValidator = () => {
   return [
@@ -96,7 +93,13 @@ const questionProgressValidator = () => [
 
 const createRoomValidator = () => {
   return [
-    body("name").notEmpty().withMessage("Room name is required"),
+    body("name")
+      .isString()
+      .withMessage("Room name is required")
+      .bail()
+      .trim()
+      .isLength({ min: 1, max: 60 })
+      .withMessage("Room name must be 1 to 60 characters"),
     body("maxMembers")
       .optional()
       .isInt({ min: 2, max: 10 })
@@ -106,7 +109,7 @@ const createRoomValidator = () => {
 
 const joinRoomValidator = () => {
   return [
-    body("inviteCode").trim().notEmpty().withMessage("Invite code is required"),
+    body("inviteCode", "Invite code is required").isString().bail().trim().notEmpty(),
   ];
 };
 
@@ -144,21 +147,6 @@ const roomLeaderboardValidator = () => {
   ];
 };
 
-const createMissionValidator = () => {
-  return [
-    body("title").trim().notEmpty().withMessage("Title is required"),
-    body("priority")
-      .optional()
-      .isIn(["High Priority", "Medium", "Low"])
-      .withMessage("Priority must be High Priority, Medium, or Low"),
-    body("tags").optional().isArray().withMessage("Tags must be an array"),
-  ];
-};
-
-const missionIdValidator = () => {
-  return [param("missionId").isMongoId().withMessage("Invalid mission ID")];
-};
-
 export const companyIdValidator = () => {
   return [param("companyId").isMongoId().withMessage("Invalid company ID")];
 };
@@ -166,6 +154,11 @@ export const companyIdValidator = () => {
 export const getCompanyQuestionsValidator = () => {
   return [
     param("companyId").isMongoId().withMessage("Invalid company ID"),
+    query(["search", "topics"])
+      .optional()
+      .isString()
+      .isLength({ max: 1000 })
+      .withMessage("search and topics must be text"),
     query("difficulty")
       .optional()
       .isIn(["Easy", "Medium", "Hard"])
@@ -206,6 +199,4 @@ export {
   roomIdValidator,
   leaderboardQueryValidator,
   roomLeaderboardValidator,
-  createMissionValidator,
-  missionIdValidator,
 };

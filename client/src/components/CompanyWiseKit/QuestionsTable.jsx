@@ -55,6 +55,7 @@ export function QuestionsTable({
             <input
               type="text"
               placeholder="Search by title..."
+              aria-label="Search questions by title"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
               className="bg-[#1a1a1a] border border-gray-800 rounded-xl py-2 pl-10 pr-4 text-sm text-gray-300 outline-none focus:border-orange-500/50 transition-all duration-200 w-64"
@@ -62,6 +63,7 @@ export function QuestionsTable({
           </div>
 
           <select
+            aria-label="Difficulty"
             value={difficulty}
             onChange={(e) => onDifficultyChange(e.target.value)}
             className="bg-[#1a1a1a] border border-gray-800 rounded-xl py-2 px-4 text-sm text-gray-300 outline-none focus:border-orange-500/50 transition-all duration-200 appearance-none cursor-pointer"
@@ -73,6 +75,7 @@ export function QuestionsTable({
           </select>
 
           <select
+            aria-label="Sort by"
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value)}
             className="bg-[#1a1a1a] border border-gray-800 rounded-xl py-2 px-4 text-sm text-gray-300 outline-none focus:border-orange-500/50 transition-all duration-200 appearance-none cursor-pointer"
@@ -200,6 +203,7 @@ export function QuestionsTable({
         {pagination && pagination.totalPages > 1 && (
           <div className="p-6 border-t border-gray-800 flex items-center justify-center gap-4">
             <button
+              aria-label="Previous page"
               disabled={pagination.page <= 1}
               onClick={() => onPageChange((p) => p - 1)}
               className="p-2 rounded-lg bg-white/5 border border-gray-800 text-gray-400 hover:text-white hover:border-gray-600 disabled:opacity-30 transition-all"
@@ -210,6 +214,7 @@ export function QuestionsTable({
               Page {pagination.page} / {pagination.totalPages}
             </span>
             <button
+              aria-label="Next page"
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => onPageChange((p) => p + 1)}
               className="p-2 rounded-lg bg-white/5 border border-gray-800 text-gray-400 hover:text-white hover:border-gray-600 disabled:opacity-30 transition-all"

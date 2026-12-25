@@ -1,6 +1,7 @@
 import { User } from "../models/user.models.js";
 import { ApiError } from "./api-error.js";
 import { HandleClaim } from "../models/handleClaim.models.js";
+import { escapeRegex } from "./regex.js";
 
 // LeetCode usernames: letters, digits, "_" and "-". Codeforces also allows ".".
 const HANDLE_RULES = {
@@ -21,8 +22,6 @@ export function normalizeHandle(platform, value) {
   }
   return handle;
 }
-
-const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // A handle can belong to one student only (case-insensitive), so nobody can
 // link a friend's stronger account. Verified accounts are also held in
@@ -45,16 +44,31 @@ export async function assertHandleAvailable(platform, handle, userId) {
   }
 }
 
+// Both sites ignore case in usernames, and verification stores the site's own
+// spelling, so handles are always compared without case.
+export const sameHandle = (a, b) =>
+  String(a ?? "").toLowerCase() === String(b ?? "").toLowerCase();
+
+// Mongoose only writes fields whose value changed since the document was
+// loaded. If the entry was already unverified, setting false again would write
+// nothing, and a verification finishing in between would stay on the new,
+// unproven handle. Marking the fields forces the write.
+export function clearVerification(entry) {
+  entry.isVerified = false;
+  entry.verifiedAt = null;
+  entry.markModified?.("isVerified");
+  entry.markModified?.("verifiedAt");
+}
+
 // Sets a platform handle on a user document (not saved). Returns
 // { before, after } when it changed, or null when nothing changed.
 export function applyHandle(user, platform, handle) {
   const existing = user.connectedPlatforms.find((p) => p.platform === platform);
   const before = existing?.username || "";
-  if (before === handle) return null;
+  if (sameHandle(before, handle)) return null;
   if (existing && handle) {
     existing.username = handle;
-    existing.isVerified = false;
-    existing.verifiedAt = null;
+    clearVerification(existing);
   } else if (existing && !handle) {
     user.connectedPlatforms = user.connectedPlatforms.filter((p) => p.platform !== platform);
   } else if (handle) {

@@ -102,6 +102,7 @@ export function CompanySheets({ show, className }) {
       <div className="relative max-w-6xl mx-auto px-4">
         <button
           onClick={() => scroll("left")}
+          aria-label="Previous companies"
           className="absolute left-0 top-1/2 -translate-y-1/2 -ml-4 z-10 p-3 bg-[#1f1f1f] border border-gray-700 rounded-full shadow-lg text-gray-400 hover:text-white hover:scale-110 transition-all"
         >
           <ChevronLeft className="w-5 h-5" />
@@ -109,6 +110,7 @@ export function CompanySheets({ show, className }) {
 
         <button
           onClick={() => scroll("right")}
+          aria-label="Next companies"
           className="absolute right-0 top-1/2 -translate-y-1/2 -mr-4 z-10 p-3 bg-[#1f1f1f] border border-gray-700 rounded-full shadow-lg text-gray-400 hover:text-white hover:scale-110 transition-all"
         >
           <ChevronRight className="w-5 h-5" />

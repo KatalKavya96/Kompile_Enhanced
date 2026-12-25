@@ -6,16 +6,15 @@ Kompile brings competitive programming profiles, DSA practice, interview prepara
 
 ### Profile Tracker
 
-- Combine LeetCode, Codeforces, and GitHub stats in a public profile with activity heatmaps, problem counts by difficulty, topic and language breakdowns, competitive ratings, and GitHub contribution stats.
+- Combine LeetCode and Codeforces stats in a public profile with activity heatmaps, problem counts by difficulty, topic and language breakdowns, and competitive ratings.
 - Your first visit to your own profile each day automatically syncs connected platforms that have yet to sync successfully that day. The daily check uses your browser’s time zone and skips platforms without a saved username. You can also sync manually and see which platform failed if a sync runs into an error.
-- Update your bio, education, skills, social links, and platform usernames in account settings. Profile editing and platform setup controls are available to the owner.
-- Open the Kompile Card for a compact summary of your developer profile and activity.
+- Update your bio, education, and platform usernames in account settings. Profile editing and platform setup controls are available to the owner.
 
 ### Practice and workspace
 
 - Track progress through Striver A2Z, Love Babbar, Master DSA, and Advanced DSA. Browse by topic, mark questions complete, and bookmark questions for review.
 - Practice with company-wise question kits for employers such as Google, Amazon, Meta, and Microsoft. Search and filter questions, sort by frequency, track completion, and review topic and difficulty analytics.
-- Review recent practice activity and saved questions, manage daily missions with priorities and completion tracking, and see your sign-in history on the workspace calendar.
+- Review saved questions on the Bookmarks page.
 
 ### Contest Tracker
 
@@ -24,11 +23,11 @@ Kompile brings competitive programming profiles, DSA practice, interview prepara
 ### Community and rooms
 
 - Compare total solved questions, LeetCode ratings, and Codeforces ratings on the community and room leaderboards.
-- Create rooms or join with an invite code. Each room shows its admins, who can grant or revoke contest creation access for individual members.
+- Create rooms or join with an invite code. Each room shows its admins, who can grant or revoke contest creation access for individual members. If the only admin leaves, the longest-standing member takes over.
 - Schedule a room contest by setting its start time, duration, question count, and points per Easy, Medium, and Hard solve. Any difficulty can award zero points.
 - Select LeetCode questions from Love Babbar, Master DSA, and Advanced DSA. Filter by sheet, topic, or difficulty, search by title, and open questions in a new tab while selecting them.
 - Questions unlock when the contest starts. A room admin or the contest creator can end a live contest early.
-- Use **Verify solve** to check the 10 most recent accepted submissions for your saved LeetCode username. Each question scores once, and only submissions made during the contest qualify. Verification stays open for three minutes after the contest ends.
+- Use **Verify solve** to check the 10 most recent accepted submissions for your verified LeetCode account. Each question scores once, and only submissions made during the contest qualify. Verification stays open for three minutes after the contest ends.
 - Follow the contest leaderboard as verified points come in. It refreshes every 15 seconds while scoring is open, and tied scores favor the member who reached the score earlier. The room’s **Contest Points** leaderboard adds each member’s verified points across all contests in that room.
 
 ### Accounts and display
@@ -40,15 +39,15 @@ Kompile brings competitive programming profiles, DSA practice, interview prepara
 
 - **Frontend** uses React, Vite, React Router, Tailwind CSS, Axios, and Lucide.
 - **Backend** uses Node.js, Express, MongoDB, and Mongoose. Authentication uses JWTs, HttpOnly cookies, bcrypt, and Passport for Google sign-in.
-- **Integrations** include LeetCode GraphQL, Codeforces REST, GitHub GraphQL, CLIST for contest listings, and Resend for email.
+- **Integrations** include LeetCode GraphQL, Codeforces REST, CLIST for contest listings, and Resend for email.
 
 ## Getting started
 
 Use Node.js 22.12 or later, npm, and a local or hosted MongoDB instance.
 
 ```bash
-git clone https://github.com/sarthak-gupta229/Kompile.git
-cd Kompile
+git clone https://github.com/KatalKavya96/Kompile_Enhanced.git
+cd Kompile_Enhanced
 ```
 
 Create `server/.env` and replace the placeholders with your own configuration.
@@ -67,7 +66,7 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret
 GOOGLE_CALLBACK_URL=http://localhost:8000/api/v1/auth/google/callback
 ```
 
-Google login is optional: leave `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` blank and the app runs with email login only. If you set them, register the same callback URL in your Google OAuth client. Set `RESEND_API_KEY` for email, `GITHUB_ACCESS_TOKEN` for GitHub stats, and `CLIST_USERNAME` and `CLIST_API_KEY` for the public contest calendar.
+Google login is optional: leave `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` blank and the app runs with email login only. If you set them, register the same callback URL in your Google OAuth client. Set `RESEND_API_KEY` for email, and `CLIST_USERNAME` and `CLIST_API_KEY` for the public contest calendar.
 
 Create `client/.env` with the backend base URL.
 
@@ -103,6 +102,8 @@ npm run migrate:phase1            # report only
 npm run migrate:phase1 -- --apply # write changes
 npm run migrate:phase2            # list duplicate handles (Phase 2)
 npm run migrate:phase2 -- --apply # build the unique handle index
+npm run migrate:milestone-mocks            # M2/M3 AI mock checks (22 Dec 2026)
+npm run migrate:milestone-mocks -- --apply # write changes
 ```
 
 ## LeetCode verification and nightly sync
@@ -113,7 +114,7 @@ Every night at 03:00 India time, the server re-syncs every onboarded student who
 
 ## Milestones
 
-Each level has two kinds of requirements. LeetCode requirements (question count, peak rating, the Top Interview 150 sheet) come from the student's verified account and decide their predicted milestone. Newton requirements are contest or mock scores that admins enter; the best attempt counts and the pass mark is 70%. When everything for the next level is met, the student sends it for review, and an admin approves or declines it with a note.
+Each level has two kinds of requirements. LeetCode requirements (question count, peak rating, the Top Interview 150 sheet) come from the student's verified account and decide their predicted milestone. Newton requirements are contest or mock scores that admins enter; the best attempt counts and the pass mark is 70%. M1 needs a contest, M2 an AI mock, M3 a contest and an AI mock, M4 a mock. When everything for the next level is met, the student sends it for review, and an admin approves or declines it with a note. Admins can't review their own request, so a second admin is needed for that.
 
 Awards are permanent and can't be edited or deleted. After a student's first award, their LeetCode account is locked. Everyone can see a student's achieved milestone; only the student and admins see the predicted one. Default levels live in `server/src/config/milestoneDefaults.js` and are copied to the database the first time they're needed.
 
@@ -136,6 +137,12 @@ The Community page shows the pod leaderboard. You can rank students by questions
 The contest calendar shows LeetCode, Codeforces and CodeChef by default, and you can filter by platform. The API accepts `platforms=leetcode,codeforces,...` and returns at most 100 days per request.
 
 The Resources page (`/workspace/resources`) has four tabs: Sheets, Company-wise, Newton OAs and External. Admins add and remove the Newton OA and external links on that page. Only http(s) links are accepted, and every change is audited. Room leaderboards for LeetCode metrics now use the same verified-account rules as the pod leaderboard.
+
+## Sessions and limits
+
+A sign-in lasts 7 days on up to five devices. The access token lasts 15 minutes and the site renews it in the background; each refresh token works once and only its hash is stored. Changing or resetting a password signs out every other device at once.
+
+Campus Wi-Fi puts many students behind one IP address, so sign-in attempts are limited per IP and email (20 in 15 minutes), with a wider limit per IP (300). Other API calls are limited per signed-in student. The settings are in `server/.env.example`.
 
 ## Deploying
 

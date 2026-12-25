@@ -97,11 +97,6 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
-        {/* <ScrollVelocity
-          texts={["Your Favourite Platforms", "Your Favourite Platforms"]}
-          velocity={100}
-          className="text-8xl font-bold text-white"
-        /> */}
 
         <div className="bg-black w-full py-6 px-6 mb-4 relative">
           <div className="text-center mb-8">

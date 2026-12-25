@@ -2,7 +2,7 @@ import { Router } from "express";
 import { verifyJWT, optionalJWT } from "../middlewares/auth.middleware.js";
 import { requireOnboarding } from "../middlewares/onboarding.middleware.js";
 import { requireRole } from "../middlewares/role.middleware.js";
-import { cacheFor, syncLimiter } from "../middlewares/security.middleware.js";
+import { cacheFor, submitLimiter } from "../middlewares/security.middleware.js";
 import {
   listLevels,
   getMyMilestones,
@@ -19,7 +19,7 @@ import {
 export const milestoneRouter = Router();
 milestoneRouter.get("/levels", cacheFor(300), listLevels);
 milestoneRouter.get("/me", verifyJWT, requireOnboarding, getMyMilestones);
-milestoneRouter.post("/submit", verifyJWT, requireOnboarding, syncLimiter, submitNextLevel);
+milestoneRouter.post("/submit", verifyJWT, requireOnboarding, submitLimiter, submitNextLevel);
 milestoneRouter.get("/user/:username", optionalJWT, getUserMilestones);
 
 export const adminMilestoneRouter = Router();

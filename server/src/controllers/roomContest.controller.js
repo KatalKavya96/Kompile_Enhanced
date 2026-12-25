@@ -222,10 +222,13 @@ export const verifyContestSolve = asyncHandler(async (req, res) => {
   }
   if (await RoomContestSolve.exists(key)) return verified();
 
-  const username = req.user.connectedPlatforms?.find(
-    (platform) => platform.platform?.toLowerCase() === "leetcode",
-  )?.username ?? req.user.leetcodeUsername;
-  if (!username) throw new ApiError(400, "Connect your LeetCode username in your profile first.");
+  const account = req.user.connectedPlatforms?.find(({ platform }) => platform === "leetcode");
+  if (!account) throw new ApiError(400, "Connect your LeetCode username in your profile first.");
+  // Otherwise a friend's account, typed in and never proved, could score here.
+  if (!account.isVerified) {
+    throw new ApiError(403, "Verify your LeetCode account in your profile first.");
+  }
+  const { username } = account;
 
   const submissions = await fetchRecentLeetcodeAccepted(username);
   const currentContest = await getContest(req.params);

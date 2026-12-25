@@ -51,37 +51,17 @@ function UserData() {
       link: "https://leetcode.com/u/",
       placeholder: "johndoe",
     },
-    // {
-    //   name: "CodeChef",
-    //   logo: "codechef-logo.png",
-    //   link: "https://www.codechef.com/users/",
-    //   placeholder: "johndoe",
-    // },
     {
       name: "CodeForces",
       logo: "/assets/platformLogos/codeforces-logo.png",
       link: "https://codeforces.com/profile/",
       placeholder: "johndoe",
     },
-    // {
-    //   name: "HackerRank",
-    //   logo: "/assets/platformLogos/hackerrank-logo.png",
-    //   link: "https://www.hackerrank.com/profile/",
-    //   placeholder: "johndoe",
-    // },
-    // {
-    //   name: "AtCoder",
-    //   logo: "atcoder-logo.png",
-    //   link: "https://atcoder.jp/users/",
-    //   placeholder: "johndoe",
-    // },
   ];
 
   const fetchBasicInfo = async () => {
     try {
       const response = await getBasicInfo();
-      toast.success("User data fetched successfully");
-
       const user = response.data.user;
       const names = (user.fullname || "").split(" ");
 
@@ -107,7 +87,6 @@ function UserData() {
       });
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to fetch user data");
-      console.log("Error while fetching basic info:", error);
     }
   };
 
@@ -140,20 +119,15 @@ function UserData() {
         const result = await syncAll();
         if (result.data?.failed) toast.error(result.message, { id: syncToast });
         else toast.success("Profiles synced!", { id: syncToast });
-      } catch (syncError) {
+      } catch {
         toast.error("Sync failed — try again from your profile", {
           id: syncToast,
         });
-        console.log("Sync error after save:", syncError);
       }
     } catch (error) {
-      console.log("Error while updating basic info:", error);
       toast.error(error.response?.data?.message || "Failed to update");
     }
   };
-
-  const devPlatforms = platforms.filter((p) => p.name === "GitHub");
-  const problemSolvingPlatforms = platforms.filter((p) => p.name !== "GitHub");
 
   return (
     <>
@@ -164,6 +138,7 @@ function UserData() {
             <NavLink
               to={`/workspace/profile/${user?.username ?? ""}`}
               className="mb-6 w-fit"
+              aria-label="Back to profile"
             >
               <ArrowBigLeft className="h-10 w-10 text-orange-500 hover:bg-orange-500/20 rounded-full p-1 transition" />
             </NavLink>
@@ -203,39 +178,10 @@ function UserData() {
                 <div className="space-y-10">
                   <section>
                     <h2 className="text-xl font-semibold mb-4 text-zinc-200">
-                      Development
-                    </h2>
-                    <div className="space-y-2">
-                      {devPlatforms.map((platform) => (
-                        <DataInputCard
-                          key={platform.name}
-                          logo={platform.logo}
-                          name={platform.name}
-                          inputName={getPlatformKey(platform.name) + "username"}
-                          link={platform.link}
-                          placeholder={platform.placeholder}
-                          value={
-                            formData[
-                              getPlatformKey(platform.name) + "username"
-                            ] || ""
-                          }
-                          onChange={handleInputChange}
-                          onSubmit={() => handleSubmit(platform)}
-                          showInput={true}
-                          buttonText="Submit"
-                        />
-                      ))}
-                    </div>
-                  </section>
-
-                  <div className="h-px bg-[#2e2e2e] w-full" />
-
-                  <section>
-                    <h2 className="text-xl font-semibold mb-4 text-zinc-200">
                       Problem Solving
                     </h2>
                     <div className="space-y-2">
-                      {problemSolvingPlatforms.map((platform) => (
+                      {platforms.map((platform) => (
                         <DataInputCard
                           key={platform.name}
                           logo={platform.logo}

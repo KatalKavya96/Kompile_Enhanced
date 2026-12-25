@@ -15,6 +15,7 @@
     "set-role": "node src/scripts/set-role.js",
     "migrate:phase1": "node src/migrations/2026-12-phase1-onboarding.js",
     "migrate:phase2": "node src/migrations/2026-12-phase2-handle-claims.js",
+    "migrate:milestone-mocks": "node src/migrations/2026-12-milestone-mocks.js",
     "db:indexes": "node src/scripts/db-indexes.js"
   },
   "keywords": [],

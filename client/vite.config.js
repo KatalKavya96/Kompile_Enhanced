@@ -13,15 +13,4 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  server: {
-    proxy: {
-      "/leetcode": {
-        target: "https://leetcode.com",
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/leetcode/, ""),
-        secure: true,
-        cookieDomainRewrite: { "leetcode.com": "localhost" },
-      },
-    },
-  },
 });

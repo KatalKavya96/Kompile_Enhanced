@@ -1,13 +1,15 @@
-import { Routes, Route, Navigate, useParams } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useParams } from "react-router-dom";
 import { lazy, Suspense, useContext } from "react";
 import { Toaster } from "react-hot-toast";
 import { useTodayContestToasts } from "./components/hooks/useTodayContestToasts.jsx";
 import { UserContext } from "./context/UserContext.jsx";
+import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
 
 // Every page is its own chunk, so a visitor downloads only the code for the
 // page they open. The workspace shell stays small and pages stream in.
-const Home = lazy(() => import("./pages/app/Home.jsx"));
+const NotFound = lazy(() => import("./pages/NotFound.jsx"));
+const PublicProfile = lazy(() => import("./pages/profile/PublicProfile.jsx"));
 const LandingPage = lazy(() => import("./pages/LandingPage/LandingPage.jsx"));
 const Login = lazy(() => import("./pages/auth/Login.jsx"));
 const Register = lazy(() => import("./pages/auth/Register.jsx"));
@@ -104,6 +106,7 @@ const RedirectToWorkspaceCompanyKit = () => {
 
 function App() {
   useTodayContestToasts();
+  const { pathname } = useLocation();
 
   return (
     <>
@@ -126,10 +129,11 @@ function App() {
         }}
       />
       <ScrollToTop />
+      <ErrorBoundary path={pathname}>
       <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/dashboard" element={<Home />} />
+        <Route path="/dashboard" element={<Navigate to="/workspace" replace />} />
         <Route path="/company" element={<Navigate to="/workspace/company-kit" replace />} />
         <Route
           path="/company/:companySlug"
@@ -200,7 +204,7 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route path="/profile/:username" element={<Profile />} />
+        <Route path="/profile/:username" element={<PublicProfile />} />
         <Route
           path="/user_data"
           element={
@@ -241,8 +245,10 @@ function App() {
           <Route path="resources" element={<Resources />} />
           <Route path="admin" element={<AdminRoute><AdminConsole /></AdminRoute>} />
         </Route>
+        <Route path="*" element={<NotFound />} />
       </Routes>
       </Suspense>
+      </ErrorBoundary>
     </>
   );
 }

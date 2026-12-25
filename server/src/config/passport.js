@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { User } from "../models/user.models.js";
@@ -8,67 +9,88 @@ import { isAllowedEmail } from "../utils/email-domain.js";
 export const isGoogleAuthConfigured = (env = process.env) =>
   Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim());
 
+const STATE_COOKIE = "oauthState";
+const stateCookieOptions = () => ({
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+});
+
+// Ties the Google callback to the browser that started the sign-in. Without it
+// an attacker could send a victim a finished callback link and sign them in to
+// the attacker's account. Passport's own store needs server sessions, which
+// this app doesn't use, so the value lives in a short cookie.
+export const cookieStateStore = {
+  store(req, callback) {
+    const state = crypto.randomBytes(24).toString("hex");
+    req.res.cookie(STATE_COOKIE, state, { ...stateCookieOptions(), maxAge: 10 * 60 * 1000 });
+    callback(null, state);
+  },
+  verify(req, state, callback) {
+    const expected = req.cookies?.[STATE_COOKIE];
+    req.res.clearCookie(STATE_COOKIE, stateCookieOptions());
+    const ok = typeof state === "string" && Boolean(expected) && state === expected;
+    callback(null, ok, ok ? undefined : { message: "Sign-in expired. Please try again." });
+  },
+};
+
+// Finds or creates the student behind a Google profile. Returns null when the
+// address isn't a verified university one.
+export async function findOrCreateGoogleUser(profile) {
+  const { value, verified } = profile.emails?.[0] ?? {};
+  if (!value) throw new Error("No email returned from Google");
+  const email = value.trim().toLowerCase();
+  if (verified !== true || !isAllowedEmail(email)) return null;
+
+  const linked = await User.findOne({ googleId: profile.id });
+  if (linked) return linked;
+
+  const existing = await User.findOne({ email });
+  if (existing) {
+    if (!existing.isEmailVerified) {
+      // Nobody has proved they own this address until now, so whoever signed
+      // up with it may be someone else. Drop their password and sessions, or
+      // they would share the account with its real owner.
+      existing.password = undefined;
+      existing.emailVerificationToken = undefined;
+      existing.emailVerificationExpiry = undefined;
+      existing.revokeSessions();
+    }
+    existing.googleId = profile.id;
+    existing.isEmailVerified = true; // Google has checked the address
+    existing.authProvider = "google";
+    await existing.save({ validateBeforeSave: false });
+    return existing;
+  }
+
+  const base = email.split("@")[0].replace(/[^a-z0-9_]/g, "_").slice(0, 20);
+  const candidate = `${base}_${profile.id.slice(-4)}`;
+  const taken = await User.exists({ username: candidate });
+  return User.create({
+    email,
+    username: taken ? `${base}_${profile.id.slice(-6)}` : candidate,
+    fullname: profile.displayName || base,
+    avatar: { url: profile.photos?.[0]?.value || "", localPath: "" },
+    googleId: profile.id,
+    authProvider: "google",
+    isEmailVerified: true,
+  });
+}
+
 if (isGoogleAuthConfigured()) passport.use(
   new GoogleStrategy(
     {
       clientID: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
       callbackURL: process.env.GOOGLE_CALLBACK_URL,
+      store: cookieStateStore,
     },
     async (accessToken, refreshToken, profile, done) => {
       try {
-        const email = profile.emails?.[0]?.value;
-        if (!email) {
-          return done(new Error("No email returned from Google"), null);
-        }
-        if (profile.emails?.[0]?.verified === false || !isAllowedEmail(email)) {
-          // Not a verified university address: fail the login (redirects to failureRedirect).
-          return done(null, false);
-        }
-
-       
-        let user = await User.findOne({ googleId: profile.id });
-        if (user) return done(null, user);
-
-        
-        user = await User.findOne({ email });
-        if (user) {
-          user.googleId = profile.id;
-          // Google guarantees email ownership, so mark as verified
-          user.isEmailVerified = true;
-          if (!user.authProvider || user.authProvider === "local") {
-            user.authProvider = "google";
-          }
-          await user.save({ validateBeforeSave: false });
-          return done(null, user);
-        }
-
-        
-        const baseUsername = email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "_");
-        const candidateUsername = `${baseUsername}_${profile.id.slice(-4)}`;
-
-       
-        const taken = await User.findOne({ username: candidateUsername });
-        const finalUsername = taken
-          ? `${baseUsername}_${profile.id.slice(-6)}`
-          : candidateUsername;
-
-        user = await User.create({
-          email,
-          username: finalUsername,
-          fullname: profile.displayName || baseUsername,
-          avatar: {
-            url: profile.photos?.[0]?.value || `https://placehold.co/200x200`,
-            localPath: "",
-          },
-          googleId: profile.id,
-          authProvider: "google",
-          isEmailVerified: true, 
-        });
-
-        return done(null, user);
+        // false sends the browser to failureRedirect
+        done(null, (await findOrCreateGoogleUser(profile)) || false);
       } catch (err) {
-        return done(err, null);
+        done(err, null);
       }
     },
   ),
