@@ -8,7 +8,6 @@ import {
   ChevronLeft,
   ChevronRight,
   BarChart2,
-  DoorOpen,
   Award,
   ShieldCheck,
   BookOpenCheck,
@@ -62,7 +61,6 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
     { icon: Award, label: "Milestones", to: "/workspace/milestones" },
     { icon: BookOpenCheck, label: "Practice", to: "/workspace/sheets" },
     { icon: Users, label: "Leaderboard", to: "/workspace/community" },
-    { icon: DoorOpen, label: "Rooms", to: "/workspace/room" },
     ...(user?.role === "admin" ? [{ icon: ShieldCheck, label: "Admin", to: "/workspace/admin" }] : []),
   ];
   return (
