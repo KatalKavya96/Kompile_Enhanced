@@ -13,9 +13,9 @@ const YoutubeIcon = () => (
 );
 
 const DIFFICULTY_STYLES = {
-  Easy: "text-green-400",
-  Medium: "text-yellow-400",
-  Hard: "text-red-400",
+  Easy: "text-success",
+  Medium: "text-warning",
+  Hard: "text-destructive",
 };
 
 function LinkButton({ href, icon, title }) {
@@ -42,7 +42,7 @@ export default function Strivera2zQuestionRow({ data }) {
     data.bookmarked ?? data.bookmark ?? false,
   );
 
-  const diffClass = DIFFICULTY_STYLES[data.difficulty] ?? "text-green-400";
+  const diffClass = DIFFICULTY_STYLES[data.difficulty] ?? "text-success";
   const sheetId = data.sheetId;
   const questionId = data._id;
 
@@ -84,7 +84,7 @@ export default function Strivera2zQuestionRow({ data }) {
   const leetcodeLink = data.links?.leetcode ?? data.leetcode_link;
 
   const rowClass =
-    "group flex items-center gap-4 bg-[#111111] border border-gray-800 hover:border-orange-500/60 rounded-xl px-4 py-3 transition-all duration-200 hover:bg-[#161616] no-underline mb-2";
+    "group flex items-center gap-4 bg-card border border-border hover:border-brand/60 rounded-xl px-4 py-3 transition-all duration-200 hover:bg-card no-underline mb-2";
 
   const content = (
     <>
@@ -96,7 +96,7 @@ export default function Strivera2zQuestionRow({ data }) {
 
       <span
         className={`flex-1 text-sm font-medium transition-colors duration-200 ${
-          completed ? "text-gray-500 line-through" : "text-gray-300"
+          completed ? "text-subtle-foreground line-through" : "text-foreground/85"
         }`}
       >
         {data.title ?? data.name}
@@ -116,7 +116,7 @@ export default function Strivera2zQuestionRow({ data }) {
             rel="noopener noreferrer"
             title="Read article"
             onClick={(e) => e.stopPropagation()}
-            className="text-xs text-gray-400 hover:text-orange-400 transition-colors duration-150"
+            className="text-xs text-muted-foreground hover:text-brand transition-colors duration-150"
           >
             Article
           </a>
@@ -129,7 +129,7 @@ export default function Strivera2zQuestionRow({ data }) {
             rel="noopener noreferrer"
             title="Solve on GFG"
             onClick={(e) => e.stopPropagation()}
-            className="text-xs text-gray-400 hover:text-green-400 transition-colors duration-150"
+            className="text-xs text-muted-foreground hover:text-success transition-colors duration-150"
           >
             GFG
           </a>
@@ -142,7 +142,7 @@ export default function Strivera2zQuestionRow({ data }) {
             rel="noopener noreferrer"
             title="Solve on LeetCode"
             onClick={(e) => e.stopPropagation()}
-            className="text-xs text-gray-400 hover:text-yellow-400 transition-colors duration-150"
+            className="text-xs text-muted-foreground hover:text-warning transition-colors duration-150"
           >
             LC
           </a>
@@ -168,8 +168,8 @@ export default function Strivera2zQuestionRow({ data }) {
           size={16}
           className={
             bookmarked
-              ? "text-yellow-400 fill-yellow-400"
-              : "text-gray-600 hover:text-yellow-400"
+              ? "text-warning fill-warning"
+              : "text-subtle-foreground hover:text-warning"
           }
         />
       </button>

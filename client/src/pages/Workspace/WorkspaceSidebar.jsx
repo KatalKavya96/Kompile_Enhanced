@@ -22,8 +22,8 @@ const linkCls = ({ isActive }) =>
   cn(
     "flex items-center gap-3.5 w-full px-3 py-2.5 rounded-xl transition-all duration-200 group text-sm font-medium",
     isActive
-      ? "bg-orange-500/10 text-orange-500 shadow-[inset_0_0_0_1px_rgba(249,115,22,0.25)]"
-      : "text-gray-400 hover:bg-white/5 hover:text-white",
+      ? "bg-brand/10 text-brand"
+      : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
   );
 
 export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
@@ -51,11 +51,11 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
   ];
   return (
     <>
-      <details key={pathname} className="mx-3 mt-3 rounded-xl border border-gray-800 bg-[#0f0f0f] text-white sm:mx-5 xl:hidden">
+      <details key={pathname} className="mx-3 mt-3 rounded-xl border border-border bg-background text-foreground sm:mx-5 xl:hidden">
         <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold">
           Workspace navigation
         </summary>
-        <nav aria-label="Workspace" className="grid gap-1 border-t border-gray-800 p-2 sm:grid-cols-2">
+        <nav aria-label="Workspace" className="grid gap-1 border-t border-border p-2 sm:grid-cols-2">
           {[...navItems, { icon: Settings, label: "Settings", to: "/user_data" }].map(
             ({ icon: Icon, label, to }) => (
               <NavLink key={to} to={to} className={linkCls} end>
@@ -68,13 +68,13 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
       </details>
       <aside
         className={cn(
-          "fixed left-0 top-[72px] h-[calc(100vh-72px)] bg-[#0f0f0f] border-r border-gray-800 hidden xl:flex flex-col z-40 transition-all duration-300",
+          "fixed left-0 top-[72px] h-[calc(100vh-72px)] bg-background border-r border-border hidden xl:flex flex-col z-40 transition-all duration-300",
           collapsed ? "w-[68px]" : "w-60",
         )}
       >
         {!collapsed && (
           <div className="px-4 pt-5 pb-2">
-            <div className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-gray-500 uppercase">
+            <div className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-subtle-foreground uppercase">
               <Layers className="w-3 h-3" />
               Workspace
             </div>
@@ -90,7 +90,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
           ))}
         </nav>
 
-        <div className="border-t border-gray-800 p-2 space-y-0.5">
+        <div className="border-t border-border p-2 space-y-0.5">
           <NavLink
             to="/user_data"
             className={linkCls}
@@ -104,7 +104,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
           <button
             onClick={() => setCollapsed((c) => !c)}
             title={collapsed ? "Expand" : "Collapse"}
-            className="flex items-center justify-center w-full py-2 rounded-xl text-gray-500 hover:text-orange-400 hover:bg-orange-500/5 transition-all duration-200"
+            className="flex items-center justify-center w-full py-2 rounded-xl text-subtle-foreground hover:text-brand hover:bg-brand/5 transition-all duration-200"
           >
             {collapsed ? (
               <ChevronRight className="w-4 h-4" />

@@ -1,5 +1,5 @@
 function Empty({ children }) {
-  return <p className="text-sm text-zinc-500 py-6 text-center">{children}</p>;
+  return <p className="text-sm text-subtle-foreground py-6 text-center">{children}</p>;
 }
 
 export default Empty;

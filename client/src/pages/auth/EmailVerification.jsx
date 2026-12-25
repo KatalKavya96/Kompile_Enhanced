@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import GridComponent from "../../components/GridComponent";
+import PageShell from "../../components/PageShell";
 import { verifyEmail, resendEmailVerification } from "../../api/auth.api";
 import toast from "react-hot-toast";
-import DigitalRain from "../../components/DigitalRain";
+import Logo from "../../components/Logo";
+import ThemeToggle from "../../components/ThemeToggle";
 
 const ArrowLeft = () => (
   <svg
@@ -26,7 +27,7 @@ const MailIcon = () => (
     height="36"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#f97316"
+    stroke="var(--brand)"
     strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -42,7 +43,7 @@ const CheckCircleIcon = () => (
     height="36"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#22c55e"
+    stroke="var(--success)"
     strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -58,7 +59,7 @@ const XCircleIcon = () => (
     height="36"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#ef4444"
+    stroke="var(--destructive)"
     strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -74,7 +75,7 @@ const LoaderIcon = () => (
     height="36"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#f97316"
+    stroke="var(--brand)"
     strokeWidth="1.6"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -116,12 +117,12 @@ function ResendButton({ resending, cooldown, onResend }) {
       id="ev-resend-btn"
       onClick={onResend}
       disabled={disabled}
-      className="w-full flex items-center justify-center gap-2 bg-[#1c1c1c] hover:bg-[#242424] disabled:opacity-50 disabled:cursor-not-allowed border border-[#2e2e2e] hover:border-orange-500/50 text-white font-semibold text-sm rounded-xl py-2.5 cursor-pointer transition-all duration-200"
+      className="w-full flex items-center justify-center gap-2 bg-muted hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed border border-border hover:border-brand/50 text-foreground font-semibold text-sm rounded-xl py-2.5 cursor-pointer transition-all duration-200"
     >
       {resending ? (
         <>
           <span
-            className="inline-block w-4 h-4 border-2 border-white/20 border-t-orange-500 rounded-full"
+            className="inline-block w-4 h-4 border-2 border-border border-t-brand rounded-full"
             style={{ animation: "ev-spin 0.8s linear infinite" }}
           />
           Sending…
@@ -204,21 +205,21 @@ export default function EmailVerification() {
   const panels = {
     [STATUS.VERIFYING]: {
       icon: <LoaderIcon />,
-      iconBg: "rgba(249,115,22,0.08)",
+      iconBg: "color-mix(in srgb, var(--brand) 8%, transparent)",
       title: "Verifying your email…",
       subtitle: "Please wait while we confirm your email address.",
       body: null,
     },
     [STATUS.SUCCESS]: {
       icon: <CheckCircleIcon />,
-      iconBg: "rgba(34,197,94,0.08)",
+      iconBg: "color-mix(in srgb, var(--success) 8%, transparent)",
       title: "Email verified!",
-      subtitle: "Your account is now active. You can now log in to Kompile.",
+      subtitle: "Your account is now active. You can now log in to LCC DSA.",
       body: (
         <button
           id="ev-go-login"
           onClick={() => navigate("/login")}
-          className="w-full bg-orange-500 hover:bg-orange-600 active:scale-[0.98] text-white font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg shadow-orange-500/20"
+          className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] text-primary-foreground font-semibold text-sm rounded-xl py-2.5 cursor-pointer border-none transition-all duration-200 shadow-lg"
         >
           Continue to Login
         </button>
@@ -226,7 +227,7 @@ export default function EmailVerification() {
     },
     [STATUS.ERROR]: {
       icon: <XCircleIcon />,
-      iconBg: "rgba(239,68,68,0.08)",
+      iconBg: "color-mix(in srgb, var(--destructive) 8%, transparent)",
       title: "Link expired or already used",
       subtitle:
         "This can happen if you requested a new verification email — the old link is replaced. Click below to get a fresh link.",
@@ -240,7 +241,7 @@ export default function EmailVerification() {
     },
     [STATUS.IDLE]: {
       icon: <MailIcon />,
-      iconBg: "rgba(249,115,22,0.08)",
+      iconBg: "color-mix(in srgb, var(--brand) 8%, transparent)",
       title: "Check your inbox",
       subtitle:
         "We sent a verification link to your email. Click it to activate your account.",
@@ -251,9 +252,9 @@ export default function EmailVerification() {
             cooldown={resendCooldown}
             onResend={handleResend}
           />
-          <p className="text-gray-500 text-xs text-center">
+          <p className="text-subtle-foreground text-xs text-center">
             Remember to check your{" "}
-            <span className="text-gray-400">spam / junk</span> folder too.
+            <span className="text-muted-foreground">spam / junk</span> folder too.
           </p>
         </div>
       ),
@@ -263,7 +264,7 @@ export default function EmailVerification() {
   const panel = panels[status];
 
   return (
-    <GridComponent>
+    <PageShell>
       <style>{`
         @keyframes ev-spin { to { transform: rotate(360deg); } }
         @keyframes ev-fadeUp {
@@ -274,45 +275,32 @@ export default function EmailVerification() {
       `}</style>
 
       <div className="min-h-screen flex flex-col font-sans relative">
-        <DigitalRain
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            opacity: 0.45,
-            zIndex: 0,
-            pointerEvents: "none",
-          }}
-        />
         {/* Navbar */}
-        <nav className="relative z-50 flex items-center justify-between px-6 md:px-8 py-4 border-b border-white/[0.07]">
+        <nav className="relative z-50 flex items-center justify-between px-6 md:px-8 py-4 border-b border-border">
           <div className="flex items-center gap-2.5">
             <button
               id="ev-back-btn"
               onClick={() => navigate(-1)}
-              className="text-white flex items-center p-1 cursor-pointer bg-transparent border-none hover:text-orange-400 transition-colors"
+              className="text-foreground flex items-center p-1 cursor-pointer bg-transparent border-none hover:text-brand transition-colors"
               aria-label="Go back"
             >
               <ArrowLeft />
             </button>
-            <Link
-              to="/"
-              className="text-white font-extrabold text-xl tracking-tight no-underline"
-            >
-              Kom<span className="text-orange-500">pile</span>
+            <Link to="/" className="no-underline">
+              <Logo className="text-xl" />
             </Link>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-5 max-sm:gap-3">
+            <ThemeToggle />
             <Link
               to="/login"
-              className="bg-orange-500 text-white px-4 md:px-5 py-2 rounded-lg font-semibold text-sm no-underline hover:bg-orange-600 transition-colors"
+              className="bg-primary text-primary-foreground px-4 md:px-5 py-2 rounded-lg font-semibold text-sm no-underline hover:bg-primary-hover transition-colors"
             >
               Sign In
             </Link>
             <Link
               to="/register"
-              className="text-orange-500 font-medium text-sm no-underline hover:text-orange-400 transition-colors"
+              className="text-brand font-medium text-sm max-sm:hidden no-underline hover:text-brand transition-colors"
             >
               Sign Up
             </Link>
@@ -322,20 +310,9 @@ export default function EmailVerification() {
         {/* Main */}
         <div className="relative z-50 flex flex-1 items-center justify-center px-4 py-12">
           <div className="ev-card w-full max-w-md relative">
-            {/* Glow */}
-            <div
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none rounded-full blur-3xl"
-              style={{
-                width: 340,
-                height: 260,
-                background:
-                  "radial-gradient(circle, rgba(160,80,10,0.38) 0%, transparent 70%)",
-                zIndex: 0,
-              }}
-            />
 
             {/* Card */}
-            <div className="relative z-10 bg-[#111111] border border-white/[0.07] rounded-2xl p-8 flex flex-col items-center gap-6 shadow-2xl shadow-black/60">
+            <div className="relative z-10 bg-card border border-border rounded-2xl p-8 flex flex-col items-center gap-6 shadow-2xl">
               {/* Icon */}
               <div
                 className="w-20 h-20 rounded-2xl flex items-center justify-center transition-colors duration-300"
@@ -346,10 +323,10 @@ export default function EmailVerification() {
 
               {/* Text */}
               <div className="text-center">
-                <h1 className="text-white text-2xl font-extrabold tracking-tight mb-2">
+                <h1 className="text-foreground text-2xl font-extrabold tracking-tight mb-2">
                   {panel.title}
                 </h1>
-                <p className="text-gray-400 text-sm leading-relaxed max-w-xs mx-auto">
+                <p className="text-muted-foreground text-sm leading-relaxed max-w-xs mx-auto">
                   {panel.subtitle}
                 </p>
               </div>
@@ -357,15 +334,15 @@ export default function EmailVerification() {
               {/* Action */}
               {panel.body && (
                 <>
-                  <div className="w-full h-px bg-white/[0.06]" />
+                  <div className="w-full h-px bg-foreground/[0.06]" />
                   <div className="w-full">{panel.body}</div>
                 </>
               )}
 
               {/* Footer */}
-              <p className="text-gray-600 text-xs text-center">
+              <p className="text-subtle-foreground text-xs text-center">
                 Need help?{" "}
-                <span className="text-orange-500 cursor-pointer hover:text-orange-400 transition-colors">
+                <span className="text-brand cursor-pointer hover:text-brand transition-colors">
                   Contact Support
                 </span>
               </p>
@@ -373,6 +350,6 @@ export default function EmailVerification() {
           </div>
         </div>
       </div>
-    </GridComponent>
+    </PageShell>
   );
 }

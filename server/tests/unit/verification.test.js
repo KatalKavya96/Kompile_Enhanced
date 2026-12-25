@@ -6,11 +6,11 @@ describe("verification codes", () => {
   it("are random and readable", () => {
     const codes = new Set(Array.from({ length: 200 }, generateVerificationCode));
     expect(codes.size).toBe(200);
-    for (const c of codes) expect(c).toMatch(/^KOMPILE-[A-HJ-NP-Z2-9]{8}$/);
+    for (const c of codes) expect(c).toMatch(/^LCCDSA-[A-HJ-NP-Z2-9]{8}$/);
   });
 
   it("match only as a whole token", () => {
-    const code = "KOMPILE-ABCD2345";
+    const code = "LCCDSA-ABCD2345";
     expect(textContainsCode(`hello ${code}`, code)).toBe(true);
     expect(textContainsCode(`${code}.`, code)).toBe(true);
     expect(textContainsCode(`${code}X`, code)).toBe(false);

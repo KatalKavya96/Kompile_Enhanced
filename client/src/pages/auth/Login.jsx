@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useContext } from "react";
 import { UserContext } from "../../context/UserContext";
-import GridComponent from "../../components/GridComponent";
+import PageShell from "../../components/PageShell";
 import { loginUser } from "../../api/auth.api";
-import DigitalRain from "../../components/DigitalRain";
+import Logo from "../../components/Logo";
+import ThemeToggle from "../../components/ThemeToggle";
 import { useAuthProviders } from "../../components/hooks/useAuthProviders";
 import { toast } from "react-hot-toast";
 
@@ -62,7 +63,7 @@ const ProfileIcon = () => (
     height="20"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#f97316"
+    stroke="var(--brand)"
     strokeWidth="1.8"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -78,7 +79,7 @@ const BookIcon = () => (
     height="20"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#f97316"
+    stroke="var(--brand)"
     strokeWidth="1.8"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -94,7 +95,7 @@ const TrophyIcon = () => (
     height="20"
     viewBox="0 0 24 24"
     fill="none"
-    stroke="#f97316"
+    stroke="var(--brand)"
     strokeWidth="1.8"
     strokeLinecap="round"
     strokeLinejoin="round"
@@ -165,43 +166,30 @@ function Login() {
   ];
 
   return (
-    <GridComponent>
+    <PageShell>
       <div className="min-h-screen flex flex-col font-sans relative">
-        {/* Digital Rain background */}
-        <DigitalRain
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            opacity: 0.2,
-            zIndex: 0,
-            pointerEvents: "none",
-          }}
-        />
-        <nav className="relative z-50 flex items-center justify-between px-6 md:px-8 py-4 border-b border-white/[0.07]">
+        <nav className="relative z-50 flex items-center justify-between px-6 md:px-8 py-4 border-b border-border">
           <div className="flex items-center gap-2.5">
             <button
               aria-label="Back to home"
               onClick={() => navigate("/")}
-              className="text-white flex items-center p-1 cursor-pointer bg-transparent border-none"
+              className="text-foreground flex items-center p-1 cursor-pointer bg-transparent border-none"
             >
               <ArrowLeft />
             </button>
-            <span className="text-white font-extrabold text-xl tracking-tight">
-              Kom<span className="text-orange-500">pile</span>
-            </span>
+            <Logo className="text-xl" />
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex items-center gap-5 max-sm:gap-3">
+            <ThemeToggle />
             <Link
               to="/login"
-              className="text-orange-500 font-medium text-sm md:text-[15px] no-underline"
+              className="text-brand font-medium text-sm max-sm:hidden md:text-[15px] no-underline"
             >
               Sign In
             </Link>
             <Link
               to="/register"
-              className="bg-orange-500 text-white px-4 md:px-5 py-2 rounded-lg font-semibold text-sm md:text-[15px] no-underline hover:bg-orange-600 transition-colors"
+              className="bg-primary text-primary-foreground px-4 md:px-5 py-2 rounded-lg font-semibold text-sm md:text-[15px] no-underline hover:bg-primary-hover transition-colors"
             >
               Sign Up
             </Link>
@@ -211,14 +199,14 @@ function Login() {
         <div className="relative z-50 flex flex-1">
           <div className="flex flex-col justify-center items-center w-full md:w-[48%] px-6 sm:px-10 md:px-16 lg:px-20 py-6 md:py-8">
             <div className="w-full max-w-sm md:max-w-none">
-              <h1 className="text-white text-3xl md:text-[38px] font-extrabold mb-1.5 tracking-tight">
+              <h1 className="text-foreground text-3xl md:text-[38px] font-extrabold mb-1.5 tracking-tight">
                 Sign in
               </h1>
-              <p className="text-gray-400 text-sm mb-5">
+              <p className="text-muted-foreground text-sm mb-5">
                 Don't have an account yet?{" "}
                 <Link
                   to="/register"
-                  className="text-blue-500 font-medium no-underline hover:text-blue-400 transition-colors"
+                  className="text-brand font-medium no-underline hover:text-brand transition-colors"
                 >
                   Sign up here
                 </Link>
@@ -228,7 +216,7 @@ function Login() {
                 {providers.email && (
                   <>
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="email" className="text-gray-300 text-sm">
+                  <label htmlFor="email" className="text-foreground/85 text-sm">
                     Email address
                   </label>
                   <input
@@ -240,18 +228,18 @@ function Login() {
                     placeholder="Enter email address"
                     value={form.email}
                     onChange={handleChange}
-                    className="w-full bg-[#1c1c1c] border border-[#2e2e2e] rounded-xl px-4 py-2.5 text-white text-sm placeholder-gray-600 outline-none focus:border-orange-500 transition-colors"
+                    className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="password" className="text-gray-300 text-sm">
+                    <label htmlFor="password" className="text-foreground/85 text-sm">
                       Password
                     </label>
                     <Link
                       to="/forgot-password"
-                      className="text-orange-500 hover:text-orange-400 text-sm no-underline transition-colors"
+                      className="text-brand hover:text-brand text-sm no-underline transition-colors"
                     >
                       Forgot password?
                     </Link>
@@ -266,13 +254,13 @@ function Login() {
                       placeholder="Enter password"
                       value={form.password}
                       onChange={handleChange}
-                      className="w-full bg-[#1c1c1c] border border-[#2e2e2e] rounded-xl px-4 py-2.5 pr-12 text-white text-sm placeholder-gray-600 outline-none focus:border-orange-500 transition-colors"
+                      className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 pr-12 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors"
                     />
                     <button
                       type="button"
                       aria-label="Show or hide password"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors bg-transparent border-none flex items-center cursor-pointer"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-subtle-foreground hover:text-foreground/85 transition-colors bg-transparent border-none flex items-center cursor-pointer"
                     >
                       {showPassword ? <EyeOffIcon /> : <EyeIcon />}
                     </button>
@@ -283,7 +271,7 @@ function Login() {
                   id="login-submit"
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-orange-500 hover:bg-orange-600 active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed text-white font-semibold text-base rounded-xl py-2.5 mt-1 cursor-pointer border-none transition-all duration-200 shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2"
+                  className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed text-primary-foreground font-semibold text-base rounded-xl py-2.5 mt-1 cursor-pointer border-none transition-all duration-200 shadow-lg flex items-center justify-center gap-2"
                 >
                   {isLoading ? (
                     <>
@@ -312,16 +300,16 @@ function Login() {
                   <>
                 {providers.email && (
                 <div className="flex items-center gap-3 my-1">
-                  <div className="flex-1 h-px bg-[#2e2e2e]" />
-                  <span className="text-zinc-500 text-xs">or</span>
-                  <div className="flex-1 h-px bg-[#2e2e2e]" />
+                  <div className="flex-1 h-px bg-border" />
+                  <span className="text-subtle-foreground text-xs">or</span>
+                  <div className="flex-1 h-px bg-border" />
                 </div>
                 )}
 
                 <a
                   id="google-login"
                   href={`${import.meta.env.VITE_API_BASE_URL?.replace("/api/v1", "") ?? "http://localhost:8000"}/api/v1/auth/google`}
-                  className="w-full flex items-center justify-center gap-3 bg-[#1c1c1c] hover:bg-[#252525] border border-[#2e2e2e] hover:border-[#444] text-white font-medium text-sm rounded-xl py-2.5 transition-all duration-200 cursor-pointer no-underline"
+                  className="w-full flex items-center justify-center gap-3 bg-muted hover:bg-accent border border-border hover:border-input text-foreground font-medium text-sm rounded-xl py-2.5 transition-all duration-200 cursor-pointer no-underline"
                 >
                   <svg width="18" height="18" viewBox="0 0 48 48">
                     <path
@@ -346,11 +334,11 @@ function Login() {
                   </>
                 )}
 
-                <p className="text-center text-gray-400 text-sm mt-1">
+                <p className="text-center text-muted-foreground text-sm mt-1">
                   Don't have an account?{" "}
                   <Link
                     to="/register"
-                    className="text-orange-500 font-semibold no-underline hover:text-orange-400 transition-colors"
+                    className="text-brand font-semibold no-underline hover:text-brand transition-colors"
                   >
                     Sign up
                   </Link>
@@ -359,13 +347,13 @@ function Login() {
             </div>
 
             <div className="mt-6 text-center">
-              <p className="text-gray-500 text-xs leading-relaxed mb-1.5">
+              <p className="text-subtle-foreground text-xs leading-relaxed mb-1.5">
                 By signing in or creating an account, you are agreeing to our{" "}
-                <span className="text-blue-500">Terms &amp; Conditions</span>{" "}
-                and our <span className="text-blue-500">Privacy Policy</span>.
+                <span className="text-brand">Terms &amp; Conditions</span>{" "}
+                and our <span className="text-brand">Privacy Policy</span>.
               </p>
-              <p className="text-gray-500 text-xs">
-                © 2024 Kompile.&nbsp;&nbsp;&nbsp;
+              <p className="text-subtle-foreground text-xs">
+                © {new Date().getFullYear()} LCC DSA.&nbsp;&nbsp;&nbsp;
                 <span className="underline cursor-pointer">
                   Contact Support
                 </span>
@@ -374,42 +362,30 @@ function Login() {
           </div>
 
           <div className="hidden md:flex flex-1 flex-col items-center justify-center px-10 lg:px-16 py-8 relative overflow-hidden">
-            <div
-              className="absolute top-[15%] left-1/2 -translate-x-1/2 w-[420px] h-[420px] rounded-full pointer-events-none"
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(160,80,10,0.45) 0%, transparent 68%)",
-              }}
-            />
 
-            <img
-              src="/assets/logos/hi_logo.png"
-              alt="Kompile mascot"
-              className="w-36 h-auto relative z-10 mb-3"
-            />
+            <img src="/logo.svg" alt="" className="mb-4 size-20" />
 
-            <h2 className="text-white text-xl font-bold text-center mb-2 relative z-10">
-              Welcome to Kompile
+            <h2 className="text-foreground text-xl font-bold text-center mb-2 relative z-10">
+              Welcome to LCC DSA
             </h2>
-            <p className="text-gray-400 text-xs text-center leading-relaxed max-w-[300px] mb-6 relative z-10">
-              Your high-performance utility for technical excellence and
-              precision retrieval.
+            <p className="text-muted-foreground text-xs text-center leading-relaxed max-w-[300px] mb-6 relative z-10">
+              Get tracked for your DSA milestones for placement.
             </p>
 
             <div className="flex flex-col gap-2.5 w-full max-w-[400px] relative z-10">
               {features.map((f, i) => (
                 <div
                   key={i}
-                  className="bg-[#1a1a1a] border border-white/[0.07] rounded-xl py-2.5 px-3.5 flex items-start gap-3.5"
+                  className="bg-muted border border-border rounded-xl py-2.5 px-3.5 flex items-start gap-3.5"
                 >
-                  <div className="bg-orange-500/10 rounded-lg w-10 h-10 shrink-0 flex items-center justify-center">
+                  <div className="bg-brand/10 rounded-lg w-10 h-10 shrink-0 flex items-center justify-center">
                     {f.icon}
                   </div>
                   <div>
-                    <div className="text-white font-semibold text-sm mb-1">
+                    <div className="text-foreground font-semibold text-sm mb-1">
                       {f.title}
                     </div>
-                    <div className="text-gray-400 text-xs leading-snug">
+                    <div className="text-muted-foreground text-xs leading-snug">
                       {f.desc}
                     </div>
                   </div>
@@ -419,7 +395,7 @@ function Login() {
           </div>
         </div>
       </div>
-    </GridComponent>
+    </PageShell>
   );
 }
 

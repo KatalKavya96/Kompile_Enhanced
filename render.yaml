@@ -3,7 +3,7 @@
 # marked "sync: false". Steps and explanations are in DEPLOY.md.
 services:
   - type: web
-    name: kompile-pod
+    name: lcc-dsa
     runtime: node
     plan: free # sleeps after 15 idle minutes; 0.5c-512mb stays awake
     region: singapore

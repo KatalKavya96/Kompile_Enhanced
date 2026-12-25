@@ -85,7 +85,7 @@ app.use("/api/v1/admin", adminRouter);
 app.use("/api/v1/resources", resourceRouter);
 
 app.get("/", (req, res) => {
-  res.send("welcome to Kompile");
+  res.send("welcome to LCC DSA");
 });
 
 // Global error handler

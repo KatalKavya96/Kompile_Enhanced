@@ -63,7 +63,7 @@ describe("LeetCode ownership verification", () => {
     const start = await agent.post("/api/v1/platforms/verify/leetcode/start");
     expect(start.status).toBe(200);
     const { code } = start.body.data;
-    expect(code).toMatch(/^KOMPILE-[A-Z2-9]{8}$/);
+    expect(code).toMatch(/^LCCDSA-[A-Z2-9]{8}$/);
 
     // Asking again within 30 minutes gives the same code.
     const again = await agent.post("/api/v1/platforms/verify/leetcode/start");
@@ -153,7 +153,7 @@ describe("LeetCode ownership verification", () => {
     await agent.post("/api/v1/platforms/verify/leetcode/start");
     const viewer = await loginAs(app, await createUser());
     const res = await viewer.get(`/api/v1/users/profile/${user.username}`);
-    expect(JSON.stringify(res.body)).not.toMatch(/KOMPILE-/);
+    expect(JSON.stringify(res.body)).not.toMatch(/LCCDSA-/);
   });
 });
 

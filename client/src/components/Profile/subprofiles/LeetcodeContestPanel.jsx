@@ -6,8 +6,8 @@ const formatDate = (d) =>
 function Stat({ label, value, accent }) {
   return (
     <div className="flex flex-col items-center px-3">
-      <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wide text-center">{label}</span>
-      <span className={`text-2xl font-bold mt-1 ${accent || "text-white"}`}>{value ?? "-"}</span>
+      <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide text-center">{label}</span>
+      <span className={`text-2xl font-bold mt-1 ${accent || "text-foreground"}`}>{value ?? "-"}</span>
     </div>
   );
 }
@@ -21,8 +21,8 @@ function LeetcodeContestPanel({ profile }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="w-full bg-black rounded-xl border border-[#2e2e2e] p-4 text-white flex flex-wrap justify-around gap-y-3">
-        <Stat label="Peak rating" value={profile?.peakRating ?? "-"} accent="text-[#f89f1b]" />
+      <div className="w-full bg-card rounded-xl border border-border p-4 text-foreground flex flex-wrap justify-around gap-y-3">
+        <Stat label="Peak rating" value={profile?.peakRating ?? "-"} accent="text-brand" />
         <Stat label="Contest title" value={profile?.contestBadge || "-"} />
         <Stat
           label="Global contest rank"
@@ -32,25 +32,25 @@ function LeetcodeContestPanel({ profile }) {
         <Stat label="Profile rank" value={stats.ranking ? stats.ranking.toLocaleString() : "-"} />
       </div>
 
-      <div className="w-full bg-black rounded-xl border border-[#2e2e2e] p-4 text-white">
-        <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-3">Contest rating</h2>
+      <div className="w-full bg-card rounded-xl border border-border p-4 text-foreground">
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Contest rating</h2>
         {data.length < 2 ? (
-          <p className="text-zinc-500 text-sm">The graph appears after two rated contests.</p>
+          <p className="text-subtle-foreground text-sm">The graph appears after two rated contests.</p>
         ) : (
           <div className="h-56 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-                <XAxis dataKey="label" tick={{ fill: "#71717a", fontSize: 11 }} minTickGap={24} />
-                <YAxis domain={["dataMin - 50", "dataMax + 50"]} tick={{ fill: "#71717a", fontSize: 11 }} />
+                <XAxis dataKey="label" tick={{ fill: "var(--subtle-foreground)", fontSize: 11 }} minTickGap={24} />
+                <YAxis domain={["dataMin - 50", "dataMax + 50"]} tick={{ fill: "var(--subtle-foreground)", fontSize: 11 }} />
                 <Tooltip
-                  contentStyle={{ background: "#141414", border: "1px solid #2e2e2e", borderRadius: 8 }}
-                  labelStyle={{ color: "#a1a1aa" }}
+                  contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 8 }}
+                  labelStyle={{ color: "var(--muted-foreground)" }}
                   formatter={(value, _name, item) => [value, item.payload.title]}
                 />
                 {profile?.peakRating && (
-                  <ReferenceLine y={profile.peakRating} stroke="#f89f1b" strokeDasharray="4 4" />
+                  <ReferenceLine y={profile.peakRating} stroke="var(--brand)" strokeDasharray="4 4" />
                 )}
-                <Line type="monotone" dataKey="rating" stroke="#f89f1b" strokeWidth={2} dot={false} />
+                <Line type="monotone" dataKey="rating" stroke="var(--brand)" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -58,9 +58,9 @@ function LeetcodeContestPanel({ profile }) {
       </div>
 
       {badges.length > 0 && (
-        <div className="w-full bg-black rounded-xl border border-[#2e2e2e] p-4 text-white">
-          <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-3">
-            Badges <span className="text-zinc-600">({badges.length})</span>
+        <div className="w-full bg-card rounded-xl border border-border p-4 text-foreground">
+          <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+            Badges <span className="text-subtle-foreground">({badges.length})</span>
           </h2>
           <div className="flex flex-wrap gap-3">
             {badges.map((b) => (
@@ -68,7 +68,7 @@ function LeetcodeContestPanel({ profile }) {
                 {b.icon ? (
                   <img src={b.icon} alt={b.name} className="w-12 h-12 object-contain" loading="lazy" />
                 ) : (
-                  <div className="w-12 h-12 rounded-full bg-white/10" />
+                  <div className="w-12 h-12 rounded-full bg-foreground/10" />
                 )}
               </div>
             ))}

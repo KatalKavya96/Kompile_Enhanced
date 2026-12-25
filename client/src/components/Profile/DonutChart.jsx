@@ -3,9 +3,9 @@ import React from "react";
 function DonutChart({ easy = 0, medium = 0, hard = 0, extraSegments = [] }) {
   const segments = [
     ...extraSegments,
-    { count: easy, color: "#22c55e" },
-    { count: medium, color: "#f89f1b" },
-    { count: hard, color: "#ef4444" },
+    { count: easy, color: "var(--success)" },
+    { count: medium, color: "var(--warning)" },
+    { count: hard, color: "var(--destructive)" },
   ];
   const total = segments.reduce((sum, { count }) => sum + count, 0);
   const r = 42;
@@ -19,7 +19,7 @@ function DonutChart({ easy = 0, medium = 0, hard = 0, extraSegments = [] }) {
         cy="55"
         r={r}
         fill="none"
-        stroke="#2e2e2e"
+        stroke="var(--border)"
         strokeWidth="10"
       />
 
@@ -48,13 +48,13 @@ function DonutChart({ easy = 0, medium = 0, hard = 0, extraSegments = [] }) {
         x="55"
         y="51"
         textAnchor="middle"
-        fill="white"
+        fill="var(--foreground)"
         fontSize="18"
         fontWeight="bold"
       >
         {total}
       </text>
-      <text x="55" y="65" textAnchor="middle" fill="#71717a" fontSize="9">
+      <text x="55" y="65" textAnchor="middle" fill="var(--subtle-foreground)" fontSize="9">
         Solved
       </text>
     </svg>

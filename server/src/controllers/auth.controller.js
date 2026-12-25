@@ -58,7 +58,7 @@ const registerUser = asyncHandler(async (req, res) => {
     throw new ApiError(503, "Email sign-up isn't available. Continue with Google instead.");
   }
   if (!isAllowedEmail(email)) {
-    throw new ApiError(403, "Kompile is open to university email addresses only.");
+    throw new ApiError(403, "LCC DSA is open to university email addresses only.");
   }
 
   if (password !== confirmPassword) {

@@ -48,7 +48,7 @@ export const DEFAULT_MILESTONE_LEVELS = [
     level: 5,
     name: "Milestone 5",
     color: "#ef4444",
-    // Five peer mock interviews, run by management outside Kompile; an admin
+    // Five peer mock interviews, run by management outside LCC DSA; an admin
     // approves the level once they are done.
     criteria: [],
   },

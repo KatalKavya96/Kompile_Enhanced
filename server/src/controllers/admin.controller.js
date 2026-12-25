@@ -68,7 +68,7 @@ export const exportStudents = asyncHandler(async (req, res) => {
   const { csv, count } = await progressCsv();
   await recordAudit({ req, action: "students.export", targetType: "user", after: { students: count } });
   const day = new Date().toISOString().slice(0, 10);
-  res.attachment(`kompile-progress-${day}.csv`).type("text/csv").send(csv);
+  res.attachment(`lcc-dsa-progress-${day}.csv`).type("text/csv").send(csv);
 });
 
 export const listNotJoined = asyncHandler(async (req, res) => {

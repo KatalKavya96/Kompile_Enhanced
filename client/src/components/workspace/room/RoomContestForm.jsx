@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getRoomContestCatalog, publishRoomContest } from "../../../api/rooms.api.js";
 
 const difficulties = ["easy", "medium", "hard"];
-const fieldClass = "w-full min-w-0 rounded-lg border border-gray-700 bg-[#1b1b1b] p-2";
+const fieldClass = "w-full min-w-0 rounded-lg border border-input bg-muted p-2";
 const formatDifficulty = (level) => level[0].toUpperCase() + level.slice(1);
 
 function QuestionLink({ question }) {
@@ -12,7 +12,7 @@ function QuestionLink({ question }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Open ${question.title} on LeetCode (new tab)`}
-      className="shrink-0 rounded text-sm text-[#ff9d3c] underline underline-offset-2 focus-visible:outline-2"
+      className="shrink-0 rounded text-sm text-brand underline underline-offset-2 focus-visible:outline-2"
     >
       Open on LeetCode
     </a>
@@ -106,7 +106,7 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
   }
 
   return (
-    <form onSubmit={publish} className="space-y-5 rounded-xl border border-gray-800 bg-[#111111] p-4">
+    <form onSubmit={publish} className="space-y-5 rounded-xl border border-border bg-card p-4">
       <h3 className="text-lg font-semibold">Create contest</h3>
       <fieldset disabled={saving} className="space-y-5">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -173,7 +173,7 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
             </label>
           </div>
           {catalog && (
-            <ul className="mt-3 max-h-64 overflow-y-auto divide-y divide-gray-800 rounded-lg border border-gray-800 bg-[#1b1b1b]">
+            <ul className="mt-3 max-h-64 overflow-y-auto divide-y divide-border rounded-lg border border-border bg-muted">
               {visibleQuestions.map((question) => {
                 const existing = selected.find(({ slug }) => slug === question.slug);
                 return (
@@ -185,7 +185,7 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
                           ? selected.filter(({ slug }) => slug !== question.slug)
                           : [...selected, question])} />
                       <span>{question.title}</span>
-                      <span className="ml-auto text-sm text-gray-400">
+                      <span className="ml-auto text-sm text-muted-foreground">
                         {question.difficulty ? formatDifficulty(question.difficulty) : "Needs difficulty"}
                       </span>
                     </label>
@@ -193,10 +193,10 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
                   </li>
                 );
               })}
-              {!visibleQuestions.length && <li className="p-3 text-gray-400">No matching LeetCode questions.</li>}
+              {!visibleQuestions.length && <li className="p-3 text-muted-foreground">No matching LeetCode questions.</li>}
             </ul>
           )}
-          {!catalog && !error && <p className="mt-2 text-gray-400">Loading questions…</p>}
+          {!catalog && !error && <p className="mt-2 text-muted-foreground">Loading questions…</p>}
           {!catalog && error && (
             <button type="button" className="mt-2 underline" onClick={() => {
               setError("");
@@ -207,17 +207,17 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
 
         <section aria-label="Selected questions">
           <p role="status" className="font-medium">{selected.length} of {count || 0} selected</p>
-          {selected.length > Number(count) && <p className="text-amber-300">Remove questions to match the configured count.</p>}
+          {selected.length > Number(count) && <p className="text-warning">Remove questions to match the configured count.</p>}
           <ul className="mt-2 space-y-2">
             {selected.map((question) => (
               <li key={question.questionId} className="flex flex-wrap items-center gap-3">
                 <span>{question.title}</span>
                 <QuestionLink question={question} />
                 {catalog.questions.find(({ questionId }) => questionId === question.questionId)?.difficulty ? (
-                  <span className="text-sm text-gray-400">{formatDifficulty(question.difficulty)}</span>
+                  <span className="text-sm text-muted-foreground">{formatDifficulty(question.difficulty)}</span>
                 ) : (
                   <select aria-label={`Difficulty for ${question.title}`} required
-                    value={question.difficulty ?? ""} className="rounded border border-gray-700 bg-[#1b1b1b] p-1"
+                    value={question.difficulty ?? ""} className="rounded border border-input bg-muted p-1"
                     onChange={(event) => setSelected(selected.map((entry) => entry.slug === question.slug
                       ? { ...entry, difficulty: event.target.value }
                       : entry))}>
@@ -232,10 +232,10 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
           </ul>
         </section>
       </fieldset>
-      {error && <p role="alert" className="text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-destructive">{error}</p>}
       <div className="flex gap-3">
         <button type="submit" disabled={!ready || saving}
-          className="rounded-lg bg-[#ff9d3c] px-4 py-2 font-medium text-black disabled:opacity-50">
+          className="rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-50">
           {saving ? "Publishing…" : "Publish contest"}
         </button>
         <button type="button" disabled={saving} onClick={onCancel} className="px-3 py-2 underline">Cancel</button>

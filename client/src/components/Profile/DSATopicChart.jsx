@@ -15,11 +15,11 @@ function DSATopicChart({ allTopicData = [] }) {
 
   if (!allTopicData || allTopicData.length === 0) {
     return (
-      <div className="w-full bg-black rounded-xl border border-[#2e2e2e] p-5 text-white">
-        <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-2">
+      <div className="w-full bg-card rounded-xl border border-border p-5 text-foreground">
+        <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-2">
           DSA Topic Analysis
         </h2>
-        <p className="text-zinc-500 text-sm">No DSA topic data available</p>
+        <p className="text-subtle-foreground text-sm">No DSA topic data available</p>
       </div>
     );
   }
@@ -31,8 +31,8 @@ function DSATopicChart({ allTopicData = [] }) {
   const chartHeight = Math.max(visibleData.length * 36, 120);
 
   return (
-    <div className="w-full bg-black rounded-xl border border-[#2e2e2e] p-5 text-white">
-      <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-5">
+    <div className="w-full bg-card rounded-xl border border-border p-5 text-foreground">
+      <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-5">
         DSA Topic Analysis
       </h2>
       <ResponsiveContainer width="100%" height={chartHeight}>
@@ -46,21 +46,21 @@ function DSATopicChart({ allTopicData = [] }) {
             type="category"
             dataKey="topic"
             width={140}
-            tick={{ fill: "#a1a1aa", fontSize: 12 }}
+            tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
             axisLine={false}
             tickLine={false}
           />
           <Tooltip
-            cursor={{ fill: "rgba(255,255,255,0.04)" }}
+            cursor={{ fill: "color-mix(in srgb, var(--foreground) 4%, transparent)" }}
             contentStyle={{
-              background: "#1a1a1a",
-              border: "1px solid #2e2e2e",
+              background: "var(--muted)",
+              border: "1px solid var(--border)",
               borderRadius: 8,
-              color: "#fff",
+              color: "var(--foreground)",
             }}
             formatter={(value) => [value, "Solved"]}
           />
-          <Bar dataKey="count" fill="#3b6fd4" radius={[0, 4, 4, 0]}>
+          <Bar dataKey="count" fill="var(--primary)" radius={[0, 4, 4, 0]}>
             <LabelList
               dataKey="count"
               position="inside"
@@ -74,7 +74,7 @@ function DSATopicChart({ allTopicData = [] }) {
       {allTopicData.length > INITIAL_VISIBLE && (
         <button
           onClick={() => setShowAll((prev) => !prev)}
-          className="mt-4 w-full text-center text-blue-400 hover:text-blue-300 text-sm font-semibold underline underline-offset-2 transition-colors"
+          className="mt-4 w-full text-center text-brand hover:text-brand text-sm font-semibold underline underline-offset-2 transition-colors"
         >
           {showAll
             ? "Show less ↑"

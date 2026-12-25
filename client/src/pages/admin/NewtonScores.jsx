@@ -88,11 +88,11 @@ function UploadScores({ event, onDone }) {
         <Upload size={14} /> Choose CSV
         <input type="file" accept=".csv,text/csv" className="hidden" onChange={onFile} />
       </label>
-      <p className="text-xs text-zinc-500">Columns: <code>email</code> (or <code>username</code>) and <code>score</code> out of {event.maxScore}. Uploading the same file again only changes scores that differ.</p>
+      <p className="text-xs text-subtle-foreground">Columns: <code>email</code> (or <code>username</code>) and <code>score</code> out of {event.maxScore}. Uploading the same file again only changes scores that differ.</p>
       {parsed && (
         <div className="text-sm">
           <p>{parsed.ok.length} rows ready{parsed.bad.length ? `, ${parsed.bad.length} skipped (data rows ${parsed.bad.slice(0, 10).map((b) => b.rowNumber).join(", ")}${parsed.bad.length > 10 ? "..." : ""})` : ""}.</p>
-          <table className="mt-2 text-xs text-zinc-300">
+          <table className="mt-2 text-xs text-foreground/85">
             <tbody>
               {parsed.ok.slice(0, 5).map((r, i) => (
                 <tr key={i}><td className="pr-4">{r.email || r.username}</td><td>{r.score}</td></tr>
@@ -105,10 +105,10 @@ function UploadScores({ event, onDone }) {
         </div>
       )}
       {result && (
-        <div className="text-sm rounded-lg bg-white/5 p-3">
+        <div className="text-sm rounded-lg bg-foreground/5 p-3">
           <p>Saved {result.saved}, unchanged {result.unchanged}.</p>
-          {result.unknown.length > 0 && <p className="text-amber-300">No student found for: {result.unknown.join(", ")}</p>}
-          {result.invalid.length > 0 && <p className="text-red-300">Invalid rows (score above {event.maxScore} or missing): {result.invalid.length}</p>}
+          {result.unknown.length > 0 && <p className="text-warning">No student found for: {result.unknown.join(", ")}</p>}
+          {result.invalid.length > 0 && <p className="text-destructive">Invalid rows (score above {event.maxScore} or missing): {result.invalid.length}</p>}
         </div>
       )}
     </div>
@@ -139,7 +139,7 @@ function NewtonScores() {
           <div className="flex flex-wrap justify-between items-center gap-2">
             <div>
               <p className="font-semibold">{ev.title}</p>
-              <p className="text-xs text-zinc-500">Milestone {ev.level} · {ev.kind} · {new Date(ev.heldAt).toLocaleDateString()} · out of {ev.maxScore}</p>
+              <p className="text-xs text-subtle-foreground">Milestone {ev.level} · {ev.kind} · {new Date(ev.heldAt).toLocaleDateString()} · out of {ev.maxScore}</p>
             </div>
             <button onClick={() => setOpen(open === ev._id ? null : ev._id)} className={ghost}>
               {open === ev._id ? "Close" : "Upload scores"}
@@ -148,7 +148,7 @@ function NewtonScores() {
           {open === ev._id && <UploadScores event={ev} />}
         </div>
       ))}
-      <p className="text-xs text-zinc-500">A retest is a new event for the same level. Each student's best attempt counts.</p>
+      <p className="text-xs text-subtle-foreground">A retest is a new event for the same level. Each student's best attempt counts.</p>
     </div>
   );
 }

@@ -10,12 +10,12 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
       <div className="flex flex-col gap-3">
        
         {noPlatformsLinked && (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-[#f89f1b]/40 bg-[#f89f1b]/8 px-5 py-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-brand/40 bg-brand/8 px-5 py-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle size={20} className="text-[#f89f1b] mt-0.5 shrink-0" />
+              <AlertTriangle size={20} className="text-brand mt-0.5 shrink-0" />
               <div>
-                <p className="text-sm font-semibold text-white mb-0.5">No platforms connected</p>
-                <p className="text-xs text-zinc-400 leading-relaxed">
+                <p className="text-sm font-semibold text-foreground mb-0.5">No platforms connected</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   No LeetCode or Codeforces username set.
                   {isOwner && " Add your usernames to track your progress."}
                 </p>
@@ -24,7 +24,7 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
             {isOwner && (
               <Link
                 to="/user_data?tab=platforms"
-                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#f89f1b] hover:bg-[#e08e10] text-black text-sm font-semibold transition-colors shrink-0"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-sm font-semibold transition-colors shrink-0"
               >
                 <Settings size={14} />
                 Add in Settings
@@ -33,8 +33,8 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
           </div>
         )}
 
-        <div className="w-full bg-black rounded-xl border border-[#2e2e2e] p-3 flex flex-col">
-          <h2 className="text-sm font-semibold text-[#3ad353] uppercase tracking-wide mb-2">
+        <div className="w-full bg-card rounded-xl border border-border p-3 flex flex-col">
+          <h2 className="text-sm font-semibold text-brand uppercase tracking-wide mb-2">
             My Consistency
           </h2>
           <div className="w-full flex items-center justify-center overflow-x-auto">
@@ -51,18 +51,18 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
         {/* Totals and languages: stacked on mobile, side by side on md+ */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
           {/* Total Questions + Total Active Days */}
-          <div className="bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col items-center justify-center gap-4">
+          <div className="bg-card rounded-xl border border-border p-5 text-foreground flex flex-col items-center justify-center gap-4">
             <div className="flex flex-col items-center">
-              <h1 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide text-center">
+              <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide text-center">
                 Total Questions
               </h1>
               <h1 className="text-4xl font-bold mt-1">
                 {allStats?.totalQuestions ?? "-"}
               </h1>
             </div>
-            <div className="w-full h-px bg-[#2e2e2e]" />
+            <div className="w-full h-px bg-border" />
             <div className="flex flex-col items-center">
-              <h1 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide text-center">
+              <h1 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide text-center">
                 Total Active Days
               </h1>
               <h1 className="text-4xl font-bold mt-1">
@@ -71,8 +71,8 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
             </div>
           </div>
 
-          <div className="bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col min-h-0">
-            <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-3 shrink-0">
+          <div className="bg-card rounded-xl border border-border p-5 text-foreground flex flex-col min-h-0">
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3 shrink-0">
               Languages
             </h2>
             <div
@@ -80,30 +80,30 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
               style={{
                 maxHeight: "160px",
                 scrollbarWidth: "thin",
-                scrollbarColor: "#3f3f3f transparent",
+                scrollbarColor: "var(--border) transparent",
               }}
             >
               {allStats?.languages?.slice().map((lang) => (
                 <div
                   key={lang.name}
-                  className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-white/5 shrink-0"
+                  className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-foreground/5 shrink-0"
                 >
-                  <span className="text-sm font-medium text-zinc-300 truncate mr-2">
+                  <span className="text-sm font-medium text-foreground/85 truncate mr-2">
                     {lang.name}
                   </span>
-                  <span className="text-sm font-bold text-white shrink-0">
+                  <span className="text-sm font-bold text-foreground shrink-0">
                     {lang.count}
                   </span>
                 </div>
-              )) ?? <span className="text-zinc-500 text-sm">No data</span>}
+              )) ?? <span className="text-subtle-foreground text-sm">No data</span>}
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full">
-          <div className="bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col 2xl:flex-row gap-5 items-center">
-            <div className="flex flex-col items-center justify-center shrink-0 2xl:pr-5 2xl:border-r border-[#2e2e2e] pb-3 2xl:pb-0 border-b 2xl:border-b-0 w-full 2xl:w-auto">
-              <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide text-center whitespace-nowrap">
+          <div className="bg-card rounded-xl border border-border p-5 text-foreground flex flex-col 2xl:flex-row gap-5 items-center">
+            <div className="flex flex-col items-center justify-center shrink-0 2xl:pr-5 2xl:border-r border-border pb-3 2xl:pb-0 border-b 2xl:border-b-0 w-full 2xl:w-auto">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide text-center whitespace-nowrap">
                 Total Contests
               </h2>
               <span className="text-5xl font-bold mt-2">
@@ -132,7 +132,7 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
                 return (
                   <div
                     key={item._id || item.platform}
-                    className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-white/5"
+                    className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-foreground/5"
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       {logo ? (
@@ -146,11 +146,11 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
                           👨‍🍳
                         </span>
                       )}
-                      <span className="text-sm font-medium text-zinc-300 truncate">
+                      <span className="text-sm font-medium text-foreground/85 truncate">
                         {displayName}
                       </span>
                     </div>
-                    <span className="text-sm font-bold text-white shrink-0 ml-2">
+                    <span className="text-sm font-bold text-foreground shrink-0 ml-2">
                       {item.attended}
                     </span>
                   </div>
@@ -158,13 +158,13 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
               })}
               {(!allStats?.contests?.byPlatform ||
                 allStats.contests.byPlatform.length === 0) && (
-                <span className="text-zinc-500 text-sm">No data</span>
+                <span className="text-subtle-foreground text-sm">No data</span>
               )}
             </div>
           </div>
 
-          <div className="bg-black rounded-xl border border-[#2e2e2e] p-5 text-white flex flex-col">
-            <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-4">
+          <div className="bg-card rounded-xl border border-border p-5 text-foreground flex flex-col">
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
               Problems Solved
             </h2>
             <div className="flex items-center gap-6 flex-1">
@@ -177,15 +177,15 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
                 {[
                   {
                     label: "Easy",
-                    color: "text-green-500",
-                    bg: "bg-green-500/10",
+                    color: "text-success",
+                    bg: "bg-success/10",
                   },
                   {
                     label: "Medium",
-                    color: "text-[#f89f1b]",
-                    bg: "bg-[#f89f1b]/10",
+                    color: "text-warning",
+                    bg: "bg-warning/10",
                   },
-                  { label: "Hard", color: "text-red-500", bg: "bg-red-500/10" },
+                  { label: "Hard", color: "text-destructive", bg: "bg-destructive/10" },
                 ].map(({ label, color, bg }) => (
                   <div
                     key={label}
@@ -194,7 +194,7 @@ function UserStats({ allStats, showTopicAnalysis = true, noPlatformsLinked = fal
                     <span className={`text-sm font-semibold ${color}`}>
                       {label}
                     </span>
-                    <span className="text-sm font-bold text-white">
+                    <span className="text-sm font-bold text-foreground">
                       {allStats?.difficulty?.[label.toLowerCase()] ?? "-"}
                     </span>
                   </div>

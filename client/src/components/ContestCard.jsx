@@ -68,22 +68,22 @@ function ContestCard({ start, end, host, event, href }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="flex flex-col bg-[#1a1a1a] border border-[#2e2e2e] rounded-xl p-4 gap-3 hover:bg-[#222222] transition-colors cursor-pointer group"
+      className="flex flex-col bg-muted border border-border rounded-xl p-4 gap-3 hover:bg-accent transition-colors cursor-pointer group"
     >
-      <div className="flex flex-wrap items-center text-[#a0a0a0] text-sm font-medium gap-3">
+      <div className="flex flex-wrap items-center text-muted-foreground text-sm font-medium gap-3">
         <div className="flex items-center gap-3">
           {isToday(dateObj) ? (
             <>
               {blinkStyle}
               <span
-                className="dot-blink w-2.5 h-2.5 rounded-full bg-green-500 flex-shrink-0 shadow-[0_0_8px_rgba(34,197,94,0.8)]"
+                className="dot-blink w-2.5 h-2.5 rounded-full bg-success flex-shrink-0 shadow-[0_0_8px_var(--success)]"
               />
             </>
           ) : (
-            <div className="w-2.5 h-2.5 rounded-full bg-[#f97316] flex-shrink-0 shadow-[0_0_8px_rgba(249,115,22,0.6)]"></div>
+            <div className="w-2.5 h-2.5 rounded-full bg-primary flex-shrink-0"></div>
           )}
           {isToday(dateObj) ? (
-            <span className="text-[#10b981] font-bold tracking-wide">
+            <span className="text-success font-bold tracking-wide">
               Today
             </span>
           ) : (
@@ -105,7 +105,7 @@ function ContestCard({ start, end, host, event, href }) {
             className="w-4 h-4 rounded-full flex-shrink-0 opacity-90 group-hover:opacity-100 transition-opacity"
           />
         )}
-        <span className="text-[#e0e0e0] font-semibold text-base leading-snug line-clamp-2">
+        <span className="text-foreground font-semibold text-base leading-snug line-clamp-2">
           {event}
         </span>
       </div>

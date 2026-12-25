@@ -24,41 +24,41 @@ export function QuestionsTable({
   const getDifficultyColor = (d) => {
     switch (d) {
       case "Easy":
-        return "bg-green-500/10 text-green-500 border-green-500/20";
+        return "bg-success/10 text-success border-success/20";
       case "Medium":
-        return "bg-yellow-500/10 text-yellow-500 border-yellow-500/20";
+        return "bg-warning/10 text-warning border-warning/20";
       case "Hard":
-        return "bg-red-500/10 text-red-500 border-red-500/20";
+        return "bg-destructive/10 text-destructive border-destructive/20";
       default:
-        return "bg-gray-500/10 text-gray-500 border-gray-500/20";
+        return "bg-gray-500/10 text-subtle-foreground border-input";
     }
   };
 
   const getPopularityBadge = (freq) => {
     const f = parseFloat(freq);
     if (f > 80)
-      return { label: "VERY HOT", color: "text-red-500", bg: "bg-red-500/10" };
+      return { label: "VERY HOT", color: "text-destructive", bg: "bg-destructive/10" };
     if (f > 60)
-      return { label: "HOT", color: "text-orange-500", bg: "bg-orange-500/10" };
+      return { label: "HOT", color: "text-brand", bg: "bg-brand/10" };
     if (f > 40)
-      return { label: "WARM", color: "text-yellow-500", bg: "bg-yellow-500/10" };
-    return { label: "COLD", color: "text-blue-500", bg: "bg-blue-500/10" };
+      return { label: "WARM", color: "text-warning", bg: "bg-warning/10" };
+    return { label: "COLD", color: "text-brand", bg: "bg-brand/10" };
   };
 
   return (
     <div className="space-y-6">
       {/* Filters bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#0f0f0f] border border-gray-800 p-4 rounded-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-background border border-border p-4 rounded-2xl">
         <div className="flex items-center gap-3">
           <div className="relative group">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500 group-focus-within:text-orange-500 transition-colors" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle-foreground group-focus-within:text-brand transition-colors" />
             <input
               type="text"
               placeholder="Search by title..."
               aria-label="Search questions by title"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="bg-[#1a1a1a] border border-gray-800 rounded-xl py-2 pl-10 pr-4 text-sm text-gray-300 outline-none focus:border-orange-500/50 transition-all duration-200 w-64"
+              className="bg-muted border border-border rounded-xl py-2 pl-10 pr-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 w-64"
             />
           </div>
 
@@ -66,7 +66,7 @@ export function QuestionsTable({
             aria-label="Difficulty"
             value={difficulty}
             onChange={(e) => onDifficultyChange(e.target.value)}
-            className="bg-[#1a1a1a] border border-gray-800 rounded-xl py-2 px-4 text-sm text-gray-300 outline-none focus:border-orange-500/50 transition-all duration-200 appearance-none cursor-pointer"
+            className="bg-muted border border-border rounded-xl py-2 px-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 appearance-none cursor-pointer"
           >
             <option value="">All Difficulty</option>
             <option value="Easy">Easy</option>
@@ -78,14 +78,14 @@ export function QuestionsTable({
             aria-label="Sort by"
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value)}
-            className="bg-[#1a1a1a] border border-gray-800 rounded-xl py-2 px-4 text-sm text-gray-300 outline-none focus:border-orange-500/50 transition-all duration-200 appearance-none cursor-pointer"
+            className="bg-muted border border-border rounded-xl py-2 px-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 appearance-none cursor-pointer"
           >
             <option value="frequency">Sort: Frequency</option>
             <option value="acceptanceRate">Sort: Acceptance Rate</option>
           </select>
         </div>
 
-        <div className="flex items-center gap-2 text-gray-500 text-sm">
+        <div className="flex items-center gap-2 text-subtle-foreground text-sm">
           <span>
             Showing {data.length}
             {pagination ? ` of ${pagination.totalMatched}` : ""} questions
@@ -94,29 +94,29 @@ export function QuestionsTable({
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden bg-[#0f0f0f] border border-gray-800 rounded-3xl shadow-2xl">
+      <div className="overflow-hidden bg-background border border-border rounded-3xl shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-gray-800 bg-[#1a1a1a]/50">
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+              <tr className="border-b border-border bg-muted/50">
+                <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider">
                   Question
                 </th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider">
                   Difficulty
                 </th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider">
                   Popularity
                 </th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider">
                   Topics
                 </th>
-                <th className="px-6 py-4 text-xs font-bold text-gray-500 uppercase tracking-wider text-right">
+                <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider text-right">
                   Done
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-800/50">
+            <tbody className="divide-y divide-border">
               {data.map((q) => {
                 const pop = getPopularityBadge(q.frequency);
                 return (
@@ -125,8 +125,8 @@ export function QuestionsTable({
                     className={cn(
                       "group transition-colors",
                       q.completed
-                        ? "bg-green-500/[0.03]"
-                        : "hover:bg-white/[0.02]",
+                        ? "bg-success/[0.03]"
+                        : "hover:bg-foreground/[0.02]",
                     )}
                   >
                     <td className="px-6 py-4">
@@ -135,8 +135,8 @@ export function QuestionsTable({
                         target="_blank"
                         rel="noopener noreferrer"
                         className={cn(
-                          "font-medium hover:text-orange-500 transition-colors flex items-center gap-1.5",
-                          q.completed ? "text-gray-500 line-through" : "text-gray-200",
+                          "font-medium hover:text-brand transition-colors flex items-center gap-1.5",
+                          q.completed ? "text-subtle-foreground line-through" : "text-foreground",
                         )}
                       >
                         {q.title}
@@ -171,7 +171,7 @@ export function QuestionsTable({
                         {(q.topics ?? []).slice(0, 3).map((t) => (
                           <span
                             key={t}
-                            className="px-2 py-0.5 rounded-md bg-white/5 border border-gray-800 text-[10px] text-gray-400 font-medium"
+                            className="px-2 py-0.5 rounded-md bg-foreground/5 border border-border text-[10px] text-muted-foreground font-medium"
                           >
                             {t}
                           </span>
@@ -184,8 +184,8 @@ export function QuestionsTable({
                         className={cn(
                           "p-1.5 rounded-lg transition-all",
                           q.completed
-                            ? "text-green-500 bg-green-500/10 hover:bg-green-500/20"
-                            : "text-gray-500 hover:text-green-400 hover:bg-green-500/10",
+                            ? "text-success bg-success/10 hover:bg-success/20"
+                            : "text-subtle-foreground hover:text-success hover:bg-success/10",
                         )}
                         title={q.completed ? "Mark as incomplete" : "Mark as complete"}
                       >
@@ -201,23 +201,23 @@ export function QuestionsTable({
 
         {/* Pagination */}
         {pagination && pagination.totalPages > 1 && (
-          <div className="p-6 border-t border-gray-800 flex items-center justify-center gap-4">
+          <div className="p-6 border-t border-border flex items-center justify-center gap-4">
             <button
               aria-label="Previous page"
               disabled={pagination.page <= 1}
               onClick={() => onPageChange((p) => p - 1)}
-              className="p-2 rounded-lg bg-white/5 border border-gray-800 text-gray-400 hover:text-white hover:border-gray-600 disabled:opacity-30 transition-all"
+              className="p-2 rounded-lg bg-foreground/5 border border-border text-muted-foreground hover:text-foreground hover:border-input disabled:opacity-30 transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-sm text-gray-400">
+            <span className="text-sm text-muted-foreground">
               Page {pagination.page} / {pagination.totalPages}
             </span>
             <button
               aria-label="Next page"
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => onPageChange((p) => p + 1)}
-              className="p-2 rounded-lg bg-white/5 border border-gray-800 text-gray-400 hover:text-white hover:border-gray-600 disabled:opacity-30 transition-all"
+              className="p-2 rounded-lg bg-foreground/5 border border-border text-muted-foreground hover:text-foreground hover:border-input disabled:opacity-30 transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

@@ -52,7 +52,7 @@ function RoomLeaderboard({ roomId }) {
   return (
     <div className="p-6 max-sm:px-0">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold text-white">Leaderboard</h1>
+        <h1 className="text-3xl font-bold text-foreground">Leaderboard</h1>
 
         <div className="flex flex-wrap items-center gap-2">
           {availableTabs.map(({ key, label, icon: Icon }) => (
@@ -62,8 +62,8 @@ function RoomLeaderboard({ roomId }) {
               onClick={() => setSelectedTab(key)}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
                 selectedTab === key
-                  ? "bg-[#ff9d3c] text-black shadow-lg shadow-orange-500/20"
-                  : "bg-[#111111] border border-gray-800 text-gray-400 hover:border-gray-600 hover:text-gray-200"
+                  ? "bg-primary text-primary-foreground shadow-lg"
+                  : "bg-card border border-border text-muted-foreground hover:border-input hover:text-foreground"
               }`}
             >
               <Icon size={14} />
@@ -85,17 +85,17 @@ function RoomLeaderboard({ roomId }) {
         <button
           onClick={prevPage}
           disabled={page <= 1 || loading}
-          className="px-4 py-2 rounded-lg bg-[#111111] border border-gray-800 text-gray-400
-                     disabled:opacity-30 hover:border-gray-600 hover:text-gray-200 transition-all cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-card border border-border text-muted-foreground
+                     disabled:opacity-30 hover:border-input hover:text-foreground transition-all cursor-pointer"
         >
           ← Prev
         </button>
-        <span className="text-gray-400 text-sm">Page {page}</span>
+        <span className="text-muted-foreground text-sm">Page {page}</span>
         <button
           onClick={nextPage}
           disabled={!hasMore || loading}
-          className="px-4 py-2 rounded-lg bg-[#111111] border border-gray-800 text-gray-400
-                     disabled:opacity-30 hover:border-gray-600 hover:text-gray-200 transition-all cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-card border border-border text-muted-foreground
+                     disabled:opacity-30 hover:border-input hover:text-foreground transition-all cursor-pointer"
         >
           Next →
         </button>

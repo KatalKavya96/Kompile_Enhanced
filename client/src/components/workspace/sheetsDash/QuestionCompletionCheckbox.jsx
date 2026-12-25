@@ -22,7 +22,7 @@ export default function QuestionCompletionCheckbox({
       disabled={disabled}
       onClick={handleClick}
       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 disabled:cursor-wait ${
-        completed ? "border-green-500 bg-green-500/15 text-green-500" : "border-gray-600"
+        completed ? "border-success bg-success/15 text-success" : "border-input"
       }`}
     >
       {completed && <Check size={10} strokeWidth={3} aria-hidden="true" />}

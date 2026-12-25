@@ -47,12 +47,12 @@ export default function LoveBabbarSheet() {
       <SheetBack to="/workspace/sheets">Back to My Sheets</SheetBack>
       <section>
         <div
-          className={`relative bg-[#111111] border border-gray-800  hover:border-t-orange-500 rounded-xl p-4 cursor-pointer group transition-all duration-300 shadow-lg hover:shadow-xl overflow-hidden  w-full`}
+          className={`relative bg-card border border-border  hover:border-t-brand rounded-xl p-4 cursor-pointer group transition-all duration-300 shadow-lg hover:shadow-xl overflow-hidden  w-full`}
         >
-          <h1 className="text-3xl font-bold text-white mb-2">
+          <h1 className="text-3xl font-bold text-foreground mb-2">
             Love Babbar Sheet
           </h1>
-          <p className="text-gray-400">
+          <p className="text-muted-foreground">
             The DSA sheet by Love Babbar is designed to cover almost every
             concept in Data Structures and Algorithms. It is an excellent
             resource for mastering DSA, succeeding in technical interviews at

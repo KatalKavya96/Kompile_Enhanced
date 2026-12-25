@@ -11,7 +11,7 @@ const PORT = process.env.PORT || 8000;
 
 const problems = checkEnv();
 if (problems.length) {
-  console.error("Kompile can't start until these settings are fixed:\n- " + problems.join("\n- "));
+  console.error("LCC DSA can't start until these settings are fixed:\n- " + problems.join("\n- "));
   process.exit(1);
 }
 

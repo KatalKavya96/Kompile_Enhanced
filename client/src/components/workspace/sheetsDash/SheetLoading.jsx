@@ -1,4 +1,4 @@
-const placeholder = "rounded bg-white/10";
+const placeholder = "rounded bg-foreground/10";
 
 export default function SheetLoading({ overview = false }) {
   return (
@@ -11,7 +11,7 @@ export default function SheetLoading({ overview = false }) {
           <div
             key={index}
             aria-hidden="true"
-            className="flex min-h-40 flex-col gap-3 rounded-xl border border-gray-800 bg-[#111111] p-4 motion-safe:animate-pulse"
+            className="flex min-h-40 flex-col gap-3 rounded-xl border border-border bg-card p-4 motion-safe:animate-pulse"
           >
             <div className={`h-5 w-3/4 ${placeholder}`} />
             <div className={`h-4 w-full ${placeholder}`} />
@@ -21,12 +21,12 @@ export default function SheetLoading({ overview = false }) {
         ))
       ) : (
         <div aria-hidden="true" className="space-y-3 motion-safe:animate-pulse">
-          <div className="space-y-3 rounded-xl border border-gray-800 bg-[#111111] p-4">
+          <div className="space-y-3 rounded-xl border border-border bg-card p-4">
             <div className={`h-7 w-2/5 ${placeholder}`} />
             <div className={`h-4 w-4/5 ${placeholder}`} />
           </div>
           {Array.from({ length: 5 }, (_, index) => (
-            <div key={index} className="flex items-center justify-between gap-4 rounded-xl border border-gray-800 bg-[#111111] p-4">
+            <div key={index} className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
               <div className={`h-4 w-1/3 ${placeholder}`} />
               <div className={`h-4 w-12 ${placeholder}`} />
             </div>
