@@ -5,6 +5,7 @@ import { ContestEvent } from "../models/contestEvent.models.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { Resource } from "../models/resource.models.js";
 import { EventScore, MilestoneAward, MilestoneEvent, MilestoneSubmission } from "../models/milestone.models.js";
+import { evaluateUserMilestones } from "../services/milestone.service.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 
 export const DEMO_PASSWORD = "kompile-demo";
@@ -103,7 +104,8 @@ export async function addSampleStudents() {
       }
       if (awarded) {
         const status = awarded === "pending" ? "pending" : "approved";
-        const submission = await MilestoneSubmission.create({ userId: user._id, level: 1, status });
+        const snapshot = (await evaluateUserMilestones(user._id)).levels[0];
+        const submission = await MilestoneSubmission.create({ userId: user._id, level: 1, status, snapshot });
         if (status === "approved") {
           await MilestoneAward.create({ userId: user._id, level: 1, submissionId: submission._id, approvedBy: admin._id });
         }
