@@ -110,7 +110,7 @@ export default function LandingPage() {
             ))}
           </div>
           <div className="landing-rise mt-16">
-            <SiteVideo name="tour" label="A walk through a sample student's profile and the leaderboard" />
+            <SiteVideo name="tour" label="A walk through the leaderboard and a sample student's profile" />
           </div>
         </section>
 

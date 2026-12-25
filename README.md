@@ -1,6 +1,6 @@
 # LCC DSA
 
-LCC DSA tracks the DSA milestones of Newton School students for the placement cell, alongside coding profiles, question sheets, interview preparation and room contests. It is built on [Kompile](https://github.com/sarthak-gupta229/Kompile) by Sarthak Gupta.
+LCC DSA tracks the DSA milestones of Newton School students for the placement cell, alongside coding profiles, question sheets, interview preparation and room contests. It is built on [Kompile](https://github.com/sarthak-gupta229/Kompile) by Sarthak Gupta. The code that comes from Kompile is under the MIT License in [LICENSE-KOMPILE](LICENSE-KOMPILE).
 
 ## Features
 
