@@ -1,5 +1,6 @@
 import { CheckCircle2, Circle } from "lucide-react";
 import EventResult from "../../components/milestones/EventResult";
+import { formatTask } from "../../lib/nextMilestone";
 
 // What a milestone asks for, and which parts this student has met.
 function Requirements({ criteria }) {
@@ -12,7 +13,7 @@ function Requirements({ criteria }) {
           <span className="text-foreground/85">{c.label}</span>
           {c.type === "event_score"
             ? <EventResult passMark={c.target} highest={c.current} average={c.average} />
-            : <span className="text-subtle-foreground">({c.current ?? "-"} / {c.target ?? "-"})</span>}
+            : <span className="text-subtle-foreground">({formatTask(c)})</span>}
         </li>
       ))}
     </ul>

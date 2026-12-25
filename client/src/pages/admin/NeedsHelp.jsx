@@ -16,11 +16,14 @@ function missingText({ level, type, label, current, target }) {
   if (type === "questions_total") return `${plural(target - current, "more question")} ${goal} (${current} of ${target})`;
   if (type === "sheet_complete") return `${plural(target - current, "more problem")} ${goal}: ${label} (${current} of ${target})`;
   if (type === "peak_rating") return `${current == null ? "No contest rating yet" : `Peak rating ${current}`}, needs ${target} ${goal}`;
+  if (type === "contest_badge") return `${label} ${goal} (${current ? `has ${current}` : "no badge yet"})`;
+  if (type === "admin_check") return `${label} ${goal}, then an admin approves it`;
   return `${label}: ${current == null ? "no score yet" : `best is ${current}%`}, needs ${target}%`;
 }
 
-// Closest first. Someone with no score or rating yet comes last.
-const progressOf = ({ current, target }) => (current ?? 0) / target;
+// Closest first. Someone with no score or rating yet comes last, and so does
+// anything without a number, such as a badge.
+const progressOf = ({ current, target }) => (typeof current === "number" ? current / target : 0);
 // No visible activity at all counts as the longest break.
 const idleDays = ({ days }) => days ?? Infinity;
 const byJoined = (a, b) => new Date(a.joinedAt) - new Date(b.joinedAt);

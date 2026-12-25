@@ -41,5 +41,10 @@ export function formatTask(task) {
   if (task.type === "event_score") {
     return task.current == null ? "No score yet" : `${task.current}%, needs ${task.target}%`;
   }
+  if (task.type === "contest_badge") {
+    if (!task.current) return "Not earned yet";
+    return task.met ? task.current : `${task.current} so far`;
+  }
+  if (task.type === "admin_check") return task.met ? "Confirmed" : "An admin confirms this";
   return `${task.current ?? (task.type === "peak_rating" ? "-" : 0)} / ${task.target ?? "-"}`;
 }

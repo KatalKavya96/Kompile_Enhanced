@@ -57,6 +57,7 @@ function leetcodeProfile(userId, handle, questions, peakRating, idleDays) {
     platform: "leetcode",
     handle,
     peakRating,
+    contestBadge: peakRating >= 2100 ? "Guardian" : peakRating >= 1850 ? "Knight" : null,
     heatmap,
     lastSyncedAt: new Date(),
     syncStatus: "success",

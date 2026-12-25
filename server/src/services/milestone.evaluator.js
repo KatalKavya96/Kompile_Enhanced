@@ -1,8 +1,10 @@
+import { badgeName, badgeRank } from "../config/contestBadges.js";
+
 // Pure milestone rules: no database, so every rule is unit-tested.
 //
 // input = {
 //   levels: [{ level, name, criteria: [...] }],
-//   leetcode: { verified, totalQuestions, peakRating },
+//   leetcode: { verified, totalQuestions, peakRating, peakBadge },
 //   sheets: { [slug]: { done, total } },
 //   bestEventPercent: { "<level>:<kind>": percent },   // best attempt
 //   eventAttempts: { "<level>:<kind>": { average, attempts } }, // for display only
@@ -24,6 +26,14 @@ export function evaluateCriterion(c, input, level) {
       if (!s || !s.total) return { current: 0, target: null, met: false, unavailable: true };
       return { current: s.done, target: s.total, met: s.done >= s.total };
     }
+    case "contest_badge": {
+      // A higher badge covers a lower one, because LeetCode shows only one.
+      const rank = lc.verified ? lc.peakBadge || 0 : 0;
+      return { current: badgeName(rank), target: c.badge, met: rank >= badgeRank(c.badge) };
+    }
+    case "admin_check":
+      // Only the award says it was done, so until then it counts as left to do.
+      return { current: null, target: null, met: Boolean(input.awardedLevels?.includes(level)) };
     case "event_score": {
       const key = `${level}:${c.eventKind}`;
       const current = input.bestEventPercent?.[key] ?? null;
@@ -57,12 +67,13 @@ export function evaluateMilestones(input) {
       ...evaluateCriterion(c, input, l.level),
     }));
     const predictedCriteria = criteria.filter((c) => c.stage === "predicted");
-    // A level with no LeetCode criteria (e.g. M4, M5) becomes reachable only
+    // A level with no LeetCode criteria becomes reachable only
     // once the level before it is actually awarded.
     const predictedMet = predictedCriteria.length
       ? predictedCriteria.every((c) => c.met)
       : l.level === levels[0].level || awarded.has(levels[levels.indexOf(l) - 1].level);
-    const validationMet = criteria.filter((c) => c.stage === "validation").every((c) => c.met);
+    // An admin check can't hold up a request: approving it is the check.
+    const validationMet = criteria.filter((c) => c.stage === "validation" && c.type !== "admin_check").every((c) => c.met);
     const isAwarded = awarded.has(l.level);
 
     // Predicted climbs through awarded levels and levels whose predicted
