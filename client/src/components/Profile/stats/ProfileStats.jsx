@@ -3,8 +3,6 @@ import ActivityCard from "./ActivityCard.jsx";
 import RatingCard from "./RatingCard.jsx";
 import DistributionCard from "./DistributionCard.jsx";
 import RankingsCard from "./RankingsCard.jsx";
-import TopicsCard from "./TopicsCard.jsx";
-import Rows from "./Rows.jsx";
 import PlatformLogo from "./PlatformLogo.jsx";
 import { PLATFORMS } from "./platforms.js";
 
@@ -47,30 +45,11 @@ export default function ProfileStats({ view }) {
             </ul>
           </Card>
           <RatingCard ratings={view.ratings} />
-          {view.badges.length > 0 && (
-            <Card title="Awards" aside={<span className="text-sm font-bold">{view.badges.length}</span>}>
-              <ul className="flex flex-wrap gap-4">
-                {view.badges.map(({ id, name, icon }) => (
-                  <li key={id || name} title={name}>
-                    {icon
-                      ? <img src={icon} alt={name} loading="lazy" className="size-16 object-contain" />
-                      : <span className="flex size-16 items-center justify-center rounded-full bg-foreground/10 p-1 text-center text-[10px]">{name}</span>}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-          <TopicsCard topics={view.topics} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
           <DistributionCard distribution={view.distribution} />
           <RankingsCard rankings={view.rankings} />
-          {view.languages.length > 0 && (
-            <Card title="Languages">
-              <Rows rows={view.languages.slice(0, 5).map(({ name, count }) => ({ label: name, value: count }))} />
-            </Card>
-          )}
         </div>
       </div>
     </div>

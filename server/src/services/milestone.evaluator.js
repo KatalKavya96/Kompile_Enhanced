@@ -86,19 +86,23 @@ export function evaluateMilestones(input) {
 
 // Groups a student's events, as described below, for the profile: one section
 // per milestone and one for OA mocks. `held` counts every event held; the
-// average covers only the ones with a score, because NA is never a zero.
+// average covers only the ones with a score, because NA is never a zero. A
+// milestone lists each kind it asks for or has held; passMark is null when the
+// kind isn't a requirement. `levels` is the evaluation from evaluateMilestones.
 export function scoreSections(events, levels) {
   const summary = (rows) => {
     const percents = rows.filter((e) => e.score != null).map((e) => (e.score / e.maxScore) * 100);
     const average = percents.length ? percents.reduce((sum, p) => sum + p, 0) / percents.length : null;
-    return { held: rows.length, taken: percents.length, average: average == null ? null : Math.round(average * 100) / 100 };
+    const round = (p) => (p == null ? null : Math.round(p * 100) / 100);
+    return { held: rows.length, taken: percents.length, average: round(average), highest: percents.length ? round(Math.max(...percents)) : null };
   };
   const oa = events.filter((e) => e.kind === "oa");
   return {
-    milestones: levels.map(({ level, name }) => {
+    milestones: levels.map(({ level, name, criteria }) => {
       const rows = events.filter((e) => e.level === level);
-      const kinds = ["contest", "mock"].map((kind) => ({ kind, ...summary(rows.filter((e) => e.kind === kind)) }));
-      return { level, name, kinds: kinds.filter((k) => k.held), events: rows };
+      const passMark = (kind) => criteria.find((c) => c.type === "event_score" && c.eventKind === kind)?.target ?? null;
+      const kinds = ["contest", "mock"].map((kind) => ({ kind, passMark: passMark(kind), ...summary(rows.filter((e) => e.kind === kind)) }));
+      return { level, name, kinds: kinds.filter((k) => k.held || k.passMark != null), events: rows };
     }),
     oa: { ...summary(oa), events: oa },
   };

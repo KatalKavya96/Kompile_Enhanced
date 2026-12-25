@@ -48,7 +48,6 @@ const rawProfile = ({ rating, history = [] }) => ({
     username: "x",
     submitStats: { acSubmissionNum: [{ difficulty: "All", count: 10 }] },
     userCalendar: { totalActiveDays: 3, submissionCalendar: "{}" },
-    badges: [],
   },
   contest: { rating, attendedContestsCount: history.length, badge: null },
   contestHistory: history,

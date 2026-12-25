@@ -15,16 +15,6 @@ const LEETCODE_PROFILE_QUERY = `
         userAvatar
         countryName
       }
-      badges {
-        id
-        displayName
-        icon
-        creationDate
-      }
-      languageProblemCount {
-        languageName
-        problemsSolved
-      }
       submitStats {
         acSubmissionNum {
           difficulty

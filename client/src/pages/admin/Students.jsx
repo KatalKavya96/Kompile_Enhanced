@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import { BadgeCheck, Download, X } from "lucide-react";
 import { downloadProgress, listStudents, getStudent, setStudentLeetcode } from "../../api/admin.api.js";
+import { SHOW_OA_MOCKS } from "../../lib/features.js";
 import { batchLabel, batchOptions } from "../../lib/batch.js";
 import { card, input, primary, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
@@ -82,7 +83,7 @@ function StudentDetail({ id, onClose, onChanged }) {
                 )),
               )}
             </div>
-            <OaScores oa={data.scores.oa} />
+            {SHOW_OA_MOCKS && <OaScores oa={data.scores.oa} />}
             <form onSubmit={changeHandle} className={`${card} flex flex-col gap-2`}>
               <h3 className="font-semibold">Change LeetCode account</h3>
               <p className="text-xs text-subtle-foreground">Students can't change it themselves after their first milestone. The student will need to verify again, and this is recorded in the audit log.</p>

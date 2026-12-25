@@ -154,13 +154,6 @@ const userSchema = new Schema(
           count: { type: Number, default: 0 },
         },
       ],
-      languages: [
-        {
-          _id: false,
-          name: { type: String },
-          count: { type: Number, default: 0 },
-        },
-      ],
       heatmap: [
         {
           _id: false,
@@ -299,22 +292,12 @@ const platformProfileSchema = new Schema(
 
       activeDays: { type: Number, default: 0 },
     },
-    languages: [
-      {
-        _id: false,
-        name: String,
-        count: Number,
-      },
-    ],
     topicAnalysis: [{ _id: false, topic: String, count: Number }],
     heatmap: [{ _id: false, date: Date, count: Number }],
     // Highest contest rating ever seen for this handle. Only goes up, so a
     // bad contest never takes away a milestone the student already reached.
     peakRating: { type: Number, default: null },
     contestBadge: { type: String, default: null }, // LeetCode: Knight, Guardian. Codeforces: Pupil, Expert...
-    badges: [
-      { id: String, name: String, icon: String, earnedAt: Date },
-    ],
     contestHistory: [
       {
         title: String,

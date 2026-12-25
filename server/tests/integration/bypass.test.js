@@ -27,7 +27,6 @@ const { Company } = await import("../../src/models/company.models.js");
 const { CompanyQuestion } = await import("../../src/models/companyQuestion.models.js");
 const leetcode = await import("../../src/services/leetcode.service.js");
 const { applyHandle } = await import("../../src/utils/handles.js");
-const { recomputeUserStats } = await import("../../src/services/userStats.service.js");
 const { runMilestoneMocksMigration } = await import("../../src/migrations/2026-12-milestone-mocks.js");
 const mongoose = (await import("mongoose")).default;
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
@@ -219,17 +218,5 @@ describe("leaving a room", () => {
     expect((await RoomMember.findOne({ userId: first._id })).role).toBe("admin");
     expect((await RoomMember.findOne({ userId: second._id })).role).toBe("member");
     expect(await Room.countDocuments()).toBe(1);
-  });
-});
-
-describe("profile stats", () => {
-  it("keeps the number of questions solved per language", async () => {
-    const user = await createUser();
-    await PlatformProfile.create({
-      userId: user._id, platform: "leetcode", handle: "x", languages: [{ name: "C++", count: 120 }, { name: "Python", count: 30 }],
-    });
-    await recomputeUserStats(user._id);
-    const { languages } = (await User.findById(user._id)).stats;
-    expect(languages.map(({ name, count }) => [name, count])).toEqual([["C++", 120], ["Python", 30]]);
   });
 });

@@ -49,11 +49,6 @@ export const transformLeetcodeResponse = ({
   const activeDays =
     user.userCalendar?.totalActiveDays || calendarEntries.length || 0;
 
-  const languages = (user.languageProblemCount || [])
-    .filter((l) => l.problemsSolved > 0)
-    .sort((a, b) => b.problemsSolved - a.problemsSolved)
-    .map((l) => ({ name: l.languageName, count: l.problemsSolved }));
-
   const recentAcSubmissions = recentSubmissions.map((s) => ({
     id: s.id,
     title: s.title,
@@ -76,17 +71,9 @@ export const transformLeetcodeResponse = ({
   if (Number.isFinite(Number(contest?.rating))) ratings.push(Math.round(Number(contest.rating)));
   const peakRating = ratings.length ? Math.max(...ratings) : null;
 
-  const badges = (user.badges || []).map((b) => ({
-    id: String(b.id ?? ""),
-    name: b.displayName || "",
-    icon: b.icon?.startsWith("/") ? `https://leetcode.com${b.icon}` : b.icon || "",
-    earnedAt: b.creationDate ? new Date(b.creationDate) : null,
-  }));
-
   return {
     peakRating,
     contestBadge: contest?.badge?.name || null,
-    badges,
     contestHistory: history,
     profileUrl: `https://leetcode.com/${user.username}`,
     avatarUrl: user.profile?.userAvatar || null,
@@ -103,7 +90,6 @@ export const transformLeetcodeResponse = ({
       ranking: user.profile?.ranking ?? null,
     },
     topicAnalysis,
-    languages,
     heatmap,
     recentAcSubmissions,
   };

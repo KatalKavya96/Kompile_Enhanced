@@ -32,6 +32,15 @@ export async function studentAssignments(userId) {
   };
 }
 
+// Solved and total on the Juspay OA tab and on the Assignments tab. Optional
+// problems aren't counted, as on those pages.
+export async function sectionProgress(userId) {
+  const solved = await solvedBy(userId);
+  const inSection = (section) =>
+    count(assignments.filter((a) => a.section === section && !a.optional).flatMap((a) => a.problems.map((p) => p.key)), solved);
+  return { juspay: inSection("juspay-oa"), assignments: inSection("dsa-space") };
+}
+
 // A student's own tick. Never replaces a solve LeetCode has confirmed, and
 // can't remove one. Returns the problem's state afterwards.
 export async function setSelfReported(userId, key, completed) {

@@ -15,6 +15,7 @@ const { MilestoneAward, MilestoneSubmission, EventScore, HeldScore } = await imp
 const { Room } = await import("../../src/models/room.models.js");
 const { RoomMember } = await import("../../src/models/roomMember.models.js");
 const { RosterEntry } = await import("../../src/models/roster.models.js");
+const { AssignmentProgress } = await import("../../src/models/assignmentProgress.models.js");
 const { AuditLog } = await import("../../src/models/auditLog.models.js");
 const { clearRankingsCache } = await import("../../src/services/rankings.service.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
@@ -442,10 +443,15 @@ describe("scores on a profile", () => {
     expect(own.milestones[0]).toMatchObject({ level: 1, kinds: [{ kind: "contest", held: 1, taken: 1, average: 40 }] });
     expect((await aAgent.get(url)).body.data.scores).toEqual(own);
 
+    await RosterEntry.create({ email: s.email, enrollmentNo: "9999010001" });
+    await AssignmentProgress.create({ _id: s._id, solved: { "nst-0alal6v84fqd": { verified: false }, "lc-maximal-network-rank": { verified: true }, "lc-sum-of-distances-in-tree": { verified: true } } });
+    const mine = (await sAgent.get(url)).body.data;
+    expect(mine).toMatchObject({ enrollmentNo: "9999010001", next: { level: 1 }, practice: { juspay: { done: 1 }, assignments: { done: 1 } } });
+
     const classmate = await loginAs(app, await student());
     for (const viewer of [classmate, request(app)]) {
       const { data } = (await viewer.get(url)).body;
-      expect(data.scores).toBeUndefined();
+      for (const key of ["scores", "next", "practice", "enrollmentNo", "predicted"]) expect(data).not.toHaveProperty(key);
       expect(JSON.stringify(data)).not.toContain("OA 1");
     }
 

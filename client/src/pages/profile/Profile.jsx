@@ -5,6 +5,8 @@ import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard.jsx"
 import ProfileStats from "../../components/Profile/stats/ProfileStats.jsx";
 import { PLATFORMS, buildView } from "../../components/Profile/stats/platforms.js";
 import { MilestoneScores, OaScores } from "../../components/milestones/ScoreSections";
+import { SHOW_OA_MOCKS } from "../../lib/features.js";
+import PodCards from "../../components/Profile/PodCards.jsx";
 import ProfileSidebar from "./ProfileSidebar";
 import { getBasicInfo } from "../../api/auth.api.js";
 import { getUserMilestones } from "../../api/milestones.api.js";
@@ -237,11 +239,12 @@ function Profile() {
 
       <div ref={statsRef} className="@container w-full min-w-0 flex-1 scroll-mt-20">
         {selected === "all" && milestone?.scores && (
-          <div className="mb-6 grid items-start gap-6 @2xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-            <MilestoneScores milestones={milestone.scores.milestones} />
-            <OaScores oa={milestone.scores.oa} />
+          <div className="mb-6 flex flex-col gap-6">
+            <MilestoneScores key={targetUsername} milestones={milestone.scores.milestones} actual={milestone.actual} />
+            {SHOW_OA_MOCKS && <OaScores oa={milestone.scores.oa} />}
           </div>
         )}
+        {selected === "all" && milestone && <PodCards milestone={milestone} isOwner={isOwner} />}
         {isStatsLoading || (isSyncing && !hasData) ? (
           <div role="status" aria-label="Loading stats" className="flex h-48 items-center justify-center">
             <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-brand" />
