@@ -146,7 +146,7 @@
 }
 [data-milestone] body {
   background-image: radial-gradient(60rem 28rem at 85% -6rem, color-mix(in srgb, var(--brand) 14%, transparent), transparent);
-  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 @layer base {

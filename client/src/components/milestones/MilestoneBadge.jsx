@@ -16,7 +16,7 @@ const EMBLEMS = {
     wings: [],
     crop: "8 8 104 104",
     Element: () => (
-      <g className="ms-sway">
+      <g>
         <path d="M60 84 C38 76 37 50 60 34 C83 50 82 76 60 84 Z" />
         <path className="ms-ink" d="M60 90 V48 M60 62 L49 54 M60 62 L71 54 M60 74 L48 66 M60 74 L72 66" />
       </g>
@@ -31,11 +31,11 @@ const EMBLEMS = {
     wings: ["M25 58 L8 50 L13 66 L25 76 Z"],
     Element: () => (
       <>
-        <g className="ms-tide">
+        <g>
           <path d="M34 72 C34 48 50 34 68 38 C80 41 85 52 78 60 C74 65 66 63 67 56 C56 54 51 64 58 72 C64 79 76 78 86 72 C82 84 72 90 60 90 C46 90 34 84 34 72 Z" />
         </g>
-        <circle className="ms-drop" cx="44" cy="38" r="3.4" />
-        <circle className="ms-drop ms-late" cx="84" cy="42" r="2.6" />
+        <circle cx="44" cy="38" r="3.4" />
+        <circle cx="84" cy="42" r="2.6" />
       </>
     ),
   },
@@ -46,7 +46,7 @@ const EMBLEMS = {
     frame: "M60 8 L82 24 L100 26 L94 62 L82 88 L60 110 L38 88 L26 62 L20 26 L38 24 Z",
     crop: "0 0 120 120",
     wings: ["M27 40 L2 22 L9 46 L28 58 Z", "M28 60 L8 52 L16 72 L34 82 Z"],
-    Element: () => <path className="ms-bolt" d="M69 26 L42 62 H57 L49 92 L79 53 H63 Z" />,
+    Element: () => <path d="M69 26 L42 62 H57 L49 92 L79 53 H63 Z" />,
   },
   4: {
     metal: ["#fff6cf", "#ffc53d", "#a85a00"],
@@ -58,7 +58,7 @@ const EMBLEMS = {
     rays: true,
     Element: () => (
       <>
-        <g className="ms-spin">
+        <g>
           {Array.from({ length: 8 }, (_, i) => (
             <path key={i} d="M60 28 L65 42 H55 Z" transform={`rotate(${i * 45} 60 57)`} />
           ))}
@@ -78,17 +78,21 @@ const EMBLEMS = {
     crown: "M40 20 L36 -1 L49 8 L60 -8 L71 8 L84 -1 L80 20 L60 26 Z",
     Element: () => (
       <>
-        <path className="ms-flame" d="M60 92 C40 92 34 76 40 62 C43 55 48 52 48 42 C56 46 58 52 58 58 C64 50 64 40 60 30 C76 38 88 56 82 74 C79 86 71 92 60 92 Z" />
-        <path className="ms-flame ms-late ms-core" d="M60 90 C50 90 47 80 52 73 C55 69 59 67 59 60 C67 65 73 74 70 82 C68 88 65 90 60 90 Z" />
+        <path d="M60 92 C40 92 34 76 40 62 C43 55 48 52 48 42 C56 46 58 52 58 58 C64 50 64 40 60 30 C76 38 88 56 82 74 C79 86 71 92 60 92 Z" />
+        <path className="ms-core" d="M60 90 C50 90 47 80 52 73 C55 69 59 67 59 60 C67 65 73 74 70 82 C68 88 65 90 60 90 Z" />
       </>
     ),
   },
 };
 
+const BOX = "-8 -10 136 136";
+const INSET = "translate(60 59) scale(0.8) translate(-60 -59)"; // the middle, inside the metal edge
+
 // `size` is the height in pixels. Small badges leave out what would blur and
 // stay still, because the name beside them already moves. `locked` shows a
-// milestone that isn't earned yet.
-export default function MilestoneBadge({ level, size = 24, label, locked = false, className = "" }) {
+// milestone that isn't earned yet and `still` stops its
+// animation.
+export default function MilestoneBadge({ level, size = 24, label, locked = false, still = false, className = "" }) {
   const id = useId();
   const title = `${label || `Milestone ${level}`}${locked ? " (not earned yet)" : ""}`;
   const emblem = EMBLEMS[level];
@@ -106,54 +110,73 @@ export default function MilestoneBadge({ level, size = 24, label, locked = false
     </linearGradient>
   );
 
+  const winged = [1, -1].map((side) => (
+    <g key={side} transform={side === 1 ? undefined : "translate(120 0) scale(-1 1)"}>
+      {wings.map((d) => <path key={d} d={d} fill={url("metal")} stroke={metal[2]} strokeWidth="2" strokeLinejoin="round" />)}
+    </g>
+  ));
+  const parts = {
+    rays: rays && large && (
+      <g fill={metal[1]} opacity="0.28">
+        {Array.from({ length: 12 }, (_, i) => (
+          <path key={i} d="M60 -8 L64 58 H56 Z" transform={`rotate(${i * 30} 60 58)`} />
+        ))}
+      </g>
+    ),
+    shield: (
+      <>
+        <defs>
+          {gradient("metal", metal, true)}
+          {gradient("field", field)}
+          {gradient("glyph", glyph)}
+          <clipPath id={`${id}-right`}><rect x="60" y="-10" width="70" height="140" /></clipPath>
+        </defs>
+        {winged}
+        {crown && <path d={crown} fill={url("metal")} stroke={metal[2]} strokeWidth="2" strokeLinejoin="round" />}
+        <path d={frame} fill={url("metal")} stroke={metal[2]} strokeWidth="2.5" strokeLinejoin="round" />
+        <path d={frame} clipPath={url("right")} fill="#000" opacity="0.2" />
+        <path d={frame} transform={INSET} fill={url("field")} stroke={metal[2]} strokeWidth="2.5" strokeLinejoin="round" />
+      </>
+    ),
+    glyph: <g transform={INSET} fill={url("glyph")}><Element /></g>,
+    shine: <path d={frame} fill="none" stroke="#fff" strokeWidth="6" strokeLinejoin="round" transform="translate(60 59) scale(0.9) translate(-60 -59)" />,
+    plate: large && (
+      <>
+        <path d="M40 97 H80 L87 107 L80 117 H40 L33 107 Z" fill={field[1]} stroke={url("metal")} strokeWidth="3" strokeLinejoin="round" />
+        <text x="60" y="112.5" textAnchor="middle" fontSize="15" fontWeight="800" fill={glyph[0]}>M{level}</text>
+      </>
+    ),
+  };
+
+  if (!large || locked || still) {
+    return (
+      <svg
+        viewBox={large ? BOX : crop}
+        width={size}
+        height={size}
+        role="img"
+        aria-label={title}
+        className={`ms-badge shrink-0 ${locked ? "ms-locked" : ""} ${className}`}
+      >
+        <title>{title}</title>
+        {parts.rays}{parts.shield}{parts.glyph}{parts.plate}
+      </svg>
+    );
+  }
+  // Each moving part is its own layer, because the graphics chip can move a
+  // whole layer by itself but not one shape inside a drawing.
   return (
-    <svg
-      viewBox={large ? "-8 -10 136 136" : crop}
-      width={size}
-      height={size}
+    <span
       role="img"
       aria-label={title}
-      className={`ms-badge shrink-0 ${large && !locked ? "ms-live" : ""} ${locked ? "ms-locked" : ""} ${className}`}
+      title={title}
+      data-level={level}
+      className={`ms-live relative inline-block shrink-0 ${className}`}
+      style={{ width: size, height: size }}
     >
-      <title>{title}</title>
-      <defs>
-        {gradient("metal", metal, true)}
-        {gradient("field", field)}
-        {gradient("glyph", glyph)}
-        <clipPath id={`${id}-clip`}><path d={frame} /></clipPath>
-        <clipPath id={`${id}-right`}><rect x="60" y="-10" width="70" height="140" /></clipPath>
-      </defs>
-
-      {rays && large && (
-        <g className="ms-rays" fill={metal[1]}>
-          {Array.from({ length: 12 }, (_, i) => (
-            <path key={i} d="M60 -8 L64 58 H56 Z" transform={`rotate(${i * 30} 60 58)`} />
-          ))}
-        </g>
-      )}
-      {[1, -1].map((side) => (
-        <g key={side} transform={side === 1 ? undefined : "translate(120 0) scale(-1 1)"}>
-          {wings.map((d) => <path key={d} d={d} fill={url("metal")} stroke={metal[2]} strokeWidth="2" strokeLinejoin="round" />)}
-        </g>
+      {Object.entries(parts).map(([part, drawing]) => drawing && (
+        <svg key={part} viewBox={BOX} aria-hidden="true" className={`ms-badge ms-${part} absolute inset-0 size-full`}>{drawing}</svg>
       ))}
-      {crown && <path d={crown} fill={url("metal")} stroke={metal[2]} strokeWidth="2" strokeLinejoin="round" />}
-
-      <path d={frame} fill={url("metal")} stroke={metal[2]} strokeWidth="2.5" strokeLinejoin="round" />
-      <path d={frame} clipPath={url("right")} fill="#000" opacity="0.2" />
-      <g transform="translate(60 59) scale(0.8) translate(-60 -59)">
-        <path d={frame} fill={url("field")} stroke={metal[2]} strokeWidth="2.5" strokeLinejoin="round" />
-        <g fill={url("glyph")}><Element /></g>
-      </g>
-
-      {large && (
-        <>
-          <g clipPath={url("clip")}><rect className="ms-glint" x="-50" y="-10" width="22" height="140" fill="#fff" /></g>
-          <g>
-            <path d="M40 97 H80 L87 107 L80 117 H40 L33 107 Z" fill={field[1]} stroke={url("metal")} strokeWidth="3" strokeLinejoin="round" />
-            <text x="60" y="112.5" textAnchor="middle" fontSize="15" fontWeight="800" fill={glyph[0]}>M{level}</text>
-          </g>
-        </>
-      )}
-    </svg>
+    </span>
   );
 }
