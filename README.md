@@ -157,13 +157,13 @@ Every admin API checks the role on the server and is never cached. Make someone 
 
 ## Leaderboards
 
-The Community page shows the pod leaderboard. You can rank students by questions solved, peak rating, current rating or milestone, and filter by batch or milestone. Only onboarded students with a verified LeetCode account are ranked, using that account's own stats. Admins aren't ranked. Tied students share a rank (1, 2, 2, 4), and each student always sees their own rank. Results are cached for 60 seconds (`LEADERBOARD_CACHE_MS`), and the cache is cleared whenever a milestone is awarded.
+The Community page shows the pod leaderboard: everyone with an account, admins included. By default it orders people by approved milestone, then by questions solved. You can also rank by questions, peak rating or current rating. Buttons show one milestone at a time, and the batch, LeetCode status, questions and peak rating filters work together with them. LeetCode numbers from an account that isn't verified are labelled "Not verified". Accounts with an unconfirmed email address aren't listed. Tied students share a rank (1, 2, 2, 4), people without a contest rating come last on the rating boards with no rank, and each student always sees their own rank. Results are cached for 60 seconds (`LEADERBOARD_CACHE_MS`), and the cache is cleared whenever a milestone is awarded.
 
 ## Contest calendar and resources
 
 The contest calendar shows LeetCode, Codeforces and CodeChef by default, and you can filter by platform. The API accepts `platforms=leetcode,codeforces,...` and returns at most 100 days per request.
 
-The Resources page (`/workspace/resources`) has four tabs: Sheets, Company-wise, Newton OAs and External. Admins add and remove the Newton OA and external links on that page. Only http(s) links are accepted, and every change is audited. Room leaderboards for LeetCode metrics now use the same verified-account rules as the pod leaderboard.
+The Resources page (`/workspace/resources`) has four tabs: Sheets, Company-wise, Newton OAs and External. Admins add and remove the Newton OA and external links on that page. Only http(s) links are accepted, and every change is audited. Room leaderboards for LeetCode metrics list only students with a verified LeetCode account, and no admins.
 
 ## Sessions and limits
 

@@ -2,53 +2,55 @@ import { User, PlatformProfile } from "../models/user.models.js";
 import { MilestoneAward } from "../models/milestone.models.js";
 import { getMilestoneLevels } from "./milestone.service.js";
 
-// Pod leaderboards. Only onboarded students with a VERIFIED LeetCode account
-// are ranked, using the stats of that exact handle, so nobody can climb with
-// someone else's account.
+// The pod leaderboard lists everyone with an account, admins included, because
+// pod leads are students too. LeetCode numbers nobody has proven are theirs are
+// marked `verified: false`. Room boards still count verified accounts only.
 export const RANKING_METRICS = {
+  milestone: { label: "Milestone, then questions", value: (r) => r.milestone, tiebreak: (r) => r.questions },
   questions: { label: "Questions solved", value: (r) => r.questions },
   peakRating: { label: "Peak contest rating", value: (r) => r.peakRating },
   rating: { label: "Current contest rating", value: (r) => r.rating },
-  milestone: { label: "Milestone", value: (r) => r.milestone },
 };
 
 const CACHE_TTL_MS = Number(process.env.LEADERBOARD_CACHE_MS ?? 60_000);
-const cache = new Map(); // key -> { at, rows }
+let cache = null; // { at, rows } for everyone; filters and order are applied per request
 
 export function clearRankingsCache() {
-  cache.clear();
+  cache = null;
 }
 
-// Standard competition ranking: equal values share a rank (1, 2, 2, 4).
-// Ties on the main value are broken for ORDER only by a secondary value and
-// then username, so the list is stable between requests.
-export function rankRows(rows, metric) {
-  const value = RANKING_METRICS[metric].value;
-  const secondary = metric === "milestone" ? (r) => -(r.milestoneAt ?? Infinity) : (r) => r.questions ?? 0;
+// Standard competition ranking: equal students share a rank (1, 2, 2, 4). A
+// metric's `tiebreak` counts towards the rank. After that, questions and then
+// username only settle the order, so the list is stable between requests.
+// Students without a value (no contest rating yet) come last with no rank, or
+// are left out with `rankedOnly`.
+export function rankRows(rows, metric, { rankedOnly = false } = {}) {
+  const { value, tiebreak = () => 0 } = RANKING_METRICS[metric];
+  const byName = (a, b) => ((b.questions ?? 0) - (a.questions ?? 0)) || a.username.localeCompare(b.username);
   const sorted = rows
     .filter((r) => value(r) != null)
-    .sort((a, b) =>
-      (value(b) - value(a)) ||
-      (secondary(b) - secondary(a)) ||
-      a.username.localeCompare(b.username),
-    );
+    .sort((a, b) => (value(b) - value(a)) || (tiebreak(b) - tiebreak(a)) || byName(a, b));
   let rank = 0;
-  let prev;
-  return sorted.map((r, i) => {
-    const v = value(r);
-    if (i === 0 || v !== prev) rank = i + 1;
-    prev = v;
-    return { ...r, rank, value: v };
+  const ranked = sorted.map((r, i) => {
+    const prev = sorted[i - 1];
+    if (!prev || value(prev) !== value(r) || tiebreak(prev) !== tiebreak(r)) rank = i + 1;
+    return { ...r, rank, value: value(r) };
   });
+  if (rankedOnly) return ranked;
+  const unranked = rows.filter((r) => value(r) == null).sort(byName);
+  return [...ranked, ...unranked.map((r) => ({ ...r, rank: null, value: null }))];
 }
 
-export async function loadRows({ year = null, level = null, userIds = null } = {}) {
-  const userMatch = {
-    role: "student",
-    onboardingCompletedAt: { $ne: null },
-    connectedPlatforms: { $elemMatch: { platform: "leetcode", isVerified: true } },
-  };
-  if (year) userMatch["education.graduationYear"] = year;
+// `verifiedOnly` keeps to onboarded students with a verified LeetCode account.
+export async function loadRows({ userIds = null, verifiedOnly = false } = {}) {
+  // An unconfirmed email address isn't an account yet: nobody can sign in to it.
+  const userMatch = verifiedOnly
+    ? {
+        role: "student",
+        onboardingCompletedAt: { $ne: null },
+        connectedPlatforms: { $elemMatch: { platform: "leetcode", isVerified: true } },
+      }
+    : { isEmailVerified: true };
   if (userIds) userMatch._id = { $in: userIds };
 
   const users = await User.find(userMatch)
@@ -63,7 +65,7 @@ export async function loadRows({ year = null, level = null, userIds = null } = {
       .lean(),
     MilestoneAward.aggregate([
       { $match: { userId: { $in: ids } } },
-      { $group: { _id: "$userId", level: { $max: "$level" }, count: { $sum: 1 }, lastAt: { $max: "$awardedAt" } } },
+      { $group: { _id: "$userId", level: { $max: "$level" }, count: { $sum: 1 } } },
     ]),
   ]);
   const profileBy = new Map(profiles.map((p) => [String(p.userId), p]));
@@ -71,55 +73,71 @@ export async function loadRows({ year = null, level = null, userIds = null } = {
 
   const rows = [];
   for (const u of users) {
-    const handle = u.connectedPlatforms.find((p) => p.platform === "leetcode")?.username;
+    const leetcode = u.connectedPlatforms?.find((p) => p.platform === "leetcode");
+    const handle = leetcode?.username;
     const p = profileBy.get(String(u._id));
     const sameHandle = p && handle && p.handle?.toLowerCase() === handle.toLowerCase();
     const a = awardBy.get(String(u._id));
     // Awards are earned in order, so the count is the achieved level.
     const milestone = a ? Math.min(a.level, a.count) : 0;
-    if (level != null && milestone !== level) continue;
     rows.push({
       userId: u._id,
       username: u.username,
       fullname: u.fullname || "",
       avatar: u.avatar?.url || null,
       graduationYear: u.education?.graduationYear ?? null,
-      leetcode: handle,
+      leetcode: handle ?? null,
+      verified: Boolean(leetcode?.isVerified),
       questions: sameHandle ? p.stats?.totalQuestions ?? 0 : 0,
       peakRating: sameHandle && p.peakRating != null ? p.peakRating : null,
       rating: sameHandle && p.stats?.contestRating ? Math.round(p.stats.contestRating) : null,
       milestone,
-      milestoneAt: a?.lastAt ? new Date(a.lastAt).getTime() : null,
     });
   }
   return rows;
 }
 
-export async function getRankings({ metric = "questions", year = null, level = null, page = 1, limit = 25, userId = null }) {
-  const key = JSON.stringify([metric, year, level]);
-  let entry = cache.get(key);
-  if (!entry || Date.now() - entry.at > CACHE_TTL_MS) {
-    const ranked = rankRows(await loadRows({ year, level }), metric);
-    entry = { at: Date.now(), rows: ranked };
-    cache.set(key, entry);
-  }
+export async function getRankings({
+  metric = "milestone",
+  year = null,
+  level = null,
+  verified = null,
+  minQuestions = null,
+  minPeak = null,
+  page = 1,
+  limit = 25,
+  userId = null,
+}) {
+  if (!cache || Date.now() - cache.at > CACHE_TTL_MS) cache = { at: Date.now(), rows: await loadRows() };
+  const { at, rows } = cache;
+
+  const matching = rows.filter((r) =>
+    (year == null || r.graduationYear === year) &&
+    (verified == null || r.verified === verified) &&
+    (minQuestions == null || r.questions >= minQuestions) &&
+    (minPeak == null || (r.peakRating ?? 0) >= minPeak));
+  // How many students each milestone button would show with the other filters on.
+  const byLevel = {};
+  for (const r of matching) byLevel[r.milestone] = (byLevel[r.milestone] ?? 0) + 1;
+  const ranked = rankRows(level == null ? matching : matching.filter((r) => r.milestone === level), metric);
 
   const levels = await getMilestoneLevels();
   const badgeFor = (lvl) => {
     const l = levels.find((x) => x.level === lvl);
     return l ? { level: l.level, name: l.name, color: l.color } : null;
   };
-  const view = ({ milestoneAt, userId: id, ...r }) => ({ ...r, userId: id, badge: badgeFor(r.milestone) });
+  const view = (r) => ({ ...r, badge: badgeFor(r.milestone) });
 
   const start = (page - 1) * limit;
-  const me = userId ? entry.rows.find((r) => String(r.userId) === String(userId)) : null;
+  const me = userId ? ranked.find((r) => String(r.userId) === String(userId)) : null;
   return {
     metric,
-    total: entry.rows.length,
+    total: ranked.length,
+    counts: { all: matching.length, byLevel },
     page,
     limit,
-    updatedAt: new Date(entry.at),
-    entries: entry.rows.slice(start, start + limit).map(view),
+    updatedAt: new Date(at),
+    entries: ranked.slice(start, start + limit).map(view),
     me: me ? view(me) : null,
   };
 }

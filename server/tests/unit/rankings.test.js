@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../src/services/milestone.service.js", () => ({ getMilestoneLevels: vi.fn(async () => []) }));
 const { rankRows } = await import("../../src/services/rankings.service.js");
 
-const row = (username, over = {}) => ({ username, questions: 0, peakRating: null, rating: null, milestone: 0, milestoneAt: null, ...over });
+const row = (username, over = {}) => ({ username, questions: 0, peakRating: null, rating: null, milestone: 0, ...over });
 
 describe("rankRows", () => {
   it("gives tied students the same rank and skips the next ranks", () => {
@@ -16,9 +16,10 @@ describe("rankRows", () => {
     expect(ranked.map((r) => [r.username, r.rank])).toEqual([["a", 1], ["b", 2], ["c", 2], ["d", 4]]);
   });
 
-  it("leaves students without a rating off the rating boards", () => {
-    const ranked = rankRows([row("a", { peakRating: 1700 }), row("b")], "peakRating");
-    expect(ranked.map((r) => r.username)).toEqual(["a"]);
+  it("puts students without a rating last with no rank, or leaves them out", () => {
+    const rows = [row("b"), row("c", { questions: 50 }), row("a", { peakRating: 1700 })];
+    expect(rankRows(rows, "peakRating").map((r) => [r.username, r.rank])).toEqual([["a", 1], ["c", null], ["b", null]]);
+    expect(rankRows(rows, "peakRating", { rankedOnly: true }).map((r) => r.username)).toEqual(["a"]);
   });
 
   it("orders same-rating students by questions, without changing their shared rank", () => {
@@ -29,14 +30,14 @@ describe("rankRows", () => {
     expect(ranked.map((r) => [r.username, r.rank])).toEqual([["y", 1], ["x", 1]]);
   });
 
-  it("orders the milestone board by level, then who got there first", () => {
+  it("orders the milestone board by level, then questions, and ranks on both", () => {
     const ranked = rankRows([
-      row("late", { milestone: 2, milestoneAt: 2000 }),
-      row("early", { milestone: 2, milestoneAt: 1000 }),
-      row("top", { milestone: 3, milestoneAt: 5000 }),
-      row("none", { milestone: 0 }),
+      row("none", { questions: 900 }),
+      row("fewer", { milestone: 2, questions: 260 }),
+      row("top", { milestone: 3, questions: 10 }),
+      row("more", { milestone: 2, questions: 300 }),
+      row("tied", { milestone: 2, questions: 260 }),
     ], "milestone");
-    expect(ranked.map((r) => r.username)).toEqual(["top", "early", "late", "none"]);
-    expect(ranked.map((r) => r.rank)).toEqual([1, 2, 2, 4]);
+    expect(ranked.map((r) => [r.username, r.rank])).toEqual([["top", 1], ["more", 2], ["fewer", 3], ["tied", 3], ["none", 5]]);
   });
 });

@@ -19,7 +19,7 @@ router
   .route("/leaderboard")
   .get(verifyJWT, requireOnboarding, cacheFor(60, "private"), leaderboardQueryValidator(), validate, getGlobalLeaderboard);
 
-// Pod leaderboards: verified accounts only; global, by batch and by milestone.
+// Pod leaderboard: everyone with an account, with filters.
 router.get("/pod", verifyJWT, requireOnboarding, cacheFor(30, "private"), getPodRankings);
 
 router

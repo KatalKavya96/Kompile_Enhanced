@@ -11,7 +11,7 @@ export default function LeaderboardRank({ showRank }) {
   useEffect(() => {
     if (!showRank) return;
     let current = true;
-    fetchPodLeaderboard({ metric: "questions", page: 1, limit: 1 })
+    fetchPodLeaderboard({ page: 1, limit: 1 })
       .then(({ me, total }) => { if (current && me) setPlace({ rank: me.rank, total }); })
       .catch(() => {}); // the link still works without it
     return () => { current = false; };
