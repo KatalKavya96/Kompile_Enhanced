@@ -1,34 +1,30 @@
 import React, { useState } from "react";
-import { LayoutList, Diamond, Trophy, Zap } from "lucide-react";
 import Leaderboard from "./Leaderboard";
 import PodLeaderboard from "./PodLeaderboard";
+import Tabs from "../../Tabs";
 import { useLeaderboard } from "../../hooks/useLeaderboard";
 
 const tabs = [
   {
-    key: "totalQuestions",
+    id: "totalQuestions",
     label: "Total Questions",
-    icon: LayoutList,
     valueLabel: "Questions",
   },
   {
-    key: "leetcodeRating",
+    id: "leetcodeRating",
     label: "Leetcode Rating",
-    icon: Diamond,
-    valueLabel: "LC Rating",
+    valueLabel: "rating",
   },
   {
-    key: "codeforcesRating",
+    id: "codeforcesRating",
     label: "Codeforces Rating",
-    icon: Zap,
-    valueLabel: "CF Rating",
+    valueLabel: "rating",
   },
 ];
 
 const roomTabs = [...tabs, {
-  key: "contestPoints",
+  id: "contestPoints",
   label: "Contest Points",
-  icon: Trophy,
   valueLabel: "Points",
 }];
 
@@ -44,34 +40,14 @@ function RoomLeaderboard({ roomId }) {
   const [selectedTab, setSelectedTab] = useState("totalQuestions");
 
   const availableTabs = roomTabs;
-  const activeTab = availableTabs.find((t) => t.key === selectedTab);
+  const activeTab = availableTabs.find((t) => t.id === selectedTab);
 
   const { entries, page, loading, error, hasMore, nextPage, prevPage } =
     useLeaderboard({ scope, roomId, metric: selectedTab, limit: 20 });
 
   return (
     <div className="pt-8">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-bold text-foreground">Leaderboard</h1>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {availableTabs.map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              aria-pressed={selectedTab === key}
-              onClick={() => setSelectedTab(key)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-                selectedTab === key
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-card border border-border text-muted-foreground hover:border-input hover:text-foreground"
-              }`}
-            >
-              <Icon size={14} />
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <Tabs label="Rank by" tabs={availableTabs} value={selectedTab} onChange={setSelectedTab} className="mb-6" />
 
       <Leaderboard
         data={entries}
@@ -85,8 +61,8 @@ function RoomLeaderboard({ roomId }) {
         <button
           onClick={prevPage}
           disabled={page <= 1 || loading}
-          className="px-4 py-2 rounded-lg bg-card border border-border text-muted-foreground
-                     disabled:opacity-30 hover:border-input hover:text-foreground transition-all cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-card text-muted-foreground
+                     disabled:opacity-30 hover:text-foreground transition-all cursor-pointer"
         >
           ← Prev
         </button>
@@ -94,8 +70,8 @@ function RoomLeaderboard({ roomId }) {
         <button
           onClick={nextPage}
           disabled={!hasMore || loading}
-          className="px-4 py-2 rounded-lg bg-card border border-border text-muted-foreground
-                     disabled:opacity-30 hover:border-input hover:text-foreground transition-all cursor-pointer"
+          className="px-4 py-2 rounded-lg bg-card text-muted-foreground
+                     disabled:opacity-30 hover:text-foreground transition-all cursor-pointer"
         >
           Next →
         </button>

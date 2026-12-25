@@ -3,11 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { UserContext } from "../../context/UserContext";
 import { completeOnboarding, logoutUser } from "../../api/auth.api";
+import { batchOptions } from "../../lib/batch";
 import Logo from "../../components/Logo";
-
-const currentYear = new Date().getFullYear();
-// Matches the server's range: last year up to six years ahead.
-const YEARS = Array.from({ length: 8 }, (_, i) => currentYear - 1 + i);
 
 const inputClass =
   "w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors";
@@ -27,7 +24,7 @@ function Onboarding() {
   const onSubmit = async (e) => {
     e.preventDefault();
     if (!form.graduationYear || !form.leetcodeUsername.trim()) {
-      toast.error("Graduation year and LeetCode username are required");
+      toast.error("Batch and LeetCode username are required");
       return;
     }
     setSaving(true);
@@ -73,7 +70,7 @@ function Onboarding() {
         <form onSubmit={onSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="graduationYear" className="text-foreground/85 text-sm">
-              Graduation year <span className="text-brand">*</span>
+              Batch <span className="text-brand">*</span>
             </label>
             <select
               id="graduationYear"
@@ -84,11 +81,11 @@ function Onboarding() {
               className={inputClass}
             >
               <option value="" disabled>
-                Choose your year
+                Choose your batch
               </option>
-              {YEARS.map((y) => (
-                <option key={y} value={y}>
-                  {y}
+              {batchOptions(user.graduationYear).map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
                 </option>
               ))}
             </select>

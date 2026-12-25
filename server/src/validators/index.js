@@ -65,10 +65,6 @@ const userUpdateBasicInfoValidator = () => {
       .trim()
       .isLength({ max: 200 })
       .withMessage("Bio cannot exceed 200 characters"),
-    body("country").optional({ checkFalsy: true }).isString().withMessage("country must be text").bail().trim().isLength({ max: 100 }),
-    body("college").optional({ checkFalsy: true }).isString().withMessage("college must be text").bail().trim().isLength({ max: 100 }),
-    body("degree").optional({ checkFalsy: true }).isString().withMessage("degree must be text").bail().trim().isLength({ max: 100 }),
-    body("branch").optional({ checkFalsy: true }).isString().withMessage("branch must be text").bail().trim().isLength({ max: 100 }),
     body("graduationYear")
       .optional({ checkFalsy: true })
       .custom((val) => {

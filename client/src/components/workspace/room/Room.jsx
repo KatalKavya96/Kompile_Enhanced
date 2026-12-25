@@ -33,13 +33,13 @@ function Room() {
 
   return (
     <div className="flex flex-col gap-6 text-foreground">
-      <PageHeader title="Rooms" text="Practise with friends: a shared leaderboard and your own contests." />
+      <PageHeader title="Rooms" />
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <span className="flex w-full max-w-sm items-center gap-2 rounded-lg border border-border bg-card px-4 py-2.5 text-sm text-muted-foreground focus-within:border-brand">
+        <span className="flex w-full max-w-sm items-center gap-2 rounded-lg border border-transparent bg-card px-4 py-2.5 text-sm text-muted-foreground focus-within:border-brand">
           <Search className="size-[18px]" />
           <input
             type="text"
-            placeholder="Search Your Rooms"
+            placeholder="Search"
             aria-label="Search your rooms"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -52,14 +52,14 @@ function Room() {
             className="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors bg-primary text-primary-foreground hover:bg-primary-hover"
           >
             <Plus className="size-[18px]" />
-            Create Room
+            Create room
           </button>
           <button
             onClick={() => setJoinOpen(true)}
-            className="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors border border-border bg-card hover:border-input"
+            className="flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors bg-card hover:bg-accent"
           >
             <DoorOpen className="size-[18px]" />
-            Join Room
+            Join room
           </button>
         </span>
       </div>

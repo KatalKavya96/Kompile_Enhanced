@@ -3,14 +3,16 @@ import { useState, useEffect } from "react";
 import { getContests } from "../../api/events.api";
 import Calendar from "../../components/Calendar";
 import ContestCard from "../../components/ContestCard";
+import PageHeader from "../../components/PageHeader";
+import Tabs from "../../components/Tabs";
 
 // The pod tracks LeetCode first; Codeforces and CodeChef are optional.
 const PLATFORM_FILTERS = [
-  { key: "pod", label: "LeetCode, CF, CodeChef", value: "leetcode,codeforces,codechef" },
-  { key: "leetcode", label: "LeetCode", value: "leetcode" },
-  { key: "codeforces", label: "Codeforces", value: "codeforces" },
-  { key: "codechef", label: "CodeChef", value: "codechef" },
-  { key: "all", label: "All", value: null },
+  { id: "pod", label: "LeetCode, CF, CodeChef", value: "leetcode,codeforces,codechef" },
+  { id: "leetcode", label: "LeetCode", value: "leetcode" },
+  { id: "codeforces", label: "Codeforces", value: "codeforces" },
+  { id: "codechef", label: "CodeChef", value: "codechef" },
+  { id: "all", label: "All", value: null },
 ];
 
 export default function Contest() {
@@ -35,7 +37,7 @@ export default function Contest() {
           59,
         );
 
-        const platforms = PLATFORM_FILTERS.find((p) => p.key === platform)?.value;
+        const platforms = PLATFORM_FILTERS.find((p) => p.id === platform)?.value;
         const list = await getContests({
           start: monthStart.toISOString(),
           end: monthEnd.toISOString(),
@@ -62,55 +64,18 @@ export default function Contest() {
 
       {/* main content container */}
       <div className="flex-1 pt-[112px] px-4 md:px-10 pb-12 max-w-[1600px] w-full mx-auto flex flex-col">
-        {/* top controls row */}
-        <div className="flex flex-col sm:flex-row items-center gap-4 mb-6 relative z-10 w-full">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Platforms">
-            {PLATFORM_FILTERS.map((p) => (
-              <button
-                key={p.key}
-                aria-pressed={platform === p.key}
-                onClick={() => setPlatform(p.key)}
-                className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
-                  platform === p.key
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-card border border-border text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          {/* search bar */}
-          {/* <div className="flex-1 max-w-md bg-card border border-border rounded-lg px-4 py-2.5 flex items-center shadow-sm">
-            <span className="text-subtle-foreground mr-3">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="14"
-                height="14"
-                fill="currentColor"
-                viewBox="0 0 16 16"
-              >
-                <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" />
-              </svg>
-            </span>
-            <input
-              type="text"
-              placeholder="Search Contests"
-              className="bg-transparent border-none outline-none text-sm w-full text-foreground placeholder-subtle-foreground"
-            />
-          </div> */}
-        </div>
+        <PageHeader title="Contests" />
+        <Tabs label="Platforms" tabs={PLATFORM_FILTERS} value={platform} onChange={setPlatform} className="mb-8 mt-4" />
 
-        {/* layout */}
-        <div className="flex w-full gap-6 items-stretch xl:h-[calc(100vh-180px)] xl:min-h-[600px] max-xl:flex-col-reverse">
-          <div className="flex w-full xl:w-[400px] max-xl:max-h-[32rem] rounded-xl border border-border bg-card flex-shrink-0 flex-col overflow-hidden h-full">
-            <div className="px-6 py-5 border-b border-border flex-shrink-0">
+        <div className="flex w-full gap-6 items-stretch xl:h-[calc(100vh-240px)] xl:min-h-[600px] max-xl:flex-col-reverse">
+          <div className="flex w-full xl:w-[400px] max-xl:max-h-[32rem] rounded-xl border border-(--panel-edge) bg-card flex-shrink-0 flex-col overflow-hidden h-full">
+            <div className="px-7 pt-7 pb-2 flex-shrink-0">
               <h2 className="text-base font-semibold text-muted-foreground">
                 Upcoming contests
               </h2>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto px-7 pb-5 divide-y divide-border custom-scrollbar">
               {loading ? (
                 <div className="flex justify-center items-center h-32">
                   <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-input"></div>
@@ -150,11 +115,11 @@ export default function Contest() {
 
           <div className="flex-1 relative h-full max-xl:min-w-0 max-xl:h-[32rem] max-xl:flex-none">
             {loading ? (
-              <div className="flex justify-center items-center h-full rounded-xl border border-border bg-card">
+              <div className="flex justify-center items-center h-full rounded-xl border border-(--panel-edge) bg-card">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-input"></div>
               </div>
             ) : error ? (
-              <div className="flex justify-center items-center h-full rounded-xl border border-border bg-card text-destructive text-sm">
+              <div className="flex justify-center items-center h-full rounded-xl border border-(--panel-edge) bg-card text-destructive text-sm">
                 Failed to load contests: {error}
               </div>
             ) : (

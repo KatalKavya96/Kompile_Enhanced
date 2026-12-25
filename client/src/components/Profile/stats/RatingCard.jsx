@@ -37,7 +37,7 @@ export default function RatingCard({ ratings }) {
     <Card>
       <div className="mb-4 flex flex-wrap items-start gap-x-8 gap-y-3">
         <div>
-          <h2 className="text-base font-semibold text-muted-foreground">Rating</h2>
+          <h2 className="text-sm font-medium text-muted-foreground">Rating</h2>
           <p className="text-2xl font-bold">{contest.rating}</p>
         </div>
         <div className="min-w-0 flex-1 text-sm">
@@ -54,7 +54,7 @@ export default function RatingCard({ ratings }) {
                 aria-label={PLATFORMS[r.key].name}
                 title={PLATFORMS[r.key].name}
                 onClick={() => { setPlatform(r.key); setHovered(null); }}
-                className={`cursor-pointer rounded-lg border p-2 ${r.key === key ? "border-brand bg-brand/10" : "border-border hover:bg-foreground/5"}`}
+                className={`cursor-pointer rounded-lg p-2 ${r.key === key ? "bg-foreground/10" : "opacity-60 hover:opacity-100"}`}
               >
                 <PlatformLogo platform={r.key} className="size-4" />
               </button>
@@ -72,8 +72,8 @@ export default function RatingCard({ ratings }) {
           >
             <defs>
               <linearGradient id="rating-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="var(--brand)" stopOpacity={0.03} />
+                <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.2} />
+                <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <XAxis dataKey="startTime" hide />
@@ -85,7 +85,7 @@ export default function RatingCard({ ratings }) {
               tick={{ fill: "var(--subtle-foreground)", fontSize: 12 }}
             />
             <Tooltip content={() => null} cursor={{ stroke: "var(--input)" }} />
-            <Area type="monotone" dataKey="rating" stroke="var(--brand)" strokeWidth={2.5} fill="url(#rating-fill)" isAnimationActive={false} />
+            <Area type="monotone" dataKey="rating" stroke="var(--brand)" strokeWidth={2} fill="url(#rating-fill)" isAnimationActive={false} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

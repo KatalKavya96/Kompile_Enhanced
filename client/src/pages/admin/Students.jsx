@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import { BadgeCheck, Download, X } from "lucide-react";
 import { downloadProgress, listStudents, getStudent, setStudentLeetcode } from "../../api/admin.api.js";
+import { batchLabel, batchOptions } from "../../lib/batch.js";
 import { card, input, primary, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 import StudentList from "./StudentList.jsx";
@@ -144,7 +145,10 @@ function Students({ onRosterChanged }) {
           <option value="true">LeetCode verified</option>
           <option value="false">Not verified</option>
         </select>
-        <input name="year" value={filters.year} onChange={set} placeholder="Grad year" inputMode="numeric" className={`${input} w-28`} />
+        <select name="year" aria-label="Batch" value={filters.year} onChange={set} className={input}>
+          <option value="">All batches</option>
+          {batchOptions().map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        </select>
         <button onClick={download} disabled={downloading} className={`${ghost} inline-flex items-center gap-2`}>
           <Download size={14} /> {downloading ? "Preparing..." : "Download everyone (CSV)"}
         </button>
@@ -154,7 +158,7 @@ function Students({ onRosterChanged }) {
           <table className="w-full text-sm">
             <thead className="text-xs uppercase text-subtle-foreground text-left">
               <tr>
-                {["Student", "Group", "Year", "LeetCode", "Questions", "Peak", "Predicted", "Achieved", "Last active", "Last sync"].map((h) => (
+                {["Student", "Group", "Batch", "LeetCode", "Questions", "Peak", "Predicted", "Achieved", "Last active", "Last sync"].map((h) => (
                   <th key={h} className="px-5 py-4 font-medium">{h}</th>
                 ))}
               </tr>
@@ -167,7 +171,7 @@ function Students({ onRosterChanged }) {
                     <p className="text-xs text-subtle-foreground">{s.email}</p>
                   </td>
                   <td className="px-5 whitespace-nowrap">{s.group || "-"}</td>
-                  <td className="px-5">{s.graduationYear ?? "-"}</td>
+                  <td className="px-5 whitespace-nowrap">{batchLabel(s.graduationYear) || "-"}</td>
                   <td className="px-5">
                     <span className="inline-flex whitespace-nowrap items-center gap-1">
                       {s.leetcode?.handle || "-"}

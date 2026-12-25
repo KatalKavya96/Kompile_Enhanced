@@ -114,7 +114,7 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
         </div>
         <div className="text-right">
           <p className="font-medium">{status}</p>
-          {deadline && <p role="timer" className="font-mono text-sm tabular-nums">{timeRemaining(deadline, now)}</p>}
+          {deadline && <p role="timer" className="font-mono text-sm">{timeRemaining(deadline, now)}</p>}
           {status === "Live" && data?.canEndContest && (
             <button type="button" onClick={endContest} disabled={ending}
               className={`${outlineButton} mt-2 text-destructive`}>

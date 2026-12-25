@@ -1,10 +1,14 @@
+import { useContext } from "react";
 import MyWorkspace from "../../components/workspace/MyWorkspace";
 import PageHeader from "../../components/PageHeader";
+import { UserContext } from "../../context/UserContext";
 
 export default function WorkspaceHome() {
+  const { user } = useContext(UserContext);
+  const firstName = user.fullname?.split(" ")[0];
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Welcome to your workspace" text="Your sheets, company questions and bookmarks in one place." />
+    <div className="flex flex-col gap-8">
+      <PageHeader title={firstName ? `Hi, ${firstName}` : "Home"} />
       <MyWorkspace />
     </div>
   );

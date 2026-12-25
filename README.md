@@ -110,7 +110,7 @@ Open [localhost:5173](http://localhost:5173). On a fresh database, run `npm run 
 
 ## Upgrading an existing database
 
-Phase 1 added onboarding. Every student must give a graduation year and a LeetCode username before using the app. To mark existing students who already have both, run a dry run first and then apply it.
+Phase 1 added onboarding. Every student must give a batch and a LeetCode username before using the app. To mark existing students who already have both, run a dry run first and then apply it.
 
 ```bash
 cd server
@@ -139,7 +139,7 @@ Awards are permanent and can't be edited or deleted. After a student's first awa
 Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has five sections:
 - **Reviews:** approve milestone requests, or decline them with a note.
 - **Newton scores:** create contests and mocks, then upload a CSV with `email` (or `username`) and `score` columns.
-- **Students:** search and filter, see each student's progress and history, and change a locked LeetCode account with a reason. Upload the official student list (`email`, and optionally `name`, `group`, `graduation year`) to see who hasn't joined, and download everyone's progress as a CSV.
+- **Students:** search and filter, see each student's progress and history, and change a locked LeetCode account with a reason. Upload the official student list (`email`, and optionally `name`, `group`, `batch`, such as 2024-28) to see who hasn't joined, and download everyone's progress as a CSV.
 - **Audit log:** a read-only list of every sensitive change.
 - **Setup:** checks from the live server, such as whether it can reach LeetCode and when the last nightly sync ran.
 
@@ -147,7 +147,7 @@ Every admin API checks the role on the server and is never cached. Make someone 
 
 ## Leaderboards
 
-The Community page shows the pod leaderboard. You can rank students by questions solved, peak rating, current rating or milestone, and filter by batch (graduation year) or milestone. Only onboarded students with a verified LeetCode account are ranked, using that account's own stats. Admins aren't ranked. Tied students share a rank (1, 2, 2, 4), and each student always sees their own rank. Results are cached for 60 seconds (`LEADERBOARD_CACHE_MS`), and the cache is cleared whenever a milestone is awarded.
+The Community page shows the pod leaderboard. You can rank students by questions solved, peak rating, current rating or milestone, and filter by batch or milestone. Only onboarded students with a verified LeetCode account are ranked, using that account's own stats. Admins aren't ranked. Tied students share a rank (1, 2, 2, 4), and each student always sees their own rank. Results are cached for 60 seconds (`LEADERBOARD_CACHE_MS`), and the cache is cleared whenever a milestone is awarded.
 
 ## Contest calendar and resources
 

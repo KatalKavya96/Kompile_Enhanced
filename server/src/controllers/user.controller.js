@@ -16,11 +16,11 @@ import {
 // What anyone may see about a student. Email, role, sign-in details and
 // onboarding state stay private to the student and admins.
 const PUBLIC_FIELDS =
-  "username fullname avatar bio country education connectedPlatforms.platform connectedPlatforms.username connectedPlatforms.isVerified stats createdAt";
+  "username fullname avatar bio education.graduationYear connectedPlatforms.platform connectedPlatforms.username connectedPlatforms.isVerified stats createdAt";
 
 function parseGraduationYear(value, { required }) {
   if (value === undefined || value === null || value === "") {
-    if (required) throw new ApiError(400, "Graduation year is required");
+    if (required) throw new ApiError(400, "Batch is required");
     return undefined;
   }
   const year = Number(value);
@@ -111,10 +111,6 @@ const updateBasicInfo = asyncHandler(async (req, res) => {
     firstName,
     lastName,
     bio,
-    country,
-    college,
-    degree,
-    branch,
     graduationYear,
     leetcodeUsername,
     leetcodeusername,
@@ -129,13 +125,8 @@ const updateBasicInfo = asyncHandler(async (req, res) => {
   if (firstName !== undefined)
     user.fullname = `${firstName} ${lastName || ""}`.trim();
   if (bio !== undefined) user.bio = bio;
-  if (country !== undefined) user.country = country;
 
-  //education
   if (!user.education) user.education = {};
-  if (college !== undefined) user.education.institution = college;
-  if (degree !== undefined) user.education.degree = degree;
-  if (branch !== undefined) user.education.branch = branch;
   if (graduationYear !== undefined && graduationYear !== "") {
     user.education.graduationYear = parseGraduationYear(graduationYear, { required: true });
   }

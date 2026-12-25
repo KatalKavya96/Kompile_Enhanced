@@ -1,4 +1,5 @@
 import SheetBack from "./SheetBack";
+import PageHeader from "../../PageHeader";
 import SheetLoading from "./SheetLoading";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Play, Star } from "lucide-react";
@@ -42,7 +43,7 @@ function PracticeQuestion({ question, onChange }) {
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-background px-5 py-4 hover:border-brand/60">
+    <li className="flex flex-wrap items-center gap-4 py-3.5">
       <QuestionCompletionCheckbox
         title={title}
         completed={completed}
@@ -90,15 +91,15 @@ function PracticePart({ part, parentLabel, onChange }) {
     summary.current.focus();
   }
   return (
-    <details ref={details} className="panel p-0 hover:border-brand/60">
-      <summary ref={summary} className={`flex cursor-pointer list-none flex-wrap items-center gap-3 rounded-xl px-6 py-5 text-foreground max-sm:px-5 [&::-webkit-details-marker]:hidden ${focusClass}`}>
+    <details ref={details} className="group/part">
+      <summary ref={summary} className={`flex cursor-pointer list-none flex-wrap items-center gap-3 py-5 text-foreground [&::-webkit-details-marker]:hidden ${focusClass}`}>
         <span className="flex-1 font-semibold">{part.code}. {part.name}</span>
-        <span className="text-sm tabular-nums text-muted-foreground">{part.solved} / {part.total} completed</span>
+        <span className="text-sm text-muted-foreground">{part.solved} / {part.total}</span>
         <ChevronDown size={16} aria-hidden="true" />
       </summary>
-      <div className="space-y-3 px-6 pb-6 max-sm:px-4">
+      <div className="divide-y divide-border pb-6">
         {part.questions.length > 0 && (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-border">
             {part.questions.map((question) => (
               <PracticeQuestion key={question._id} question={question} onChange={onChange} />
             ))}
@@ -173,7 +174,7 @@ function SheetContent({ slug }) {
   if (error || !data) {
     return (
       <>
-        <SheetBack to="/workspace/sheets">Back to My Sheets</SheetBack>
+        <SheetBack to="/workspace/sheets">Sheets</SheetBack>
         {error ? <p role="alert">{error}</p> : <SheetLoading />}
       </>
     );
@@ -187,27 +188,30 @@ function SheetContent({ slug }) {
   ), 0);
 
   return (
-    <div className="space-y-4">
-      <SheetBack to="/workspace/sheets">Back to My Sheets</SheetBack>
-      <header className="panel">
-        <h1 className="mb-2 text-3xl font-extrabold tracking-tight max-sm:text-2xl text-foreground">{sheet.name}</h1>
-        <p className="text-muted-foreground">{sheet.description}</p>
-        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-foreground/85">
-          <span>{solved} / {sheet.totalQuestions} completed</span>
-          <span>{bookmarked} bookmarked</span>
-          {/^https?:\/\//.test(sheet.source) && (
-            <a href={sheet.source} target="_blank" rel="noopener noreferrer" className={`rounded text-brand hover:underline ${focusClass}`}>
-              Course link
-            </a>
-          )}
-        </div>
-      </header>
+    <div>
+      <SheetBack to="/workspace/sheets">Sheets</SheetBack>
+      <PageHeader
+        title={sheet.name}
+        text={
+          <span className="flex flex-wrap gap-x-5 gap-y-1">
+            <span>{solved} of {sheet.totalQuestions} solved</span>
+            <span>{bookmarked} bookmarked</span>
+            {/^https?:\/\//.test(sheet.source) && (
+              <a href={sheet.source} target="_blank" rel="noopener noreferrer" className={`rounded text-brand hover:underline ${focusClass}`}>
+                Course link
+              </a>
+            )}
+          </span>
+        }
+      />
+      <div className="panel mt-8 divide-y divide-border py-2">
       {parts.map((part) => <PracticePart
         key={part._id}
         part={part}
         parentLabel="sheet overview"
         onChange={updateQuestion}
       />)}
+      </div>
     </div>
   );
 }

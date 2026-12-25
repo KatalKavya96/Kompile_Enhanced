@@ -13,7 +13,7 @@ export default function ThemeToggle({ className }) {
       aria-label={label}
       title={label}
       className={cn(
-        "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:text-foreground",
+        "flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground",
         className,
       )}
     >

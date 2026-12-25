@@ -84,7 +84,7 @@ function StudentList({ onChanged }) {
         </div>
       </div>
       <p className="text-xs text-subtle-foreground">
-        CSV columns: <code>email</code>, and optionally <code>name</code>, <code>group</code> and <code>graduation year</code>. Uploading again adds new people and updates the rest.
+        CSV columns: <code>email</code>, and optionally <code>name</code>, <code>group</code> and <code>batch</code> (such as 2024-28). Uploading again adds new people and updates the rest.
       </p>
       {result && (
         <p className="text-sm text-foreground/85">

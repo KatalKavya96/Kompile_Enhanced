@@ -107,19 +107,7 @@ export default function CompanyDashboard() {
   return (
     <div className="flex flex-col gap-6 text-foreground">
       {company && (
-        <CompanyHero company={company}>
-          <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
-            <span className="text-brand bg-brand/10 px-3 py-1.5 rounded-full border border-brand/20">
-              UPDATED WEEKLY
-            </span>
-            <span className="text-muted-foreground bg-foreground/5 px-3 py-1.5 rounded-full border border-border">
-              {loading ? "…" : `${company.totalQuestions ?? questions.length}+ TOTAL`}
-            </span>
-            <span className="text-success bg-success/10 px-3 py-1.5 rounded-full border border-success/20">
-              {company.solvedCount ?? 0} / {company.totalQuestions ?? 0} SOLVED
-            </span>
-          </div>
-        </CompanyHero>
+        <CompanyHero company={company} />
       )}
 
       {!loading && (

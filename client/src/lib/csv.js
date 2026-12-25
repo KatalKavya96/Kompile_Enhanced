@@ -1,3 +1,5 @@
+import { graduationYearFromBatch } from "./batch.js";
+
 // Small CSV reader for score uploads: handles quoted fields, "" escapes,
 // CRLF line endings and a header row. Returns { headers, rows }.
 export function parseCsv(text) {
@@ -46,11 +48,14 @@ export function toScoreRows(rows) {
 // Maps CSV rows to the student list. Accepts common column names.
 export function toRosterRows(rows) {
   const pick = (r, ...names) => names.map((n) => r[n]).find(Boolean) || undefined;
-  const students = rows.map((r) => ({
+  const students = rows.map((r) => {
+    const batch = graduationYearFromBatch(r.batch);
+    return {
     email: pick(r, "email", "email address", "college email"),
     name: pick(r, "name", "full name", "student name"),
-    group: pick(r, "group", "section", "batch", "delegate"),
-    graduationYear: pick(r, "graduation year", "grad year", "year"),
-  }));
+    group: pick(r, "group", "section", "delegate") || (batch ? undefined : r.batch || undefined),
+    graduationYear: pick(r, "graduation year", "grad year", "year") || batch,
+    };
+  });
   return { ok: students.filter((s) => s.email), skipped: students.filter((s) => !s.email).length };
 }
