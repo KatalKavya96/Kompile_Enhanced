@@ -21,6 +21,7 @@ const Onboarding = lazy(() => import("./pages/auth/Onboarding.jsx"));
 const Profile = lazy(() => import("./pages/profile/Profile.jsx"));
 const CompanyDashboard = lazy(() => import("./pages/CompanyWiseKit/CompanyDashboard.jsx"));
 const Contest = lazy(() => import("./pages/event/Contest.jsx"));
+const PublicContests = lazy(() => import("./pages/event/PublicContests.jsx"));
 const Workspace = lazy(() => import("./pages/Workspace/Workspace.jsx"));
 const WorkspaceHome = lazy(() => import("./pages/Workspace/WorkspaceHome.jsx"));
 const UserData = lazy(() => import("./components/Profile/UserData.jsx"));
@@ -162,7 +163,7 @@ function App() {
             </PublicRoute>
           }
         />
-        <Route path="/events" element={<Contest />} />
+        <Route path="/events" element={<PublicContests />} />
         <Route path="/verify-email" element={<EmailVerification />} />
         <Route path="/verify-email/:token" element={<EmailVerification />} />
         <Route
@@ -246,6 +247,7 @@ function App() {
           <Route path="bookmarks" element={<Bookmarks />} />
           <Route path="assignments" element={<Assignments key="assignments" />} />
           <Route path="juspay-oa" element={<Assignments key="juspay-oa" section="juspay-oa" />} />
+          <Route path="calendar" element={<Contest />} />
           <Route path="milestones" element={<Milestones />} />
           <Route path="resources" element={<Practice tab="resources" />} />
           <Route path="admin" element={<AdminRoute><AdminConsole /></AdminRoute>} />

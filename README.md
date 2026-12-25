@@ -180,7 +180,7 @@ Accounts with the admin role carry an "LCC Admin" tag beside their name on the l
 
 ## Contest calendar and resources
 
-The contest calendar shows LeetCode contests, in India time. The server reads them from LeetCode when it starts and every 6 hours, so it needs no key, and keeps the last ones it read if LeetCode doesn't answer. LeetCode announces only its next two contests, so later ones appear as they are announced. The API accepts `platforms=leetcode` and returns at most 100 days per request.
+The contest calendar shows LeetCode contests, in India time. Students open it from **Calendar** in the sidebar (`/workspace/calendar`); visitors see the same page at `/events`, which sends anyone signed in to the workspace. The server reads them from LeetCode when it starts and every 6 hours, so it needs no key, and keeps the last ones it read if LeetCode doesn't answer. LeetCode announces only its next two contests, so later ones appear as they are announced. The API accepts `platforms=leetcode` and returns at most 100 days per request.
 
 The Practice page has three tabs: Sheets (`/workspace/sheets`), Companies (`/workspace/company-kit`) and Resources (`/workspace/resources`). Each tab keeps the address it had as a separate page. Admins add and remove the Newton OA and other links on the Resources tab. Only http(s) links are accepted, and every change is audited. Room leaderboards for LeetCode metrics list only students with a verified LeetCode account, and no admins.
 
