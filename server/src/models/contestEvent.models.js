@@ -2,7 +2,8 @@ import { Schema, model } from "mongoose";
 
 const contestEventSchema = new Schema(
   {
-    externalId: { type: Number, required: true, unique: true },
+    // Where it came from and its name there, such as leetcode:weekly-contest-480.
+    externalId: { type: String, required: true, unique: true },
     event: { type: String, required: true },
     resource: { type: String, required: true },
     host: { type: String, default: "" },

@@ -202,11 +202,11 @@ export async function addSampleStudents() {
     });
     await Announcement.create({ text: "OA 3 is on Saturday at 10 AM (sample).\nKeep your student ID with you.", createdBy: admin._id });
     await ContestEvent.insertMany(
-      [["leetcode.com", "Weekly Contest (sample)", 2], ["codeforces.com", "Codeforces Round (sample)", 4], ["codechef.com", "Starters (sample)", 6]]
-        .map(([resource, event, days], i) => {
-          const start = new Date(today().getTime() + days * DAY + 15 * 60 * 60 * 1000);
-          return { externalId: i + 1, event, resource, host: resource, href: `https://${resource}/contest/`, start, end: new Date(start.getTime() + 2 * 60 * 60 * 1000), duration: 7200 };
-        }),
+      [["Weekly Contest (sample)", 2, "08:00"], ["Biweekly Contest (sample)", 8, "20:00"]].map(([event, days, time], i) => {
+        const day = new Date(Date.now() + days * DAY).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+        const start = new Date(`${day}T${time}:00+05:30`);
+        return { externalId: `sample:${i + 1}`, event, resource: "leetcode.com", host: "leetcode.com", href: "https://leetcode.com/contest/", start, end: new Date(start.getTime() + 90 * 60 * 1000), duration: 5400 };
+      }),
     );
   } finally {
     await mongoose.disconnect();

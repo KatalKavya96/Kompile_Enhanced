@@ -74,8 +74,6 @@ Object.assign(process.env, {
   GOOGLE_CLIENT_ID: "",
   GOOGLE_CLIENT_SECRET: "",
   RESEND_API_KEY: "",
-  CLIST_USERNAME: "",
-  CLIST_API_KEY: "",
   NIGHTLY_SYNC: "off", // the sample students don't exist on LeetCode
 });
 

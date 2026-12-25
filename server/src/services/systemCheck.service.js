@@ -64,7 +64,7 @@ export async function systemChecks({ req, now = new Date() }) {
     {
       name: "Contest calendar",
       ok: contests > 0,
-      detail: contests ? `${contests} upcoming contests` : "No upcoming contests. Check the CLIST keys",
+      detail: contests ? `${contests} upcoming contests` : "No upcoming contests. The list is read from LeetCode when the server starts and every 6 hours",
     },
     {
       name: "Your IP address",
