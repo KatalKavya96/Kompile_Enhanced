@@ -75,5 +75,5 @@ Measured on 25 December 2026 with 600 made-up students, 60 ms between server and
 ## Keeping it running
 
 - **Backups:** free Atlas clusters aren't backed up by default. Once a week, run `mongodump --uri "$MONGO_URL"` and keep the file private. Awards and scores exist nowhere else.
-- **Updates:** a merge to `main` deploys by itself once CI passes. If a deploy misbehaves, roll back from the service's Events page in Render.
+- **Updates:** a merge to `main` deploys by itself once CI passes. CI also builds and starts the site from `render.yaml` on a throwaway database and opens every page in Chrome (`npm run test:release` in `server`). When you add a setting marked `sync: false`, enter it in Render before merging. If a deploy misbehaves, roll back from the service's Events page in Render.
 - **Existing database:** if it was seeded before 22 December 2026, run `npm run migrate:milestone-mocks -- --apply` once.

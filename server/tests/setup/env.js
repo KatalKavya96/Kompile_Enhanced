@@ -1,5 +1,9 @@
 // Test-only configuration. Values are dummies; nothing here reaches a real service.
 process.env.NODE_ENV = "test";
+// A developer's server/.env is still read, and may hold the live database's
+// address or the mail key. A value set here wins over that file.
+process.env.MONGO_URL = "mongodb://127.0.0.1:1/tests-never-use-this";
+process.env.RESEND_API_KEY = "";
 process.env.ACCESS_TOKEN_SECRET ||= "test-access-secret";
 process.env.ACCESS_TOKEN_EXPIRY ||= "1h";
 process.env.REFRESH_TOKEN_SECRET ||= "test-refresh-secret";
