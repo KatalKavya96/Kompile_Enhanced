@@ -179,7 +179,7 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
                   {data.standings.map((entry) => (
                     <tr key={entry.userId}>
                       <td className="p-2">{entry.rank}</td>
-                      <th scope="row" className="p-2 font-medium"><StudentName name={entry.username} level={entry.milestone} /></th>
+                      <th scope="row" className="p-2 font-medium"><StudentName name={entry.username} level={entry.milestone} admin={entry.lccAdmin} /></th>
                       <td className="p-2">{entry.solved}</td>
                       <td className="p-2">{entry.points}</td>
                     </tr>
@@ -267,7 +267,7 @@ export default function RoomContest({ roomId, roomDetail, onPermissionChange }) 
           <ul className="mt-3 space-y-2">
             {roomDetail.members.map((member) => (
               <li key={member.userId} className="flex flex-wrap items-center justify-between gap-2">
-                <span className="min-w-0"><StudentName name={member.username} level={member.milestone} /> {member.role === "admin" && <span className="ml-1 text-sm text-brand">Admin</span>}</span>
+                <span className="min-w-0"><StudentName name={member.username} level={member.milestone} admin={member.lccAdmin} /> {member.role === "admin" && <span className="ml-1 text-sm text-brand">Room admin</span>}</span>
                 {roomDetail.viewerRole === "admin" && member.role === "member" && (
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={member.canCreateContests} disabled={pendingPermission !== null}

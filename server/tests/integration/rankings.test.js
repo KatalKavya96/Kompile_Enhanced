@@ -109,6 +109,19 @@ describe("pod leaderboards", () => {
     expect(board.data.entries[0]).toMatchObject({ username: m2.username, milestone: 2, badge: { level: 2, name: "Milestone 2" } });
   });
 
+  it("tags LCC admins, and nobody can tag themselves", async () => {
+    const admin = await ranked({ questions: 10, role: "admin" });
+    const student = await ranked({ questions: 20 });
+    const agent = await loginAs(app, student);
+    await agent.put("/api/v1/users/update-basic-info").send({ lccAdmin: true, role: "admin", bio: "hi" });
+    const tags = (await get(agent)).data.entries.map((e) => [e.username, e.lccAdmin]);
+    expect(tags).toEqual([[student.username, false], [admin.username, true]]);
+    const profile = async (u) => (await agent.get(`/api/v1/users/profile/${u.username}`)).body.data.user;
+    expect(await profile(admin)).toMatchObject({ lccAdmin: true });
+    expect(await profile(admin)).not.toHaveProperty("email");
+    expect(await profile(student)).toMatchObject({ lccAdmin: false });
+  });
+
   it("paginates and keeps the viewer's own rank on every page", async () => {
     const users = [];
     for (let i = 0; i < 7; i += 1) users.push(await ranked({ questions: 100 + i }));

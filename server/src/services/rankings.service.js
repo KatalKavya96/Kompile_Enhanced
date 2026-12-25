@@ -54,7 +54,7 @@ export async function loadRows({ userIds = null, verifiedOnly = false } = {}) {
   if (userIds) userMatch._id = { $in: userIds };
 
   const users = await User.find(userMatch)
-    .select("username fullname avatar education.graduationYear connectedPlatforms")
+    .select("username fullname role avatar education.graduationYear connectedPlatforms")
     .lean();
   if (!users.length) return [];
   const ids = users.map((u) => u._id);
@@ -87,6 +87,7 @@ export async function loadRows({ userIds = null, verifiedOnly = false } = {}) {
       avatar: u.avatar?.url || null,
       graduationYear: u.education?.graduationYear ?? null,
       leetcode: handle ?? null,
+      lccAdmin: u.role === "admin",
       verified: Boolean(leetcode?.isVerified),
       questions: sameHandle ? p.stats?.totalQuestions ?? 0 : 0,
       peakRating: sameHandle && p.peakRating != null ? p.peakRating : null,

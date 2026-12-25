@@ -88,7 +88,7 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
         </div>
         {badge && <MilestoneBadge level={badge.level} label={badge.name} size={84} className="relative -mt-10 mb-1 drop-shadow-lg" />}
         <h1 className="flex max-w-full justify-center text-xl font-bold tracking-tight">
-          <StudentName name={userData.name} level={badge?.level} badge={false} />
+          <StudentName name={userData.name} level={badge?.level} badge={false} admin={userData.lccAdmin} />
         </h1>
         {userData.username && <p className="max-w-full truncate text-sm text-muted-foreground">@{userData.username}</p>}
         {userData.graduationYear && (

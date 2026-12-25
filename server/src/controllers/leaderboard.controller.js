@@ -5,14 +5,16 @@ import { buildLeaderboard, buildRoomContestLeaderboard } from "../services/leade
 import { RoomMember } from "../models/roomMember.models.js";
 import { loadRows, rankRows } from "../services/rankings.service.js";
 import { earnedLevels } from "../services/milestone.service.js";
+import { lccAdmins } from "../services/lccAdmin.service.js";
 
 // Room boards for LeetCode numbers use the verified accounts only,
 // unlike the pod leaderboard. Codeforces stays as before (optional, not verified).
 const VERIFIED_ROOM_METRICS = { totalQuestions: "questions", leetcodeRating: "rating" };
 
-async function withMilestones(entries) {
-  const levelOf = await earnedLevels(entries.map((e) => e.userId));
-  return entries.map((e) => ({ ...e, milestone: levelOf(e.userId) }));
+async function withNameTags(entries) {
+  const ids = entries.map((e) => e.userId);
+  const [levelOf, isLccAdmin] = await Promise.all([earnedLevels(ids), lccAdmins(ids)]);
+  return entries.map((e) => ({ ...e, milestone: levelOf(e.userId), lccAdmin: isLccAdmin(e.userId) }));
 }
 
 // Kept for older clients. LeetCode metrics count verified accounts only; the
@@ -33,7 +35,7 @@ export const getGlobalLeaderboard = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(
-      new ApiResponse(200, await withMilestones(leaderboard), "Leaderboard fetched successfully"),
+      new ApiResponse(200, await withNameTags(leaderboard), "Leaderboard fetched successfully"),
     );
 });
 
@@ -70,6 +72,6 @@ export const getRoomLeaderboard = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(
-      new ApiResponse(200, await withMilestones(leaderboard), "Leaderboard fetched successfully"),
+      new ApiResponse(200, await withNameTags(leaderboard), "Leaderboard fetched successfully"),
     );
 });

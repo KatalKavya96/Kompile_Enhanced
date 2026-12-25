@@ -133,7 +133,7 @@ function Navbar() {
               <div className="absolute right-0 mt-2 w-52 bg-card border border-border rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
                 <div className="px-4 py-3 border-b border-border">
                   <p className="text-foreground text-sm font-semibold truncate">
-                    <StudentName name={displayName} level={user.milestone} />
+                    <StudentName name={displayName} level={user.milestone} admin={user.role === "admin"} />
                   </p>
                   <p className="text-subtle-foreground text-xs truncate mt-0.5">
                     {user.email}
@@ -234,7 +234,7 @@ function Navbar() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-foreground text-sm font-semibold truncate">
-                    <StudentName name={displayName} level={user.milestone} />
+                    <StudentName name={displayName} level={user.milestone} admin={user.role === "admin"} />
                   </p>
                   <p className="text-subtle-foreground text-xs truncate">{user.email}</p>
                 </div>

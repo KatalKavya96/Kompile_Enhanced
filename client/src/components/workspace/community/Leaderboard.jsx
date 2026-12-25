@@ -20,7 +20,7 @@ function Leaderboard({ data = [], valueLabel = "Score", loading = false, error =
             </td>
             <td className="py-4 font-medium">
               <Link to={`/workspace/profile/${user.username}`} className="hover:text-brand">
-                <StudentName name={user.username} level={user.milestone} />
+                <StudentName name={user.username} level={user.milestone} admin={user.lccAdmin} />
               </Link>
             </td>
             <td className="whitespace-nowrap px-6 py-4 text-right font-semibold max-sm:px-4">

@@ -9,6 +9,7 @@ import {
   leaveRoom,
 } from "../services/room.service.js";
 import { earnedLevels } from "../services/milestone.service.js";
+import { lccAdmins } from "../services/lccAdmin.service.js";
 
 export const createRoom = asyncHandler(async (req, res) => {
   const { name, maxMembers } = req.body;
@@ -70,7 +71,8 @@ export const getRoomDetail = asyncHandler(async (req, res) => {
   const members = await RoomMember.find({ roomId })
     .populate("userId", "username avatar")
     .lean();
-  const levelOf = await earnedLevels(members.filter((m) => m.userId).map((m) => m.userId._id));
+  const ids = members.filter((m) => m.userId).map((m) => m.userId._id);
+  const [levelOf, isLccAdmin] = await Promise.all([earnedLevels(ids), lccAdmins(ids)]);
 
   return res.status(200).json(
     new ApiResponse(
@@ -84,6 +86,7 @@ export const getRoomDetail = asyncHandler(async (req, res) => {
           username: m.userId.username,
           avatar: m.userId.avatar,
           milestone: levelOf(m.userId._id),
+          lccAdmin: isLccAdmin(m.userId._id),
           role: m.role,
           canCreateContests: Boolean(m.canCreateContests),
           joinedAt: m.joinedAt,
