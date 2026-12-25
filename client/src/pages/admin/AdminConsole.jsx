@@ -4,6 +4,7 @@ import ReviewQueue from "./ReviewQueue.jsx";
 import NewtonScores from "./NewtonScores.jsx";
 import Students from "./Students.jsx";
 import AuditLog from "./AuditLog.jsx";
+import Setup from "./Setup.jsx";
 import { card, primary, ghost } from "./ui.js";
 
 const TABS = [
@@ -11,6 +12,7 @@ const TABS = [
   { id: "scores", label: "Newton scores" },
   { id: "students", label: "Students" },
   { id: "audit", label: "Audit log" },
+  { id: "setup", label: "Setup" },
 ];
 
 function Stat({ label, value }) {
@@ -31,8 +33,9 @@ function AdminConsole() {
   return (
     <div className="max-w-6xl mx-auto w-full p-4 sm:p-6 flex flex-col gap-4 text-white">
       <h1 className="text-2xl font-extrabold tracking-tight">Admin console</h1>
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <Stat label="Students" value={overview?.students} />
+        <Stat label="Not joined yet" value={overview?.notJoined} />
         <Stat label="Onboarded" value={overview?.onboarded} />
         <Stat label="LeetCode verified" value={overview?.verified} />
         <Stat label="Waiting for review" value={overview?.pendingReviews} />
@@ -51,8 +54,9 @@ function AdminConsole() {
       </nav>
       {tab === "reviews" && <ReviewQueue onChanged={loadOverview} />}
       {tab === "scores" && <NewtonScores />}
-      {tab === "students" && <Students />}
+      {tab === "students" && <Students onRosterChanged={loadOverview} />}
       {tab === "audit" && <AuditLog />}
+      {tab === "setup" && <Setup />}
     </div>
   );
 }

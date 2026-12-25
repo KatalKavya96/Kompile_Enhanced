@@ -7,6 +7,11 @@ import {
   getStudent,
   setStudentLeetcode,
   listAudit,
+  exportStudents,
+  listNotJoined,
+  uploadRoster,
+  removeFromRoster,
+  getSystemChecks,
 } from "../controllers/admin.controller.js";
 
 const router = Router();
@@ -17,8 +22,13 @@ router.use((req, res, next) => {
 });
 router.get("/overview", getOverview);
 router.get("/students", listStudents);
+router.get("/students/export", exportStudents);
+router.get("/students/not-joined", listNotJoined);
 router.get("/students/:id", getStudent);
 router.put("/students/:id/leetcode", setStudentLeetcode);
+router.put("/roster", uploadRoster);
+router.delete("/roster/:email", removeFromRoster);
+router.get("/setup", getSystemChecks);
 router.get("/audit", listAudit);
 
 export default router;

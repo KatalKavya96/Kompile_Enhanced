@@ -1,0 +1,50 @@
+# One Render web service runs the API and serves the built site.
+# In Render: New > Blueprint > pick this repository. It asks for the values
+# marked "sync: false". Steps and explanations are in DEPLOY.md.
+services:
+  - type: web
+    name: kompile-pod
+    runtime: node
+    plan: free # sleeps after 15 idle minutes; 0.5c-512mb stays awake
+    region: singapore
+    branch: main
+    autoDeployTrigger: checksPass
+    # NODE_ENV=production makes npm skip dev packages, and Vite is one of them.
+    buildCommand: >-
+      cd client && npm ci --include=dev && npm run build &&
+      cd ../server && npm ci --omit=dev
+    # Building an index that already exists does nothing, and the unique ones
+    # are what stop double claims and double awards.
+    startCommand: cd server && npm run db:indexes -- --apply && exec node src/index.js
+    healthCheckPath: /api/v1/healthcheck/ready
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_CLIENT
+        value: "true"
+      - key: VITE_API_BASE_URL
+        value: /api/v1
+      - key: TRUST_PROXY_HOPS
+        value: "3"
+      - key: ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: ACCESS_TOKEN_EXPIRY
+        value: 15m
+      - key: REFRESH_TOKEN_SECRET
+        generateValue: true
+      - key: REFRESH_TOKEN_EXPIRY
+        value: 7d
+      - key: ALLOWED_EMAIL_DOMAINS
+        value: nst.rishihood.edu.in
+      - key: MONGO_URL
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: CLIST_USERNAME
+        sync: false
+      - key: CLIST_API_KEY
+        sync: false

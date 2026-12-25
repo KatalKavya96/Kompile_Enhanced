@@ -42,3 +42,15 @@ export function toScoreRows(rows) {
   });
   return { ok, bad };
 }
+
+// Maps CSV rows to the student list. Accepts common column names.
+export function toRosterRows(rows) {
+  const pick = (r, ...names) => names.map((n) => r[n]).find(Boolean) || undefined;
+  const students = rows.map((r) => ({
+    email: pick(r, "email", "email address", "college email"),
+    name: pick(r, "name", "full name", "student name"),
+    group: pick(r, "group", "section", "batch", "delegate"),
+    graduationYear: pick(r, "graduation year", "grad year", "year"),
+  }));
+  return { ok: students.filter((s) => s.email), skipped: students.filter((s) => !s.email).length };
+}

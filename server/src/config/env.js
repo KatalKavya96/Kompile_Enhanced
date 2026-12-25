@@ -1,6 +1,8 @@
 // Checks configuration once at startup so a bad deploy fails loudly instead
 // of running with weak secrets or an open CORS policy. Returns a list of
 // problems; index.js stops the server when there are any.
+import { clientIsBuilt, servesClient } from "./site.js";
+
 const MIN_SECRET_LENGTH = 32;
 
 export function checkEnv(env = process.env) {
@@ -27,6 +29,17 @@ export function checkEnv(env = process.env) {
     if (origins.includes("*")) problems.push("CORS_ORIGIN can't be * in production");
     if (origins.some((o) => o.startsWith("http://") && !o.includes("localhost"))) {
       problems.push("CORS_ORIGIN should use https in production");
+    }
+    if (servesClient(env) && !clientIsBuilt()) {
+      problems.push("SERVE_CLIENT is on but the site isn't built: run npm run build in client first");
+    }
+    const google = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+    if (!google && !env.RESEND_API_KEY) {
+      problems.push("Nobody could sign in: set the Google keys, or RESEND_API_KEY for email sign-up");
+    }
+    // Resend's shared address only delivers to the owner of the Resend account.
+    if (env.RESEND_API_KEY && /^$|resend\.dev|example\.com/.test(env.MAIL_FROM || "")) {
+      problems.push("MAIL_FROM must use a domain you verified in Resend");
     }
   }
   return problems;

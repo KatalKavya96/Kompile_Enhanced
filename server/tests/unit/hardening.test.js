@@ -12,6 +12,8 @@ const good = {
   ACCESS_TOKEN_EXPIRY: "15m",
   REFRESH_TOKEN_EXPIRY: "7d",
   CORS_ORIGIN: "https://kompile.example.com",
+  GOOGLE_CLIENT_ID: "id",
+  GOOGLE_CLIENT_SECRET: "secret",
 };
 
 describe("startup config check", () => {

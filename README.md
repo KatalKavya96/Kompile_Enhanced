@@ -90,7 +90,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). On a fresh database, run `npm run seed:master-dsa` and `npm run seed:companies` from `server` to import the bundled Master DSA, Advanced DSA, and company question data. The Love Babbar and Striver A2Z migrations read from existing MongoDB source collections.
+Open [localhost:5173](http://localhost:5173). On a fresh database, run `npm run seed` from `server` to import the bundled Master DSA, Advanced DSA, LeetCode Top Interview 150 and company question data. The Love Babbar and Striver A2Z migrations read from existing MongoDB source collections.
 
 ## Upgrading an existing database
 
@@ -110,7 +110,7 @@ npm run migrate:milestone-mocks -- --apply # write changes
 
 Students prove they own their LeetCode account by pasting a one-time code (valid for 30 minutes) into the Summary field of their LeetCode profile. Only verified accounts count toward milestones, and the database allows each LeetCode account to be verified by one student only.
 
-Every night at 03:00 India time, the server re-syncs every onboarded student whose profile is more than 20 hours old. It syncs a few students at a time and records a summary in the audit log. If several server instances run, a lock makes sure only one of them does the sync. The settings are in `server/.env.example`.
+Every night at 03:00 India time, the server re-syncs every onboarded student whose profile is more than 20 hours old. It syncs a few students at a time and records a summary in the audit log. If several server instances run, a lock makes sure only one of them does the sync. If the server was asleep or restarting at that time, it catches up a minute after it next starts. `npm run sync:profiles` runs the same sync by hand. The settings are in `server/.env.example`.
 
 ## Milestones
 
@@ -120,11 +120,12 @@ Awards are permanent and can't be edited or deleted. After a student's first awa
 
 ## Admin console
 
-Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has four sections:
+Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has five sections:
 - **Reviews:** approve milestone requests, or decline them with a note.
 - **Newton scores:** create contests and mocks, then upload a CSV with `email` (or `username`) and `score` columns.
-- **Students:** search and filter, see each student's progress and history, and change a locked LeetCode account with a reason.
+- **Students:** search and filter, see each student's progress and history, and change a locked LeetCode account with a reason. Upload the official student list (`email`, and optionally `name`, `group`, `graduation year`) to see who hasn't joined, and download everyone's progress as a CSV.
 - **Audit log:** a read-only list of every sensitive change.
+- **Setup:** checks from the live server, such as whether it can reach LeetCode and when the last nightly sync ran.
 
 Every admin API checks the role on the server and is never cached. Make someone an admin with `npm run set-role`.
 
@@ -146,10 +147,7 @@ Campus Wi-Fi puts many students behind one IP address, so sign-in attempts are l
 
 ## Deploying
 
-1. Set `NODE_ENV=production`. At startup the server checks for strong, distinct token secrets (32+ characters, not the example values) and an https `CORS_ORIGIN` that isn't `*`. It refuses to start if any check fails and lists what to fix.
-2. Run `npm run db:indexes` to see which indexes are missing, then `npm run db:indexes -- --apply` to build them. Production doesn't build indexes on boot, and the unique ones are what stop double-claimed accounts and double awards.
-3. Point the platform's health check at `/api/v1/healthcheck/ready`. It returns 503 while the database is unreachable. `/api/v1/healthcheck` only shows that the process is up.
-4. On redeploys the server shuts down cleanly. It stops taking requests, finishes the ones in flight, stops the scheduled jobs and closes the database, all within 15 seconds.
+Follow [DEPLOY.md](DEPLOY.md). One server runs the API and serves the built site, so both share one address and Safari accepts the sign-in cookies. At startup the server checks its settings, and refuses to start with weak secrets or no working sign-in method. On redeploys it finishes the requests in flight, stops the scheduled jobs and closes the database within 15 seconds.
 
 Every response carries an `X-Request-Id`. A 500 error includes it, so a student's error report can be matched to the server log. CI fails if a shipped package has a known high-severity vulnerability.
 

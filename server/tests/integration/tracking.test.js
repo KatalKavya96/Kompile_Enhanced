@@ -1,0 +1,127 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import request from "supertest";
+
+vi.mock("../../src/services/leetcode.service.js", async (orig) => ({
+  ...(await orig()),
+  fetchLeetcodeOwnershipProfile: vi.fn(async () => ({ username: "x", aboutMe: "", realName: "" })),
+}));
+
+const { default: app } = await import("../../src/app.js");
+const { PlatformProfile } = await import("../../src/models/user.models.js");
+const { RosterEntry } = await import("../../src/models/roster.models.js");
+const { EventScore } = await import("../../src/models/milestone.models.js");
+const { AuditLog } = await import("../../src/models/auditLog.models.js");
+const { evaluateManyMilestones, evaluateUserMilestones } = await import("../../src/services/milestone.service.js");
+const { fetchLeetcodeOwnershipProfile } = await import("../../src/services/leetcode.service.js");
+const { catchUpMissedSync } = await import("../../src/jobs/profileSync.job.js");
+const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
+const { default: mongoose } = await import("mongoose");
+const { default: parseCsv } = await import("csv-parse/sync").then((m) => ({ default: m.parse }));
+
+beforeAll(() => connectTestDb("tracking"));
+beforeEach(() => resetDb());
+afterAll(() => disconnectTestDb());
+
+const D = "nst.rishihood.edu.in";
+const admin = async () => loginAs(app, await createUser({ role: "admin" }));
+const student = async (handle, { questions = 200, verified = true, heatmap = [], ...extra } = {}) => {
+  const user = await createUser({ connectedPlatforms: [{ platform: "leetcode", username: handle, isVerified: verified }], ...extra });
+  await PlatformProfile.create({ userId: user._id, platform: "leetcode", handle, peakRating: 1500, heatmap, stats: { totalQuestions: questions } });
+  return user;
+};
+const readCsv = (text) => parseCsv(text, { columns: true, bom: true });
+
+describe("student list", () => {
+  it.each([
+    ["put", "/roster"], ["delete", "/roster/a@b.c"], ["get", "/setup"],
+    ["get", "/students/export"], ["get", "/students/not-joined"],
+  ])("%s %s is admin-only", async (method, path) => {
+    expect((await request(app)[method](`/api/v1/admin${path}`)).status).toBe(401);
+    const agent = await loginAs(app, await createUser());
+    expect((await agent[method](`/api/v1/admin${path}`)).status).toBe(403);
+  });
+
+  it("adds and updates people, reports bad emails, and keeps columns left out later", async () => {
+    const agent = await admin();
+    const first = await agent.put("/api/v1/admin/roster").send({
+      students: [{ email: `Asha@${D}`, name: "Asha", group: "G1", graduationYear: "2028" }, { email: "x@gmail.com" }, { email: 5 }],
+    });
+    expect(first.body.data).toEqual({ added: 1, updated: 0, invalid: ["x@gmail.com", "(no email)"] });
+    const again = await agent.put("/api/v1/admin/roster").send({ students: [{ email: `asha@${D}`, group: "G2" }] });
+    expect(again.body.data).toMatchObject({ added: 0, updated: 1 });
+    expect(await RosterEntry.findOne().lean()).toMatchObject({ email: `asha@${D}`, fullname: "Asha", group: "G2", graduationYear: 2028 });
+    expect(await AuditLog.countDocuments({ action: "roster.upload" })).toBe(2);
+  });
+
+  it("shows who hasn't joined, and drops them once they sign up", async () => {
+    const agent = await admin();
+    await agent.put("/api/v1/admin/roster").send({ students: [{ email: `in@${D}` }, { email: `out@${D}`, name: "Out" }] });
+    await createUser({ email: `in@${D}` });
+    const { students } = (await agent.get("/api/v1/admin/students/not-joined")).body.data;
+    expect(students).toEqual([{ email: `out@${D}`, fullname: "Out", group: "", graduationYear: null }]);
+    expect((await agent.get("/api/v1/admin/overview")).body.data.notJoined).toBe(1);
+    expect((await agent.delete(`/api/v1/admin/roster/out@${D}`)).status).toBe(200);
+    expect((await agent.delete(`/api/v1/admin/roster/out@${D}`)).status).toBe(404);
+    expect((await agent.get("/api/v1/admin/students/not-joined")).body.data.students).toEqual([]);
+  });
+});
+
+describe("progress", () => {
+  it("lists predicted milestone, group and the last active day", async () => {
+    const day = new Date("2026-12-20T00:00:00Z");
+    const s = await student("one", { heatmap: [{ date: day, count: 2 }, { date: new Date("2026-12-24T00:00:00Z"), count: 0 }] });
+    await RosterEntry.create({ email: s.email, group: "G7" });
+    const { students } = (await (await admin()).get("/api/v1/admin/students")).body.data;
+    expect(students[0]).toMatchObject({ group: "G7", predicted: 1, actual: 0, status: "Verified", lastActiveAt: day.toISOString() });
+  });
+
+  it("exports everyone, including people who haven't joined, with safe cells", async () => {
+    const s = await student("two", { fullname: '=HYPERLINK("http://x","hi")' });
+    await student("three", { verified: false, questions: 500 });
+    await EventScore.create({ eventId: new mongoose.Types.ObjectId(), userId: s._id, level: 1, kind: "contest", score: 8, percent: 80 });
+    await RosterEntry.create({ email: `late@${D}`, fullname: "Late, Student" });
+    const res = await (await admin()).get("/api/v1/admin/students/export");
+    expect(res.headers["content-type"]).toMatch(/text\/csv/);
+    expect(res.headers["content-disposition"]).toMatch(/attachment; filename="kompile-progress-/);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    const rows = readCsv(res.text);
+    expect(rows).toHaveLength(3);
+    const byEmail = Object.fromEntries(rows.map((r) => [r.Email, r]));
+    expect(byEmail[s.email]).toMatchObject({ Name: `'=HYPERLINK("http://x","hi")`, "Predicted milestone": "1", "M1 contest %": "80" });
+    expect(rows.find((r) => r.LeetCode === "three")).toMatchObject({ Status: "Onboarded", "Predicted milestone": "0" });
+    expect(byEmail[`late@${D}`]).toMatchObject({ Name: "Late, Student", Status: "Not joined", Questions: "" });
+    expect(await AuditLog.countDocuments({ action: "students.export" })).toBe(1);
+  });
+
+  it("evaluates many students exactly like one at a time", async () => {
+    const users = [await student("a", { questions: 10 }), await student("b", { questions: 300 }), await student("c", { verified: false })];
+    const many = await evaluateManyMilestones(users);
+    for (const u of users) expect(many.get(String(u._id))).toEqual(await evaluateUserMilestones(u._id));
+  });
+});
+
+describe("setup checks", () => {
+  const check = async (agent, name) =>
+    (await agent.get("/api/v1/admin/setup")).body.data.checks.find((c) => c.name === name);
+
+  it("flags a single admin, a missing sheet and a blocked LeetCode", async () => {
+    const agent = await admin();
+    expect(await check(agent, "Second admin")).toMatchObject({ ok: false });
+    expect((await check(agent, "Milestone sheets")).detail).toMatch(/leetcode-top-interview-150/);
+    expect(await check(agent, "LeetCode")).toMatchObject({ ok: true });
+    fetchLeetcodeOwnershipProfile.mockRejectedValueOnce(Object.assign(new Error("LeetCode is unavailable"), { statusCode: 502 }));
+    expect(await check(agent, "LeetCode")).toMatchObject({ ok: false });
+    await createUser({ role: "admin" });
+    expect(await check(agent, "Second admin")).toMatchObject({ ok: true });
+  });
+});
+
+describe("missed nightly sync", () => {
+  it("runs when the last one is over a day old, and not before", async () => {
+    const now = new Date();
+    expect(await catchUpMissedSync({ now, pauseMs: 0 })).toMatchObject({ students: 0 }); // never ran
+    expect(await catchUpMissedSync({ now, pauseMs: 0 })).toBeNull();
+    const later = new Date(now.getTime() + 27 * 60 * 60 * 1000);
+    expect(await catchUpMissedSync({ now: later, pauseMs: 0 })).toMatchObject({ students: 0 });
+  });
+});

@@ -4,6 +4,7 @@ import { User, PlatformProfile } from "../models/user.models.js";
 import { acquireJobLock, releaseJobLock } from "../models/jobLock.models.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 import { platformSyncers, syncPlatform } from "../services/profileSync.service.js";
+import { AuditLog } from "../models/auditLog.models.js";
 import { recordAudit } from "../utils/audit.js";
 import { sameHandle } from "../utils/handles.js";
 
@@ -93,4 +94,24 @@ export const scheduleNightlyProfileSync = () => {
     },
     { timezone: process.env.NIGHTLY_SYNC_TZ || "Asia/Kolkata" },
   );
+};
+
+const CATCH_UP_AFTER_MS = 26 * 60 * 60 * 1000;
+
+// A sleeping or restarting server misses the nightly run. If the last full run
+// is more than a day old, do it now; students already synced are skipped.
+export async function catchUpMissedSync({ now = new Date(), ...options } = {}) {
+  const last = await AuditLog.findOne({ action: "sync.nightly" }).sort({ at: -1 }).select("at").lean();
+  if (last && now - last.at < CATCH_UP_AFTER_MS) return null;
+  return runNightlyProfileSync({ now, ...options });
+}
+
+// Waits a minute after start so the first visitors are served first.
+export const scheduleSyncCatchUp = (delayMs = 60_000) => {
+  if (process.env.NIGHTLY_SYNC === "off") return null;
+  const timer = setTimeout(() => {
+    catchUpMissedSync().catch((err) => console.error("Catch-up profile sync failed:", err));
+  }, delayMs);
+  timer.unref();
+  return { stop: () => clearTimeout(timer) };
 };

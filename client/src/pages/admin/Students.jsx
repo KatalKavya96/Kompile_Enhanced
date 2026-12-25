@@ -1,9 +1,10 @@
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
-import { BadgeCheck, X } from "lucide-react";
-import { listStudents, getStudent, setStudentLeetcode } from "../../api/admin.api.js";
+import { BadgeCheck, Download, X } from "lucide-react";
+import { downloadProgress, listStudents, getStudent, setStudentLeetcode } from "../../api/admin.api.js";
 import { card, input, primary, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
+import StudentList from "./StudentList.jsx";
 
 function StudentDetail({ id, onClose, onChanged }) {
   const [data, setData] = useState(null);
@@ -93,10 +94,13 @@ function StudentDetail({ id, onClose, onChanged }) {
   );
 }
 
-function Students() {
+const fmtDay = (date) => (date ? new Date(date).toLocaleDateString() : "never");
+
+function Students({ onRosterChanged }) {
   const [filters, setFilters] = useState({ q: "", verified: "", year: "", page: 1 });
   const [data, setData] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [downloading, setDownloading] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -111,6 +115,22 @@ function Students() {
     return () => clearTimeout(t);
   }, [load]);
 
+  const download = async () => {
+    setDownloading(true);
+    try {
+      const url = URL.createObjectURL(await downloadProgress());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `kompile-progress-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast.error("Couldn't download the progress file");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   const set = (e) => setFilters((f) => ({ ...f, [e.target.name]: e.target.value, page: 1 }));
   const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
 
@@ -124,13 +144,16 @@ function Students() {
           <option value="false">Not verified</option>
         </select>
         <input name="year" value={filters.year} onChange={set} placeholder="Grad year" inputMode="numeric" className={`${input} w-28`} />
+        <button onClick={download} disabled={downloading} className={`${ghost} inline-flex items-center gap-2`}>
+          <Download size={14} /> {downloading ? "Preparing..." : "Download everyone (CSV)"}
+        </button>
       </div>
       <div className={`${card} p-0 overflow-x-auto`}>
         {!data ? <Empty>Loading...</Empty> : !data.students.length ? <Empty>No students match.</Empty> : (
           <table className="w-full text-sm">
             <thead className="text-xs uppercase text-zinc-500 text-left">
               <tr>
-                {["Student", "Year", "LeetCode", "Questions", "Peak", "Achieved", "Last sync"].map((h) => (
+                {["Student", "Group", "Year", "LeetCode", "Questions", "Peak", "Predicted", "Achieved", "Last active", "Last sync"].map((h) => (
                   <th key={h} className="px-4 py-3 font-medium">{h}</th>
                 ))}
               </tr>
@@ -142,6 +165,7 @@ function Students() {
                     <p className="font-medium">{s.fullname || s.username}</p>
                     <p className="text-xs text-zinc-500">{s.email}</p>
                   </td>
+                  <td className="px-4">{s.group || "-"}</td>
                   <td className="px-4">{s.graduationYear ?? "-"}</td>
                   <td className="px-4">
                     <span className="inline-flex items-center gap-1">
@@ -151,8 +175,10 @@ function Students() {
                   </td>
                   <td className="px-4">{s.totalQuestions ?? "-"}</td>
                   <td className="px-4">{s.peakRating ?? "-"}</td>
+                  <td className="px-4">{s.predicted ? `M${s.predicted}` : "-"}</td>
                   <td className="px-4">{s.actual ? `M${s.actual}` : "-"}</td>
-                  <td className="px-4 text-xs text-zinc-500">{s.lastSyncedAt ? new Date(s.lastSyncedAt).toLocaleDateString() : "never"}</td>
+                  <td className="px-4 text-xs text-zinc-500">{fmtDay(s.lastActiveAt)}</td>
+                  <td className="px-4 text-xs text-zinc-500">{fmtDay(s.lastSyncedAt)}</td>
                 </tr>
               ))}
             </tbody>
@@ -166,6 +192,7 @@ function Students() {
           <button disabled={filters.page >= pages} onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))} className={ghost}>Next</button>
         </div>
       )}
+      <StudentList onChanged={() => { load(); onRosterChanged?.(); }} />
       {selected && <StudentDetail id={selected} onClose={() => setSelected(null)} onChanged={load} />}
     </div>
   );

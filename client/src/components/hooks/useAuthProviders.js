@@ -13,7 +13,7 @@ export function useAuthProviders() {
     let active = true;
     getAuthProviders()
       .then((res) => {
-        cached = { google: Boolean(res?.data?.google), email: true };
+        cached = { google: Boolean(res?.data?.google), email: res?.data?.email !== false };
         if (active) setProviders(cached);
       })
       .catch(() => {});

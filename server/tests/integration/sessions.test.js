@@ -27,7 +27,7 @@ const NEW = "a-brand-new-password";
 const auth = (path) => `/api/v1/auth${path}`;
 const cookieValue = (res, name) =>
   res.headers["set-cookie"].find((c) => c.startsWith(`${name}=`)).split(";")[0].split("=")[1];
-const mailedToken = () => sendEmail.mock.calls.at(-1)[0].mailgenContent.body.action.button.link.split("/").at(-1);
+const mailedToken = () => sendEmail.mock.calls.at(-1)[0].content.link.split("/").at(-1);
 
 describe("sessions", () => {
   it("refresh keeps a student signed in, and each refresh token works once", async () => {

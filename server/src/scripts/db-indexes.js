@@ -12,6 +12,7 @@ import "../models/handleClaim.models.js";
 import "../models/jobLock.models.js";
 import "../models/milestone.models.js";
 import "../models/resource.models.js";
+import "../models/roster.models.js";
 import "../models/contestEvent.models.js";
 import "../models/sheet.models.js";
 import "../models/sheetQuestion.models.js";

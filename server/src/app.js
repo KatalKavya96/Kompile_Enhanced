@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./config/load-env.js";
 import crypto from "crypto";
 
 import express from "express";
@@ -21,6 +21,8 @@ import contestEventRouter from "./routes/contestEvent.routes.js";
 import { milestoneRouter, adminMilestoneRouter } from "./routes/milestone.routes.js";
 import adminRouter from "./routes/admin.routes.js";
 import resourceRouter from "./routes/resource.routes.js";
+import { servesClient } from "./config/site.js";
+import { serveSite } from "./middlewares/site.middleware.js";
 
 let app = express();
 
@@ -32,10 +34,13 @@ app.use((req, res, next) => {
   next();
 });
 
-app.set("trust proxy", 1);
+// How many proxies sit between the internet and this server. Rate limits need
+// the student's real address, not the proxy's; the admin Setup tab shows it.
+app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS || 1));
 app.disable("x-powered-by");
-app.use(helmet());
 app.use(compression());
+if (servesClient()) app.use(serveSite());
+app.use(helmet());
 
 const allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim().replace(/\/$/, ""))
