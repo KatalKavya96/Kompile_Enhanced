@@ -144,7 +144,7 @@ A line divides a student's profile: milestones and pod work above it, LeetCode a
 
 ## Assignments
 
-The Assignments page lists the DSA Space problems by session. The Juspay OA page holds Mock OA 1, the OA Problem Set and the Hackathon Set. A golden ring and a countdown point students to it from the home page and the sidebar until the drive on 5 January 2027 (`client/src/lib/juspay.js`). Both pages list problems asked in a Juspay OA first. Each problem appears in one assignment only: the first session that covered it. The OA Problem Set holds the portal problems no session has covered yet. Assignments don't count towards milestones.
+The Assignments page has a tab for each type of assignment: DSA Space, Practice OA, Juspay OA, Contests and Advanced. Each tab has its own address (`?type=contest`), and a type with no assignments says "Coming soon". The Juspay OA tab leads to that type's own page, which holds Mock OA 1, the OA Problem Set and the Hackathon Set. A golden ring and a countdown point students to it from the home page and the sidebar until the drive on 5 January 2027 (`client/src/lib/juspay.js`). Both pages list problems asked in a Juspay OA first. Each problem appears in one assignment only: the first session that covered it. The OA Problem Set holds the portal problems no session has covered yet. Assignments don't count towards milestones.
 
 - **LeetCode problems** are confirmed from the student's verified account: during every profile sync, and when they press **Check my LeetCode**. LeetCode shows only an account's 20 most recent accepted submissions, so older solves have to be ticked by hand or submitted again.
 - **Newton portal problems** are ticked by the student and shown as self-reported, because the portal has no API.
@@ -154,7 +154,7 @@ The Assignments page lists the DSA Space problems by session. The Juspay OA page
 - **New ones** start with the student's weakest topic, the one with the fewest problems solved on LeetCode: a warm-up first, then one asked in a Juspay OA. Topics from the last list wait their turn. Optional problems come only when the rest are solved.
 - **Revision:** a solved problem comes back after 3, 7 and 21 days. One of the three is a revision whenever any is due, and all three can be once nothing new is left. The student ticks it, or solves it on LeetCode again. A late revision moves the later ones back.
 
-The problems live in `server/src/config/assignments.js`. If a session brings a new pattern, add it to `server/src/config/practiceTopics.js`. To add a session, edit that file and deploy. If the session covers a problem from the OA Problem Set, move it; ticks are kept.
+The problems live in `server/src/config/assignments.js`. If a session brings a new pattern, add it to `server/src/config/practiceTopics.js`. To add one, edit that file and deploy: its `section` sets the type, and `ASSIGNMENT_TYPES` lists the types. If the session covers a problem from the OA Problem Set, move it; ticks are kept.
 
 ## Admin console
 

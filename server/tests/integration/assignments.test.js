@@ -41,7 +41,12 @@ describe("assignment list", () => {
   it("shows the mock and the portal sets on the Juspay OA tab", () => {
     const juspay = assignments.filter((a) => a.section === "juspay-oa");
     expect(juspay.map((a) => a.slug)).toEqual(["mock-oa-1", "juspay-oa-set", "juspay-hackathon-set"]);
-    expect(assignments.every((a) => ["juspay-oa", "dsa-space"].includes(a.section))).toBe(true);
+  });
+
+  it("sends every type, including the ones that are still empty", async () => {
+    const { types, assignments: sent } = await load(await loginAs(app, await student()));
+    expect(types.map((t) => t.label)).toEqual(["DSA Space", "Practice OA", "Juspay OA", "Contests", "Advanced"]);
+    expect(types.filter((t) => !sent.some((a) => a.section === t.id)).map((t) => t.id)).toEqual(["practice-oa", "contest"]);
   });
 
   it("puts problems asked in a Juspay OA first", () => {

@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { AlertTriangle, BadgeCheck, ChevronDown, RefreshCw } from "lucide-react";
+import { AlertTriangle, ArrowRight, BadgeCheck, ChevronDown, RefreshCw } from "lucide-react";
 import { checkLeetcodeSolves, getAssignments, setProblemProgress } from "../../api/assignments.api.js";
-import { DIFFICULTY, PRIORITY, inSection, tally } from "../../lib/assignments";
+import { DIFFICULTY, PRIORITY, countProblems, inSection, tally } from "../../lib/assignments";
 import OutLink from "../../components/assignments/OutLink";
 import Countdown from "../../components/juspay/Countdown";
 import { DRIVE_LABEL, JUSPAY_PATH } from "../../lib/juspay";
 import PageHeader from "../../components/PageHeader";
+import Tabs from "../../components/Tabs";
 import QuestionCompletionCheckbox from "../../components/workspace/sheetsDash/QuestionCompletionCheckbox";
 
 const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand";
@@ -100,9 +101,30 @@ function Assignment({ assignment, open, savingKey, onToggle }) {
 
 const isDirect = (p) => p.priority === "direct";
 
-// The Assignments and Juspay OA tabs. Each problem is on one of them only, and
-// each says how many problems asked in a Juspay OA are on the other.
+// Juspay OA has its own page, so its tab on Assignments leads there.
+function JuspayLink({ assignments }) {
+  const { done, total } = tally(assignments);
+  return (
+    <div className="panel flex flex-wrap items-center gap-x-8 gap-y-5">
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 className="text-lg font-bold leading-snug">Juspay OA has its own page</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{assignments.map((a) => a.title).join(", ")}</p>
+        <div className="mt-4 flex max-w-sm items-center gap-3">
+          <ProgressBar done={done} total={total} />
+          <span className="text-sm font-semibold">{done}/{total}</span>
+        </div>
+      </div>
+      <Link to={JUSPAY_PATH} className={`inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover ${focusClass}`}>
+        Open Juspay OA <ArrowRight size={15} aria-hidden="true" />
+      </Link>
+    </div>
+  );
+}
+
+// The Assignments page, with a tab for each type, and the Juspay OA page, which
+// is `section="juspay-oa"`. Each problem is listed in one place only.
 export default function Assignments({ section }) {
+  const [params, setParams] = useSearchParams();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
@@ -149,23 +171,25 @@ export default function Assignments({ section }) {
       : <div className="text-muted-foreground">Loading assignments...</div>;
   }
 
-  const { leetcodeVerified } = data;
+  const { leetcodeVerified, types } = data;
   const isJuspay = section === "juspay-oa";
-  const dsaSpace = inSection(data.assignments, "dsa-space");
-  const juspay = inSection(data.assignments, "juspay-oa");
-  const assignments = isJuspay ? juspay : dsaSpace;
-  const all = tally(assignments);
-  // Juspay OA opens at the first unfinished set, Assignments at the newest session.
-  const openSlug = isJuspay
-    ? (juspay.find((a) => a.problems.some((p) => !p.completed)) ?? juspay[0])?.slug
-    : dsaSpace.filter((a) => a.date).at(-1)?.slug;
-  const elsewhere = tally(isJuspay ? dsaSpace : juspay, isDirect);
+  const type = section ?? (types.find((t) => t.id === params.get("type")) ?? types[0]).id;
+  const assignments = inSection(data.assignments, type);
+  const leadsToJuspay = type === "juspay-oa" && !isJuspay;
+  const all = countProblems(assignments);
+  const direct = countProblems(assignments, isDirect);
+  const elsewhere = tally(data.assignments.filter((a) => a.section !== "juspay-oa"), isDirect);
+  // Juspay OA opens at the first unfinished set, the other types at the newest one.
+  const openSlug = (isJuspay
+    ? assignments.find((a) => a.problems.some((p) => !p.completed))
+    : assignments.filter((a) => a.date).at(-1)
+  )?.slug ?? assignments[0]?.slug;
 
   return (
     <div className="flex flex-col gap-6 text-foreground">
       <PageHeader
         title={isJuspay ? "Juspay OA" : "Assignments"}
-        text={isJuspay ? `Juspay drive: ${DRIVE_LABEL}.` : "Start with the ones asked in a Juspay OA."}
+        text={isJuspay ? `Juspay drive: ${DRIVE_LABEL}.` : null}
       >
         {isJuspay && <Countdown />}
         {leetcodeVerified && (
@@ -181,6 +205,10 @@ export default function Assignments({ section }) {
         )}
       </PageHeader>
 
+      {!isJuspay && (
+        <Tabs label="Assignment types" tabs={types} value={type} onChange={(id) => setParams({ type: id })} />
+      )}
+
       {!leetcodeVerified && (
         <div className="flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/10 px-6 py-5 text-sm text-warning">
           <AlertTriangle size={18} className="shrink-0" />
@@ -191,29 +219,33 @@ export default function Assignments({ section }) {
         </div>
       )}
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        <Stat
-          label={isJuspay ? "On this page" : "All problems"}
-          {...all}
-          note={`${all.verified} confirmed by LeetCode.${isJuspay ? "" : " Optional ones aren't counted."}`}
-        />
-        <Stat
-          label={isJuspay ? "Also asked in a Juspay OA" : "More asked in a Juspay OA"}
-          {...elsewhere}
-          note={isJuspay
-            ? <>In your DSA Space sessions. <Link to="/workspace/assignments" className="text-brand underline">Open Assignments</Link></>
-            : <>Mock OA 1, the OA Problem Set and the Hackathon Set. <Link to={JUSPAY_PATH} className="text-brand underline">Open Juspay OA</Link></>}
-        />
-      </div>
+      {leadsToJuspay && <JuspayLink assignments={assignments} />}
+      {!assignments.length && <p className="panel text-sm text-muted-foreground">Coming soon.</p>}
+      {!leadsToJuspay && assignments.length > 0 && (
+        <>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Stat label={isJuspay ? "On this page" : "Solved"} {...all} note={`${all.verified} confirmed by LeetCode.`} />
+            {isJuspay ? (
+              <Stat
+                label="Also asked in a Juspay OA"
+                {...elsewhere}
+                note={<>In your other assignments. <Link to="/workspace/assignments" className="text-brand underline">Open Assignments</Link></>}
+              />
+            ) : direct.total > 0 && (
+              <Stat label="Asked in a Juspay OA" {...direct} note="Solve these first." />
+            )}
+          </div>
 
-      <p className="text-sm text-muted-foreground">
-        LeetCode problems are confirmed from your 20 most recent accepted submissions, so check after each session. Tick
-        Newton portal problems yourself once the portal accepts them; they show as self-reported.
-      </p>
+          <p className="text-sm text-muted-foreground">
+            LeetCode problems are confirmed from your 20 most recent accepted submissions, so check after each session. Tick
+            Newton portal problems yourself once the portal accepts them; they show as self-reported.
+          </p>
 
-      {assignments.map((a) => (
-        <Assignment key={a.slug} assignment={a} open={a.slug === openSlug} savingKey={savingKey} onToggle={toggle} />
-      ))}
+          {assignments.map((a) => (
+            <Assignment key={a.slug} assignment={a} open={a.slug === openSlug} savingKey={savingKey} onToggle={toggle} />
+          ))}
+        </>
+      )}
     </div>
   );
 }

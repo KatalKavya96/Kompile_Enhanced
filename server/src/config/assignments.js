@@ -79,10 +79,20 @@ const PRIORITY_ORDER = ["direct", "variation", "practice"];
 
 const DUE = "2027-01-05"; // the portal sets close and the Juspay drive starts
 
+// The tabs on the Assignments page, in order. "juspay-oa" also has its own page,
+// which lists its problems. A type with no assignments says "Coming soon".
+export const ASSIGNMENT_TYPES = [
+  { id: "dsa-space", label: "DSA Space" },
+  { id: "practice-oa", label: "Practice OA" },
+  { id: "juspay-oa", label: "Juspay OA" },
+  { id: "contest", label: "Contests" },
+  { id: "advanced", label: "Advanced" },
+];
+
 // `tracker` is what the tracker sheet calls the session. Its "Day 2" was the
 // upsolve set for Mock OA 1, not a session, so DSA Space numbers fall behind
 // the day numbers from there on.
-// `section` is the tab it shows on: "juspay-oa", or the Assignments tab if left out.
+// `section` is its type, one of ASSIGNMENT_TYPES; "dsa-space" if left out.
 const ASSIGNMENTS = [
   { slug: "dsa-space-1", title: "DSA Space 1", tracker: "Day 1", date: "2026-12-11", problems: [
     "lc-maximal-network-rank", "lc-minimum-time-to-complete-trips", "lc-sum-of-distances", "lc-count-good-nodes-in-binary-tree", "lc-cycle-length-queries-in-a-tree",
@@ -113,13 +123,14 @@ const ASSIGNMENTS = [
   { slug: "juspay-hackathon-set", section: "juspay-oa", title: "Juspay Hackathon Set", tracker: "Portal problem sets", date: null, problems: [
     "nst-o1s5coni66wn", "nst-ud4vh43mgcsq", "nst-53tjso726pvm",
   ] },
-  { slug: "advanced", title: "Advanced problems", tracker: "Advanced problems", date: null, optional: true, problems: [
+  { slug: "advanced", section: "advanced", title: "Advanced problems", tracker: "Advanced problems", date: null, optional: true, problems: [
     "lc-sum-of-distances-in-tree", "lc-subarray-sums-divisible-by-k", "lc-subarrays-with-k-different-integers",
   ] },
 ];
 
 const homeOf = new Map();
-for (const { title, problems } of ASSIGNMENTS) {
+for (const { title, section = "dsa-space", problems } of ASSIGNMENTS) {
+  if (!ASSIGNMENT_TYPES.some((t) => t.id === section)) throw new Error(`${title} has an unknown section: ${section}`);
   for (const key of problems) {
     if (homeOf.has(key)) throw new Error(`${key} is in both ${homeOf.get(key)} and ${title}`);
     homeOf.set(key, title);
