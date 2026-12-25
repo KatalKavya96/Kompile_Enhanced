@@ -147,7 +147,7 @@ The problems live in `server/src/config/assignments.js`. To add a session, edit 
 
 Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has six sections:
 - **Reviews:** approve milestone requests, or decline them with a note.
-- **Newton scores:** create contests and mocks, correct their title or date, and upload a CSV with `email` (or `username`) and `score` columns. Scores for college emails without an account are kept and added when that student first signs in; **waiting to join** on each event lists them.
+- **Newton scores:** create contests and mocks, correct their title or date, delete one entered by mistake (awards stay), and upload a CSV with `email` (or `username`) and `score` columns. Scores for college emails without an account are kept and added when that student first signs in; **waiting to join** on each event lists them.
 - **Students:** search and filter, see each student's progress and history, and change a locked LeetCode account with a reason. Upload the official student list (`email`, and optionally `name`, `group`, `batch`, such as 2024-28) to see who hasn't joined, and download everyone's progress as a CSV.
 - **Assignments:** how many assignment problems each student has solved, and how many LeetCode confirmed.
 - **Audit log:** a read-only list of every sensitive change.

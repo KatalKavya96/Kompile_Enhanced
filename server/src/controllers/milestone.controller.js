@@ -140,13 +140,41 @@ export const updateEvent = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { event: { ...before, ...details } }, "Event updated"));
 });
 
+// For an event entered by mistake or on the wrong scale. Its scores go with it;
+// awards already given stay. The audit row keeps every score removed.
+export const deleteEvent = asyncHandler(async (req, res) => {
+  if (!isId(req.params.eventId)) throw new ApiError(400, "Invalid event id");
+  const event = await MilestoneEvent.findById(req.params.eventId).lean();
+  if (!event) throw new ApiError(404, "Event not found");
+  const [scores, held] = await Promise.all([
+    EventScore.find({ eventId: event._id }).select("-_id userId score").lean(),
+    HeldScore.find({ eventId: event._id }).select("-_id email score").lean(),
+  ]);
+  const { level, kind, title, heldAt, maxScore } = event;
+  await recordAudit({
+    req,
+    action: "milestone.event.delete",
+    targetType: "milestoneEvent",
+    targetId: event._id,
+    before: { level, kind, title, heldAt, maxScore, scores, held },
+  });
+  await MilestoneEvent.deleteOne({ _id: event._id });
+  await Promise.all([EventScore.deleteMany({ eventId: event._id }), HeldScore.deleteMany({ eventId: event._id })]);
+  return res.status(200).json(new ApiResponse(200, { removed: scores.length + held.length }, "Event deleted"));
+});
+
 export const listEvents = asyncHandler(async (req, res) => {
-  const [events, held] = await Promise.all([
+  const [events, saved, held] = await Promise.all([
     MilestoneEvent.find().sort({ heldAt: -1 }).limit(200).lean(),
+    EventScore.aggregate([{ $group: { _id: "$eventId", count: { $sum: 1 } } }]),
     HeldScore.aggregate([{ $group: { _id: "$eventId", count: { $sum: 1 } } }]),
   ]);
-  const heldOf = new Map(held.map((h) => [String(h._id), h.count]));
-  for (const event of events) event.heldCount = heldOf.get(String(event._id)) ?? 0;
+  const counts = (rows) => new Map(rows.map((r) => [String(r._id), r.count]));
+  const [savedOf, heldOf] = [counts(saved), counts(held)];
+  for (const event of events) {
+    event.scoreCount = savedOf.get(String(event._id)) ?? 0;
+    event.heldCount = heldOf.get(String(event._id)) ?? 0;
+  }
   return res.status(200).json(new ApiResponse(200, { events }, "Events"));
 });
 

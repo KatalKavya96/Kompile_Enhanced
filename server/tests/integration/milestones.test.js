@@ -121,6 +121,29 @@ describe("full milestone flow", () => {
     expect((await sAgent.patch(url).send({ title: "x", heldAt: "2026-11-20" })).status).toBe(403);
   });
 
+  it("deleting an event removes its scores, keeps awards and records what was removed", async () => {
+    const s = await student({ questions: 160 });
+    const aAgent = await loginAs(app, await admin());
+    const [wrong, right] = [await newtonEvent(aAgent, { maxScore: 5 }), await newtonEvent(aAgent)];
+    const email = "later@nst.rishihood.edu.in";
+    await aAgent.post(`/api/v1/admin/milestones/events/${wrong}/scores`).send({ scores: [{ email: s.email, score: 5 }, { email, score: 4 }] });
+    await aAgent.post(`/api/v1/admin/milestones/events/${right}/scores`).send({ scores: [{ email: s.email, score: 90 }] });
+    await MilestoneAward.create({ userId: s._id, level: 1 });
+
+    const sAgent = await loginAs(app, s);
+    expect((await sAgent.delete(`/api/v1/admin/milestones/events/${wrong}`)).status).toBe(403);
+    expect((await aAgent.delete(`/api/v1/admin/milestones/events/${wrong}`)).body.data.removed).toBe(2);
+    expect((await aAgent.delete(`/api/v1/admin/milestones/events/${wrong}`)).status).toBe(404);
+
+    const me = (await sAgent.get("/api/v1/milestones/me")).body.data;
+    expect(me).toMatchObject({ actual: 1, bestEventPercent: { "1:contest": 90 } });
+    expect(await HeldScore.countDocuments()).toBe(0);
+    const [event] = (await aAgent.get("/api/v1/admin/milestones/events")).body.data.events;
+    expect(event).toMatchObject({ _id: right, scoreCount: 1, heldCount: 0 });
+    const { before } = await AuditLog.findOne({ action: "milestone.event.delete" }).lean();
+    expect(before).toMatchObject({ maxScore: 5, scores: [{ score: 5 }], held: [{ email, score: 4 }] });
+  });
+
   it("refuses approval if a score was corrected below the cut-off after submitting", async () => {
     const s = await student({ questions: 160 });
     const aAgent = await loginAs(app, await admin());

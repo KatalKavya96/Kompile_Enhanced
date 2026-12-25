@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import { Upload } from "lucide-react";
-import { listEvents, createEvent, updateEvent, listHeldScores, recordScores, getLevels } from "../../api/admin.api.js";
+import { listEvents, createEvent, updateEvent, deleteEvent, listHeldScores, recordScores, getLevels } from "../../api/admin.api.js";
 import { parseCsv, toScoreRows } from "../../lib/csv.js";
-import { card, input, primary, ghost, errMsg } from "./ui.js";
+import { card, input, primary, danger, ghost, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 
 const BATCH = 200;
@@ -47,6 +47,7 @@ function NewEventForm({ levels, onCreated }) {
 function EditEvent({ event, onSaved }) {
   const [title, setTitle] = useState(event.title);
   const [heldAt, setHeldAt] = useState(event.heldAt.slice(0, 10));
+  const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
@@ -60,11 +61,31 @@ function EditEvent({ event, onSaved }) {
       setSaving(false);
     }
   };
+  const remove = async () => {
+    setSaving(true);
+    try {
+      await deleteEvent(event._id);
+      toast.success("Event deleted");
+      onSaved();
+    } catch (err) {
+      toast.error(errMsg(err, "Couldn't delete event"));
+      setSaving(false);
+    }
+  };
   return (
     <form onSubmit={submit} className="mt-3 flex flex-wrap gap-3">
       <input aria-label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className={`${input} flex-1 min-w-48`} />
       <input aria-label="Date" type="date" required value={heldAt} onChange={(e) => setHeldAt(e.target.value)} className={input} />
-      <button disabled={saving} className={primary}>{saving ? "Saving..." : "Save"}</button>
+      <button disabled={saving} className={primary}>Save</button>
+      {!confirming ? (
+        <button type="button" onClick={() => setConfirming(true)} className={danger}>Delete</button>
+      ) : (
+        <div className="flex w-full flex-wrap items-center gap-3 text-sm">
+          <span>Delete this event and its {event.scoreCount + event.heldCount} scores? Milestones already awarded stay.</span>
+          <button type="button" disabled={saving} onClick={remove} className={danger}>Delete event</button>
+          <button type="button" onClick={() => setConfirming(false)} className={ghost}>Keep it</button>
+        </div>
+      )}
     </form>
   );
 }
