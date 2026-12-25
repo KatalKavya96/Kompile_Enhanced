@@ -5,6 +5,7 @@ import { Sheet } from "../models/sheet.models.js";
 import { SheetTopic } from "../models/sheetTopic.models.js";
 import { SheetQuestion } from "../models/sheetQuestion.models.js";
 import { fetchRecentLeetcodeAccepted } from "../services/leetcode.service.js";
+import { earnedLevels } from "../services/milestone.service.js";
 import {
   contestStandings,
   difficulties,
@@ -195,11 +196,13 @@ export const getContestLeaderboard = asyncHandler(async (req, res) => {
   const solves = serverNow < +contest.startsAt
     ? []
     : await RoomContestSolve.find({ contestId: contest._id }).lean();
+  const standings = contestStandings(solves);
+  const levelOf = await earnedLevels(standings.map((s) => s.userId));
   res.set("Cache-Control", "private, no-store");
   return res.json(new ApiResponse(200, {
     contest: summary({ ...contest, questionCount: contest.questions.length }),
     questions: serverNow < +contest.startsAt ? [] : contest.questions,
-    standings: contestStandings(solves),
+    standings: standings.map((s) => ({ ...s, milestone: levelOf(s.userId) })),
     canEndContest: canEndContest(membership, contest, req.user._id),
     verifiedQuestionIds: solves
       .filter(({ userId }) => userId.equals(req.user._id))

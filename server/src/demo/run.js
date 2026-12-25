@@ -1,10 +1,11 @@
 // Runs all of LCC DSA on one computer with sample students. Needs no accounts
 // and no database: npm run demo. Data stays in server/.demo-db between runs;
 // npm run demo -- --reset starts over.
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { MongoMemoryServer } from "mongodb-memory-server";
 
 const serverDir = fileURLToPath(new URL("../..", import.meta.url));
@@ -13,16 +14,19 @@ const dbPath = fileURLToPath(new URL("../../.demo-db", import.meta.url));
 const port = process.env.PORT || "8000";
 const url = `http://localhost:${port}`;
 
-function run(title, command, args, cwd, env = {}) {
+// Never a *Sync call: it would stop this process from reading the database's
+// log, and once that pipe is full the database freezes.
+async function run(title, command, args, cwd, env = {}) {
   console.log(`${title}...`);
-  const { status, stdout, stderr, error } = spawnSync(command, args, {
-    cwd,
-    env: { ...process.env, ...env },
-    encoding: "utf8",
-    shell: process.platform === "win32", // npm is a .cmd file there
-  });
-  if (status !== 0) {
-    console.error(stdout, stderr, error ?? "");
+  try {
+    await promisify(execFile)(command, args, {
+      cwd,
+      env: { ...process.env, ...env },
+      maxBuffer: 64 * 1024 * 1024,
+      shell: process.platform === "win32", // npm is a .cmd file there
+    });
+  } catch (error) {
+    console.error(error.stdout, error.stderr, error.message);
     process.exit(1);
   }
 }
@@ -45,8 +49,8 @@ if (process.argv.includes("--reset")) rmSync(dbPath, { recursive: true, force: t
 const firstRun = !existsSync(dbPath);
 mkdirSync(dbPath, { recursive: true });
 
-if (!existsSync(`${clientDir}/node_modules`)) run("Installing the site's packages", "npm", ["ci"], clientDir);
-run("Building the site", "npm", ["run", "build"], clientDir, { VITE_API_BASE_URL: "/api/v1" });
+if (!existsSync(`${clientDir}/node_modules`)) await run("Installing the site's packages", "npm", ["ci"], clientDir);
+await run("Building the site", "npm", ["run", "build"], clientDir, { VITE_API_BASE_URL: "/api/v1" });
 
 console.log("Starting a local database (the first run downloads it)...");
 const mongo = await MongoMemoryServer.create({ instance: { dbPath, storageEngine: "wiredTiger" } });
@@ -77,7 +81,7 @@ Object.assign(process.env, {
 
 if (firstRun) {
   try {
-    run("Loading practice sheets and company questions", "npm", ["run", "seed"], serverDir);
+    await run("Loading practice sheets and company questions", "npm", ["run", "seed"], serverDir);
     const { addSampleStudents } = await import("./sampleData.js");
     await addSampleStudents();
   } catch (error) {

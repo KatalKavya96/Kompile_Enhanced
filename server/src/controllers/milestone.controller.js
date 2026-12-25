@@ -9,7 +9,7 @@ import {
   MilestoneSubmission,
   MilestoneAward,
 } from "../models/milestone.models.js";
-import { evaluateUserMilestones, getMilestoneLevels } from "../services/milestone.service.js";
+import { earnedLevels, evaluateUserMilestones, getMilestoneLevels } from "../services/milestone.service.js";
 import { recordAudit } from "../utils/audit.js";
 import { clearRankingsCache } from "../services/rankings.service.js";
 
@@ -188,6 +188,8 @@ export const listSubmissions = asyncHandler(async (req, res) => {
     .limit(200)
     .populate("userId", "username fullname email")
     .lean();
+  const levelOf = await earnedLevels(submissions.filter((s) => s.userId).map((s) => s.userId._id));
+  for (const { userId } of submissions) if (userId) userId.milestone = levelOf(userId._id);
   return res.status(200).json(new ApiResponse(200, { submissions }, "Submissions"));
 });
 

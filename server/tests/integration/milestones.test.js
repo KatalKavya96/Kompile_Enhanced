@@ -12,6 +12,8 @@ vi.mock("../../src/services/contestEvent.service.js", () => ({
 const { default: app } = await import("../../src/app.js");
 const { User, PlatformProfile } = await import("../../src/models/user.models.js");
 const { MilestoneAward, MilestoneSubmission, EventScore } = await import("../../src/models/milestone.models.js");
+const { Room } = await import("../../src/models/room.models.js");
+const { RoomMember } = await import("../../src/models/roomMember.models.js");
 const { AuditLog } = await import("../../src/models/auditLog.models.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
 
@@ -167,5 +169,31 @@ describe("permanence and locking", () => {
     expect(anon.body.data.predicted).toBeUndefined();
     const self = await (await loginAs(app, s)).get(`/api/v1/milestones/user/${s.username}`);
     expect(self.body.data.predicted).toBe(2);
+  });
+});
+
+describe("the milestone beside a student's name", () => {
+  it("is the approved one everywhere, and never gives away the predicted one", async () => {
+    const earned = await student({ questions: 300, peak: 1700 }); // predicted M2, approved M1
+    const hopeful = await student({ questions: 300, peak: 1700 }); // predicted M2, nothing approved
+    await MilestoneAward.create({ userId: earned._id, level: 1 });
+    const agent = await loginAs(app, earned);
+    const byName = (rows) => Object.fromEntries(rows.map((r) => [r.username, r.milestone]));
+    const expected = { [earned.username]: 1, [hopeful.username]: 0 };
+
+    const login = await request(app).post("/api/v1/auth/login").send({ email: earned.email, password: "correct-horse-battery" });
+    expect(login.body.data.user.milestone).toBe(1);
+    expect((await agent.get("/api/v1/auth/current-user")).body.data.milestone).toBe(1);
+    expect((await (await loginAs(app, hopeful)).get("/api/v1/auth/current-user")).body.data.milestone).toBe(0);
+
+    const room = await Room.create({ name: "R", createdBy: earned._id });
+    await RoomMember.create([{ roomId: room._id, userId: earned._id, role: "admin" }, { roomId: room._id, userId: hopeful._id }]);
+    const detail = (await agent.get(`/api/v1/rooms/${room._id}`)).body.data;
+    expect(byName(detail.members)).toEqual(expected);
+    for (const metric of ["totalQuestions", "contestPoints"]) {
+      const board = (await agent.get(`/api/v1/leaderboard/rooms/${room._id}/leaderboard?metric=${metric}`)).body.data;
+      expect(byName(board)).toEqual(expected);
+    }
+    expect(byName((await agent.get("/api/v1/leaderboard/pod")).body.data.entries)).toEqual(expected);
   });
 });

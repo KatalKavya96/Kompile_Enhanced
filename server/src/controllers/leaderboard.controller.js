@@ -4,10 +4,16 @@ import { ApiResponse } from "../utils/api-response.js";
 import { buildLeaderboard, buildRoomContestLeaderboard } from "../services/leaderboard.service.js";
 import { RoomMember } from "../models/roomMember.models.js";
 import { loadRows, rankRows } from "../services/rankings.service.js";
+import { earnedLevels } from "../services/milestone.service.js";
 
 // Room boards for LeetCode numbers use the same verified-only rules as the
 // pod leaderboard. Codeforces stays as before (optional, not verified).
 const VERIFIED_ROOM_METRICS = { totalQuestions: "questions", leetcodeRating: "rating" };
+
+async function withMilestones(entries) {
+  const levelOf = await earnedLevels(entries.map((e) => e.userId));
+  return entries.map((e) => ({ ...e, milestone: levelOf(e.userId) }));
+}
 
 // Kept for older clients. LeetCode metrics now use the verified-only pod
 // rankings; the new endpoint is GET /leaderboard/pod.
@@ -27,7 +33,7 @@ export const getGlobalLeaderboard = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(
-      new ApiResponse(200, leaderboard, "Leaderboard fetched successfully"),
+      new ApiResponse(200, await withMilestones(leaderboard), "Leaderboard fetched successfully"),
     );
 });
 
@@ -64,6 +70,6 @@ export const getRoomLeaderboard = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(
-      new ApiResponse(200, leaderboard, "Leaderboard fetched successfully"),
+      new ApiResponse(200, await withMilestones(leaderboard), "Leaderboard fetched successfully"),
     );
 });

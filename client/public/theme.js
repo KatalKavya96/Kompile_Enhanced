@@ -6,6 +6,9 @@ try {
     document.documentElement.classList.remove("dark");
     document.querySelector('meta[name="theme-color"]').content = "#f6f7f9";
   }
+  // The student's milestone theme (see src/lib/milestoneEffects.js).
+  const level = localStorage.getItem("milestone-level");
+  if (level) document.documentElement.dataset.milestone = level;
 } catch {
   // Storage is blocked: stay on the default.
 }

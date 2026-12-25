@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { CheckCircle2, Circle, Lock, Award, Clock, AlertTriangle } from "lucide-react";
 import { getMyMilestones, submitMilestone } from "../../api/milestones.api.js";
+import MilestoneBadge from "../../components/milestones/MilestoneBadge";
 import { milestoneColor } from "../../lib/milestoneColor";
 
 function formatValue(c) {
@@ -33,8 +34,8 @@ function LevelCard({ level, state, pending, onSubmit, canSubmit, submitting }) {
   return (
     <div className="bg-card rounded-2xl border p-5 text-foreground" style={{ borderColor: border }}>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-lg font-bold flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full" style={{ background: milestoneColor(level.level) }} />
+        <h2 className="text-lg font-bold flex items-center gap-3">
+          <MilestoneBadge level={level.level} label={level.name} size={72} className="max-sm:size-12" locked={state !== "awarded"} />
           {level.name}
         </h2>
         {state === "awarded" && (
@@ -113,7 +114,10 @@ function Milestones() {
         <div className="flex gap-6 text-center">
           <div>
             <p className="text-xs uppercase tracking-wide text-subtle-foreground">Achieved</p>
-            <p className="text-2xl font-bold">{data.actual ? `M${data.actual}` : "-"}</p>
+            <p className="flex items-center justify-center gap-1 text-2xl font-bold">
+              {data.actual > 0 && <MilestoneBadge level={data.actual} size={32} />}
+              {data.actual ? `M${data.actual}` : "-"}
+            </p>
           </div>
           <div title="Only you and admins can see this">
             <p className="text-xs uppercase tracking-wide text-subtle-foreground">Predicted</p>

@@ -8,6 +8,7 @@ import {
   joinRoomByCode,
   leaveRoom,
 } from "../services/room.service.js";
+import { earnedLevels } from "../services/milestone.service.js";
 
 export const createRoom = asyncHandler(async (req, res) => {
   const { name, maxMembers } = req.body;
@@ -69,6 +70,7 @@ export const getRoomDetail = asyncHandler(async (req, res) => {
   const members = await RoomMember.find({ roomId })
     .populate("userId", "username avatar")
     .lean();
+  const levelOf = await earnedLevels(members.filter((m) => m.userId).map((m) => m.userId._id));
 
   return res.status(200).json(
     new ApiResponse(
@@ -81,6 +83,7 @@ export const getRoomDetail = asyncHandler(async (req, res) => {
           userId: m.userId._id,
           username: m.userId.username,
           avatar: m.userId.avatar,
+          milestone: levelOf(m.userId._id),
           role: m.role,
           canCreateContests: Boolean(m.canCreateContests),
           joinedAt: m.joinedAt,

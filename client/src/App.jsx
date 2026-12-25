@@ -104,12 +104,15 @@ const RedirectToWorkspaceCompanyKit = () => {
   return <Navigate to={`/workspace/company-kit/${companySlug}`} replace />;
 };
 
+const MilestoneEffects = lazy(() => import("./components/milestones/MilestoneEffects.jsx"));
+
 function App() {
   useTodayContestToasts();
   const { pathname } = useLocation();
 
   return (
     <>
+      <Suspense fallback={null}><MilestoneEffects /></Suspense>
       <Toaster
         position="top-right"
         reverseOrder={false}

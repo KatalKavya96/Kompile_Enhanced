@@ -5,24 +5,29 @@ import { ContestEvent } from "../models/contestEvent.models.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { Resource } from "../models/resource.models.js";
 import { EventScore, MilestoneAward, MilestoneEvent, MilestoneSubmission } from "../models/milestone.models.js";
-import { evaluateUserMilestones } from "../services/milestone.service.js";
+import { Sheet } from "../models/sheet.models.js";
+import { SheetQuestion } from "../models/sheetQuestion.models.js";
+import { UserSheetProgress } from "../models/userSheetProgress.models.js";
+import { evaluateUserMilestones, getMilestoneLevels } from "../services/milestone.service.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 
 export const DEMO_PASSWORD = "kompile-demo";
 const DOMAIN = "nst.rishihood.edu.in";
 const DAY = 24 * 60 * 60 * 1000;
 
-// name, group, questions, peak rating, days since last active, M1 contest %, awarded
+// name, group, questions, peak rating, days since last active, M1 contest %, milestones awarded (or "pending" for M1)
 const STUDENTS = [
-  ["Demo Student", "Group A", 214, 1540, 0, 82, false],
-  ["Aarav Mehta", "Group A", 412, 1712, 0, 91, true],
-  ["Diya Nair", "Group A", 288, 1634, 1, 78, true],
+  ["Demo Student", "Group A", 214, 1540, 0, 82, 0],
+  ["Tara Bose", "Group B", 655, 2140, 0, 97, 5],
+  ["Arjun Rao", "Group C", 548, 1915, 1, 94, 4],
+  ["Aarav Mehta", "Group A", 412, 1712, 0, 91, 3],
+  ["Diya Nair", "Group A", 288, 1634, 1, 78, 2],
   ["Kabir Singh", "Group B", 176, 1480, 2, 74, "pending"],
-  ["Ishaan Gupta", "Group B", 158, 1395, 5, 52, false],
-  ["Meera Iyer", "Group B", 121, 1420, 1, null, false],
-  ["Rohan Das", "Group C", 64, null, 19, null, false],
-  ["Sara Khan", "Group C", 331, 1588, 0, 88, true],
-  ["Vihaan Reddy", "Group C", 37, null, 32, null, false],
+  ["Ishaan Gupta", "Group B", 158, 1395, 5, 52, 0],
+  ["Meera Iyer", "Group B", 121, 1420, 1, null, 0],
+  ["Rohan Das", "Group C", 64, null, 19, null, 0],
+  ["Sara Khan", "Group C", 331, 1588, 0, 88, 1],
+  ["Vihaan Reddy", "Group C", 37, null, 32, null, 0],
 ];
 const NOT_JOINED = [["Anika Joshi", "Group A"], ["Dev Patel", "Group B"], ["Nisha Rao", "Group C"]];
 
@@ -70,6 +75,28 @@ function leetcodeProfile(userId, handle, questions, peakRating, idleDays) {
   };
 }
 
+// Scores and sheets behind milestones 2 and up, so the page adds up.
+async function meetRequirements(userId, top, score, adminId) {
+  const levels = await getMilestoneLevels();
+  for (const { level, criteria } of levels.filter((l) => l.level > 1 && l.level <= top)) {
+    for (const { type, eventKind: kind, sheetSlug } of criteria) {
+      if (type === "event_score") {
+        const event = await MilestoneEvent.findOneAndUpdate(
+          { level, kind },
+          { $setOnInsert: { title: `M${level} ${kind} (sample)`, heldAt: new Date(today() - 3 * DAY), maxScore: 100, createdBy: adminId } },
+          { upsert: true, returnDocument: "after" },
+        );
+        await EventScore.create({ eventId: event._id, userId, level, kind, score, percent: score, enteredBy: adminId });
+      }
+      if (type === "sheet_complete") {
+        const sheet = await Sheet.findOne({ slug: sheetSlug });
+        const questions = await SheetQuestion.find({ sheetId: sheet._id }).select("_id").lean();
+        await UserSheetProgress.insertMany(questions.map((q) => ({ userId, sheetId: sheet._id, questionId: q._id, completed: true })));
+      }
+    }
+  }
+}
+
 export async function addSampleStudents() {
   await mongoose.connect(process.env.MONGO_URL);
   try {
@@ -104,10 +131,14 @@ export async function addSampleStudents() {
       }
       if (awarded) {
         const status = awarded === "pending" ? "pending" : "approved";
-        const snapshot = (await evaluateUserMilestones(user._id)).levels[0];
-        const submission = await MilestoneSubmission.create({ userId: user._id, level: 1, status, snapshot });
-        if (status === "approved") {
-          await MilestoneAward.create({ userId: user._id, level: 1, submissionId: submission._id, approvedBy: admin._id });
+        if (status === "approved") await meetRequirements(user._id, awarded, score, admin._id);
+        const { levels } = await evaluateUserMilestones(user._id);
+        for (const snapshot of levels.slice(0, status === "approved" ? awarded : 1)) {
+          const { level } = snapshot;
+          const submission = await MilestoneSubmission.create({ userId: user._id, level, status, snapshot });
+          if (status === "approved") {
+            await MilestoneAward.create({ userId: user._id, level, submissionId: submission._id, approvedBy: admin._id });
+          }
         }
       }
     }

@@ -5,6 +5,7 @@ import { toast } from "react-hot-toast";
 import Community from "../community/Community.jsx";
 import RoomContest from "./RoomContest.jsx";
 import { Copy, CopyCheck, ArrowLeft, LogOut } from "lucide-react";
+import StudentName from "../../milestones/StudentName";
 
 function RoomSpace() {
   const { roomId } = useParams();
@@ -85,9 +86,11 @@ function RoomSpace() {
         <div className="mb-4">
           <h1 className="text-4xl font-bold max-sm:break-all max-sm:text-2xl">{room?.name}</h1>
           {admins.length > 0 && (
-            <p className="mt-1 text-sm text-foreground/85">
-              {admins.map(({ username }) => username).join(", ")}
-              <span className="ml-2 rounded bg-brand/10 px-2 py-0.5 font-medium text-brand">
+            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground/85">
+              {admins.map(({ userId, username, milestone }) => (
+                <StudentName key={userId} name={username} level={milestone} />
+              ))}
+              <span className=" rounded bg-brand/10 px-2 py-0.5 font-medium text-brand">
                 {admins.length === 1 ? "Admin" : "Admins"}
               </span>
             </p>

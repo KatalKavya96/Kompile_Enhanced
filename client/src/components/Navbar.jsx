@@ -10,8 +10,11 @@ import {
   ChevronDown,
   Menu,
   X,
+  Sparkles,
 } from "lucide-react";
 import Logo from "./Logo";
+import { setEffectsEnabled, useEffectsEnabled } from "../lib/milestoneEffects";
+import StudentName from "./milestones/StudentName";
 import ThemeToggle from "./ThemeToggle";
 
 const navLinkCls = ({ isActive }) =>
@@ -22,6 +25,7 @@ const navLinkCls = ({ isActive }) =>
 function Navbar() {
   const { user, logout } = useContext(UserContext);
   const navigate = useNavigate();
+  const effectsOn = useEffectsEnabled();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -42,6 +46,8 @@ function Navbar() {
   };
 
   const isLoggedIn = user && user.email;
+
+  const displayName = user?.firstName ? `${user.firstName} ${user.lastName}` : user?.name || "User";
 
   const initials = (() => {
     if (user?.firstName && user?.lastName)
@@ -74,6 +80,20 @@ function Navbar() {
     { icon: Settings, label: "Settings", to: "/user_data" },
     { icon: LayoutDashboard, label: "Workspace", to: "/workspace" },
   ];
+
+  // Only students with a milestone have effects to switch off.
+  const effectsSwitch = user?.milestone > 0 && (
+    <button
+      role="switch"
+      aria-checked={effectsOn}
+      onClick={() => setEffectsEnabled(!effectsOn)}
+      className="flex items-center gap-3 w-full px-4 max-lg:px-3 py-2.5 text-sm text-foreground/85 hover:text-foreground hover:bg-foreground/5 max-lg:rounded-lg transition-all cursor-pointer"
+    >
+      <Sparkles className="w-4 h-4 text-subtle-foreground" />
+      Milestone effects
+      <span className="ml-auto text-xs font-semibold text-brand">{effectsOn ? "On" : "Off"}</span>
+    </button>
+  );
 
   const navLinks = [
     { label: "Home", to: "/", end: true },
@@ -117,9 +137,7 @@ function Navbar() {
               <div className="absolute right-0 mt-2 w-52 bg-card border border-border rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
                 <div className="px-4 py-3 border-b border-border">
                   <p className="text-foreground text-sm font-semibold truncate">
-                    {user.firstName
-                      ? `${user.firstName} ${user.lastName}`
-                      : user.name || "User"}
+                    <StudentName name={displayName} level={user.milestone} />
                   </p>
                   <p className="text-subtle-foreground text-xs truncate mt-0.5">
                     {user.email}
@@ -140,6 +158,7 @@ function Navbar() {
                       {label}
                     </button>
                   ))}
+                  {effectsSwitch}
                 </div>
 
                 <div className="border-t border-border py-1">
@@ -220,9 +239,7 @@ function Navbar() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-foreground text-sm font-semibold truncate">
-                    {user.firstName
-                      ? `${user.firstName} ${user.lastName}`
-                      : user.name || "User"}
+                    <StudentName name={displayName} level={user.milestone} />
                   </p>
                   <p className="text-subtle-foreground text-xs truncate">{user.email}</p>
                 </div>
@@ -241,6 +258,7 @@ function Navbar() {
                   {label}
                 </button>
               ))}
+              {effectsSwitch}
 
               <button
                 onClick={handleLogout}

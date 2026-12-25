@@ -6,6 +6,7 @@ export const UserContext = createContext();
 
 const defaultUser = {
   name: "",
+  fullname: "",
   email: "",
   password: "",
   firstName: "",
@@ -18,6 +19,7 @@ const defaultUser = {
   branch: "",
   graduationYear: "",
   avatar: "",
+  milestone: 0, // the approved one, for showing the name
   platform_data: {
 
     leetcode: { username: "" },
@@ -56,12 +58,14 @@ export const UserProvider = ({ children }) => {
         id: data._id || data.id || prev.id,
         username: data.username || prev.username,
         name: data.username || data.name || prev.name,
+        fullname: data.fullname || prev.fullname,
         email: data.email || prev.email,
         isEmailVerified: data.isEmailVerified ?? prev.isEmailVerified,
         authProvider: data.authProvider || prev.authProvider || "local",
         role: data.role || prev.role || "student",
         onboardingComplete: data.onboardingComplete ?? prev.onboardingComplete ?? false,
         graduationYear: data.education?.graduationYear ?? prev.graduationYear,
+        milestone: data.milestone ?? prev.milestone ?? 0,
         avatar: data.avatar?.url ?? prev.avatar,
         platform_data: normalizePlatformData(data, prev.platform_data),
       };

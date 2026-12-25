@@ -1,6 +1,7 @@
 import React from "react";
 import { Trophy, Medal, Award } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import StudentName from "../../milestones/StudentName";
 
 const AVATAR_COLORS = [
   { bg: "#3b2f6b", text: "#a78bfa" }, // violet
@@ -156,7 +157,7 @@ function Leaderboard({
                   actualRank === 1 ? "text-base" : "text-sm"
                 }`}
               >
-                {user.username}
+                <StudentName name={user.username} level={user.milestone} />
               </span>
               <span
                 className={`font-bold ${actualRank === 1 ? "text-sm" : "text-xs"} ${config.color}`}
@@ -188,10 +189,10 @@ function Leaderboard({
                 <RankBadge rank={user.rank} />
               </div>
 
-              <div className="col-span-7 max-sm:col-span-1 flex items-center gap-3 max-sm:min-w-0 max-sm:gap-1.5">
+              <div className="col-span-7 max-sm:col-span-1 flex items-center gap-3 min-w-0 max-sm:gap-1.5">
                 <InitialsAvatar username={user.username} size="sm" />
-                <span className="text-foreground font-medium text-sm max-sm:truncate group-hover:text-brand transition-colors">
-                  {user.username}
+                <span className="min-w-0 text-foreground font-medium text-sm group-hover:text-brand transition-colors">
+                  <StudentName name={user.username} level={user.milestone} />
                 </span>
               </div>
 
