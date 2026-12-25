@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("../../src/services/milestone.service.js", () => ({ getMilestoneLevels: vi.fn(async () => []) }));
 const { rankRows } = await import("../../src/services/rankings.service.js");
 
-const row = (username, over = {}) => ({ username, questions: 0, peakRating: null, rating: null, milestone: 0, ...over });
+const row = (username, over = {}) => ({ username, questions: 0, peakRating: null, rating: null, milestone: 0, verified: true, ...over });
 
 describe("rankRows", () => {
   it("gives tied students the same rank and skips the next ranks", () => {
@@ -28,6 +28,15 @@ describe("rankRows", () => {
       row("y", { peakRating: 1800, questions: 400 }),
     ], "peakRating");
     expect(ranked.map((r) => [r.username, r.rank])).toEqual([["y", 1], ["x", 1]]);
+  });
+
+  it("shows unverified numbers without letting them count towards a rank", () => {
+    const rows = [row("fake", { questions: 3000, peakRating: 3500, rating: 3500, verified: false }), row("honest", { questions: 1, peakRating: 1400, rating: 1400 })];
+    for (const metric of ["questions", "peakRating", "rating"]) {
+      expect(rankRows(rows, metric).map((r) => [r.username, r.rank])).toEqual([["honest", 1], ["fake", null]]);
+    }
+    const [first, second] = rankRows(rows, "milestone");
+    expect([first.username, second.username, second.rank, second.questions]).toEqual(["honest", "fake", 2, 3000]);
   });
 
   it("orders the milestone board by level, then questions, and ranks on both", () => {

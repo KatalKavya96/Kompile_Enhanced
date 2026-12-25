@@ -128,7 +128,7 @@ npm run migrate:milestone-mocks -- --apply # write changes
 
 ## LeetCode verification and nightly sync
 
-Students prove they own their LeetCode account by pasting a one-time code (valid for 30 minutes) into the ReadMe of their LeetCode profile. Only verified accounts count toward milestones, and the database allows each LeetCode account to be verified by one student only. Until they verify, a reminder floats on every page except Milestones, which has the steps. Students can shrink it to a button but not close it.
+Students prove they own their LeetCode account by pasting a one-time code (valid for 30 minutes) into the ReadMe of their LeetCode profile. Only verified accounts count toward milestones, and the database allows each LeetCode account to be verified by one student only. Typing a username without verifying it reserves nothing: when the real owner verifies it, it is removed from anyone else who typed it. Until they verify, a reminder floats on every page except Milestones, which has the steps. Students can shrink it to a button but not close it.
 
 Every night at 03:00 India time, the server re-syncs every onboarded student whose profile is more than 20 hours old. It syncs a few students at a time and records a summary in the audit log. If several server instances run, a lock makes sure only one of them does the sync. If the server was asleep or restarting at that time, it catches up a minute after it next starts. `npm run sync:profiles` runs the same sync by hand. The settings are in `server/.env.example`.
 
@@ -172,7 +172,7 @@ Every admin API checks the role on the server and is never cached. Make someone 
 
 ## Leaderboards
 
-The Community page shows the pod leaderboard: everyone with an account, admins included. By default it orders people by approved milestone, then by questions solved. You can also rank by questions, peak rating or current rating. Buttons show one milestone at a time, and the batch, LeetCode status, questions and peak rating filters work together with them. LeetCode numbers from an account that isn't verified are labelled "Not verified". Accounts with an unconfirmed email address aren't listed. Tied students share a rank (1, 2, 2, 4), people without a contest rating come last on the rating boards with no rank, and each student always sees their own rank. Results are cached for 60 seconds (`LEADERBOARD_CACHE_MS`), and the cache is cleared whenever a milestone is awarded.
+The Community page shows the pod leaderboard: everyone with an account, admins included. By default it orders people by approved milestone, then by questions solved. You can also rank by questions, peak rating or current rating. Buttons show one milestone at a time, and the batch, LeetCode status, questions and peak rating filters work together with them. LeetCode numbers from an account that isn't verified are shown and labelled "Not verified", but they don't count towards a rank. Accounts with an unconfirmed email address aren't listed. Tied students share a rank (1, 2, 2, 4), people without a contest rating come last on the rating boards with no rank, as do unverified accounts on every LeetCode board, and each student always sees their own rank. Results are cached for 60 seconds (`LEADERBOARD_CACHE_MS`), and the cache is cleared whenever a milestone is awarded.
 
 ## LCC Admin tag
 
@@ -188,7 +188,7 @@ The Practice page has three tabs: Sheets (`/workspace/sheets`), Companies (`/wor
 
 A sign-in lasts 7 days on up to five devices. The access token lasts 15 minutes and the site renews it in the background; each refresh token works once and only its hash is stored. Changing or resetting a password signs out every other device at once.
 
-Campus Wi-Fi puts many students behind one IP address, so sign-in attempts are limited per IP and email (20 in 15 minutes), with a wider limit per IP (300). Other API calls are limited per signed-in student. The settings are in `server/.env.example`.
+Campus Wi-Fi puts many students behind one IP address, so sign-in attempts are limited per IP and email (20 in 15 minutes), with a wider limit per IP (300). Other API calls are limited per signed-in student, with a tighter limit on profile edits and new rooms. The settings are in `server/.env.example`.
 
 ## Deploying
 

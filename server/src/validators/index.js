@@ -53,10 +53,24 @@ const userForgotPasswordValidator = () => [emailField()];
 
 const userResetForgotPasswordValidator = () => [newPasswordField("newPassword")];
 
+// Classmates see names on the leaderboard. Control characters and the ones that
+// reverse text direction could blank a name or scramble the row around it.
+const UNSAFE_IN_NAME = /[\p{Cc}\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/u;
+const nameField = (name) =>
+  body(name)
+    .optional()
+    .isString()
+    .withMessage(`${name} must be text`)
+    .bail()
+    .trim()
+    .isLength({ max: 100 })
+    .custom((value) => !UNSAFE_IN_NAME.test(value))
+    .withMessage("Names can't contain hidden characters");
+
 const userUpdateBasicInfoValidator = () => {
   return [
-    body("firstName").optional({ checkFalsy: true }).isString().withMessage("firstName must be text").bail().trim().isLength({ max: 100 }),
-    body("lastName").optional({ checkFalsy: true }).isString().withMessage("lastName must be text").bail().trim().isLength({ max: 100 }),
+    nameField("firstName"),
+    nameField("lastName"),
     body("bio")
       .optional({ checkFalsy: true })
       .isString()

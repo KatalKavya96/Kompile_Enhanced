@@ -43,7 +43,9 @@ describe("API limit key", () => {
     const fake = jwt.sign({ _id: "abc" }, "wrong");
     expect(apiKey({ ip: "1.2.3.4", cookies: { accessToken: real } })).toBe("user:abc");
     expect(apiKey({ ip: "1.2.3.4", cookies: { accessToken: fake } })).toBe("1.2.3.4");
-    expect(apiKey({ ip: "1.2.3.4" })).toBe("1.2.3.4");
+    expect(apiKey({ ip: "1.2.3.4", header: () => undefined })).toBe("1.2.3.4");
+    // The other place a token is accepted. It must not come with a bigger allowance.
+    expect(apiKey({ ip: "1.2.3.4", header: () => `Bearer ${real}` })).toBe("user:abc");
   });
 });
 

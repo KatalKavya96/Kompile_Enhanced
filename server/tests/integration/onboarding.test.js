@@ -94,8 +94,8 @@ describe("completing onboarding", () => {
     expect(handleRow.after).toEqual({ platform: "leetcode", handle: "Kavya_96" });
   });
 
-  it("refuses a LeetCode account another student already linked, ignoring case", async () => {
-    await createUser({ connectedPlatforms: [{ platform: "leetcode", username: "TopCoder" }] });
+  it("refuses a LeetCode account another student already verified, ignoring case", async () => {
+    await createUser({ connectedPlatforms: [{ platform: "leetcode", username: "TopCoder", isVerified: true }] });
     const agent = await loginAs(app, await newStudent());
     const res = await agent
       .patch("/api/v1/users/me/onboarding")
@@ -130,7 +130,7 @@ describe("profile updates after onboarding", () => {
   });
 
   it("can't remove the LeetCode username or take someone else's", async () => {
-    await createUser({ connectedPlatforms: [{ platform: "leetcode", username: "taken" }] });
+    await createUser({ connectedPlatforms: [{ platform: "leetcode", username: "taken", isVerified: true }] });
     const user = await createUser({ connectedPlatforms: [{ platform: "leetcode", username: "mine" }] });
     const agent = await loginAs(app, user);
     expect((await agent.put("/api/v1/users/update-basic-info").send({ leetcodeUsername: "" })).status).toBe(400);

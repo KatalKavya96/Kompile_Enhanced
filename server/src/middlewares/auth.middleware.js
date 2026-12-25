@@ -3,7 +3,7 @@ import { asyncHandler } from "../utils/async-handler.js";
 import { ApiError } from "../utils/api-error.js";
 import jwt from "jsonwebtoken";
 
-const readToken = (req) =>
+export const readToken = (req) =>
   req.cookies?.accessToken || req.header("Authorization")?.replace(/^Bearer\s+/i, "").trim();
 
 // One page sends several requests at once. Those that arrive while the account is

@@ -54,14 +54,16 @@ describe("pod leaderboards", () => {
     const stale = await ranked({ questions: 800, profileHandle: "someone_else" }); // another handle's stats: counts as 0
     const fresh = await createUser({ onboardingCompletedAt: null });
     await createUser({ isEmailVerified: false }); // never confirmed, so not an account yet
-    const { data } = await get(await loginAs(app, viewer));
+    const agent = await loginAs(app, viewer);
+    const { data } = await get(agent);
     expect(data.entries.map((e) => [e.username, e.rank, e.questions, e.verified])).toEqual([
-      [admin.username, 1, 10, false],
-      [unverified.username, 2, 900, false],
-      [viewer.username, 3, 200, true],
-      ...[[stale.username, 4, 0, true], [fresh.username, 4, 0, false]].sort((a, b) => a[0].localeCompare(b[0])),
+      [admin.username, 1, 10, false], // a milestone counts whatever happens to the account later
+      [viewer.username, 2, 200, true],
+      [unverified.username, 3, 900, false], // shown, but nobody has proven the 900
+      ...[[stale.username, 3, 0, true], [fresh.username, 3, 0, false]].sort((a, b) => a[0].localeCompare(b[0])),
     ]);
-    expect(data.me).toMatchObject({ username: viewer.username, rank: 3 });
+    expect(data.me).toMatchObject({ username: viewer.username, rank: 2 });
+    expect((await agent.get(`/api/v1/milestones/user/${unverified.username}`)).body.data.batchRank).toMatchObject({ rank: 3 });
   });
 
   it("combines the milestone buttons with the other filters", async () => {
@@ -73,7 +75,7 @@ describe("pod leaderboards", () => {
     const agent = await loginAs(app, a);
     const names = async (qs) => (await get(agent, qs)).data.entries.map((e) => e.username);
 
-    expect(await names("?level=1")).toEqual([a.username, b.username, c.username]);
+    expect(await names("?level=1")).toEqual([a.username, c.username, b.username]); // b isn't verified
     expect(await names("?level=1&minQuestions=250")).toEqual([a.username, b.username]);
     expect(await names("?level=1&verified=false")).toEqual([b.username]);
     expect(await names("?level=1&minPeak=1600")).toEqual([a.username]);

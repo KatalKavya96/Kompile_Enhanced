@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { ApiError } from "../utils/api-error.js";
+import { readToken } from "./auth.middleware.js";
 
 // Blocks NoSQL operator injection such as {"email": {"$gt": ""}}: any key that
 // contains "$" or "." anywhere in body, query or params is rejected. "Contains",
@@ -81,6 +82,15 @@ export const submitLimiter = limiter({
   keyGenerator: perUser,
 });
 
+// For changes that leave a permanent row behind, such as an audit entry or a room.
+// A script on the page could otherwise fill the small database.
+export const writeLimiter = limiter({
+  windowMs: 10 * 60 * 1000,
+  limit: Number(process.env.WRITE_RATE_LIMIT || 30),
+  keyGenerator: perUser,
+  message: "Too many changes. Please wait a few minutes.",
+});
+
 // Ownership checks call LeetCode; a student needs only a few tries.
 export const verifyLimiter = limiter({
   windowMs: 10 * 60 * 1000,
@@ -93,7 +103,7 @@ export const verifyLimiter = limiter({
 // is verified here, so a made-up one can't be used to get a fresh allowance.
 export const apiKey = (req) => {
   try {
-    return `user:${jwt.verify(req.cookies?.accessToken, process.env.ACCESS_TOKEN_SECRET)._id}`;
+    return `user:${jwt.verify(readToken(req), process.env.ACCESS_TOKEN_SECRET)._id}`;
   } catch {
     return ipKeyGenerator(req.ip);
   }

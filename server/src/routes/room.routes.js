@@ -24,10 +24,11 @@ import {
 import { validate } from "../middlewares/validator.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { requireOnboarding } from "../middlewares/onboarding.middleware.js";
+import { writeLimiter } from "../middlewares/security.middleware.js";
 
 const router = Router();
 
-router.route("/").post(verifyJWT, requireOnboarding, createRoomValidator(), validate, createRoom);
+router.route("/").post(verifyJWT, requireOnboarding, writeLimiter, createRoomValidator(), validate, createRoom);
 router
   .route("/join-room")
   .post(verifyJWT, requireOnboarding, joinRoomValidator(), validate, joinRoom);
@@ -43,7 +44,7 @@ const contestAccess = [verifyJWT, requireOnboarding, roomIdValidator(), validate
 
 router.route("/:roomId/contests")
   .get(...contestAccess, listRoomContests)
-  .post(...contestAccess, createRoomContest);
+  .post(...contestAccess, writeLimiter, createRoomContest);
 router.get("/:roomId/contests/catalog", ...contestAccess, getContestCatalog);
 router.get("/:roomId/contests/:contestId/leaderboard", ...contestAccess, getContestLeaderboard);
 router.post("/:roomId/contests/:contestId/end", ...contestAccess, endRoomContest);
