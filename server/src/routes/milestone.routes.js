@@ -9,7 +9,11 @@ import {
   submitNextLevel,
   getUserMilestones,
   createEvent,
+  setPassMark,
+  updateEvent,
+  deleteEvent,
   listEvents,
+  listEventResults,
   recordScores,
   listSubmissions,
   approveSubmission,
@@ -27,8 +31,11 @@ adminMilestoneRouter.use(verifyJWT, requireRole("admin"), (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
+adminMilestoneRouter.patch("/levels/:level/pass-mark", setPassMark);
 adminMilestoneRouter.route("/events").get(listEvents).post(createEvent);
 adminMilestoneRouter.post("/events/:eventId/scores", recordScores);
+adminMilestoneRouter.route("/events/:eventId").patch(updateEvent).delete(deleteEvent);
+adminMilestoneRouter.get("/events/:eventId/results", listEventResults);
 adminMilestoneRouter.get("/submissions", listSubmissions);
 adminMilestoneRouter.post("/submissions/:id/approve", approveSubmission);
 adminMilestoneRouter.post("/submissions/:id/reject", rejectSubmission);

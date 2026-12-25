@@ -1,8 +1,10 @@
 // Default milestone levels, from the pod's 25 Nov 2026 benchmarks and the
-// 2 Dec 2026 decision to set the Newton contest cut-off at 70%. Admins can
-// change these later; the seed only fills an empty collection.
+// pass marks decided in December 2026: 70% of test cases for M1, 85% for the
+// M2 AI mock. The seed only fills an empty collection; after that, admins change
+// pass marks in the console.
 // TODO(pod): M4 and M5 validation details are still being decided.
 export const NEWTON_PASS_PERCENT = 70;
+export const M2_MOCK_PASS_PERCENT = 85;
 export const LEETCODE_150_SLUG = "leetcode-top-interview-150";
 
 export const DEFAULT_MILESTONE_LEVELS = [
@@ -22,7 +24,7 @@ export const DEFAULT_MILESTONE_LEVELS = [
     criteria: [
       { type: "peak_rating", stage: "predicted", min: 1600, label: "LeetCode peak rating 1600+" },
       { type: "questions_total", stage: "predicted", min: 250, label: "250+ LeetCode questions" },
-      { type: "event_score", stage: "validation", eventKind: "mock", minPercent: NEWTON_PASS_PERCENT, label: "Newton M2 AI mock" },
+      { type: "event_score", stage: "validation", eventKind: "mock", minPercent: M2_MOCK_PASS_PERCENT, label: "Newton M2 AI mock" },
     ],
   },
   {

@@ -1,5 +1,6 @@
 import { asyncHandler } from "../utils/async-handler.js";
 import { earnedLevels } from "../services/milestone.service.js";
+import { applyHeldScores } from "../services/heldScore.service.js";
 import { isAllowedEmail } from "../utils/email-domain.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
@@ -35,6 +36,10 @@ async function withMilestone(user) {
   const levelOf = await earnedLevels([user._id]);
   return { ...user.toJSON(), milestone: levelOf(user._id) };
 }
+
+// Signing in must still work if this fails; opening Milestones tries again.
+const giveHeldScores = (req, user) =>
+  applyHeldScores(user).catch((err) => console.error(`[${req.id}] Held scores failed:`, err?.message || err));
 
 const clientUrl = () => (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "");
 
@@ -130,6 +135,7 @@ const login = asyncHandler(async (req, res) => {
     );
   }
 
+  await giveHeldScores(req, user);
   const tokens = await user.startSession();
   const loggedInUser = await User.findById(user._id).select(PRIVATE_FIELDS);
 
@@ -297,6 +303,7 @@ const changeCurrentPassword = asyncHandler(async (req, res) => {
 export const googleAuthCallback = asyncHandler(async (req, res) => {
   const user = req.user; 
   if (!user) throw new ApiError(401, "Google authentication failed");
+  await giveHeldScores(req, user);
 
   return setSessionCookies(res, await user.startSession()).redirect(`${clientUrl()}/oauth-success`);
 });

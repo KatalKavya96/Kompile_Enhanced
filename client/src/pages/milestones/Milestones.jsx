@@ -5,11 +5,11 @@ import { getMyMilestones, submitMilestone } from "../../api/milestones.api.js";
 import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard";
 import PageHeader from "../../components/PageHeader";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
+import EventResult from "../../components/milestones/EventResult";
 import { milestoneColor } from "../../lib/milestoneColor";
 
 function formatValue(c) {
   if (c.unavailable) return "Not set up yet";
-  if (c.type === "event_score") return c.current == null ? "No score yet" : `Best ${c.current}% (need ${c.target}%)`;
   if (c.type === "peak_rating") return `${c.current ?? "-"} / ${c.target}`;
   return `${c.current ?? 0} / ${c.target ?? "-"}`;
 }
@@ -17,12 +17,14 @@ function formatValue(c) {
 function Criterion({ c }) {
   const Icon = c.met ? CheckCircle2 : Circle;
   return (
-    <li className="flex items-center justify-between gap-4 py-2.5 ">
+    <li className={`flex items-center justify-between gap-x-4 gap-y-1 py-2.5 ${c.type === "event_score" ? "flex-wrap" : ""}`}>
       <span className="flex items-center gap-2.5 min-w-0">
         <Icon size={16} className={c.met ? "text-success shrink-0" : "text-subtle-foreground shrink-0"} />
         <span className="text-sm text-foreground">{c.label}</span>
       </span>
-      <span className="text-sm text-muted-foreground text-right shrink-0">{formatValue(c)}</span>
+      <span className="text-sm text-muted-foreground">
+        {c.type === "event_score" ? <EventResult passMark={c.target} highest={c.current} average={c.average} /> : formatValue(c)}
+      </span>
     </li>
   );
 }

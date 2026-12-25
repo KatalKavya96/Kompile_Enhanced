@@ -11,7 +11,7 @@ vi.mock("../../src/services/contestEvent.service.js", () => ({
 
 const { default: app } = await import("../../src/app.js");
 const { User, PlatformProfile } = await import("../../src/models/user.models.js");
-const { MilestoneAward, MilestoneSubmission, EventScore } = await import("../../src/models/milestone.models.js");
+const { MilestoneAward, MilestoneSubmission, EventScore, HeldScore } = await import("../../src/models/milestone.models.js");
 const { Room } = await import("../../src/models/room.models.js");
 const { RoomMember } = await import("../../src/models/roomMember.models.js");
 const { AuditLog } = await import("../../src/models/auditLog.models.js");
@@ -19,7 +19,7 @@ const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await 
 
 beforeAll(async () => {
   await connectTestDb("milestones");
-  await Promise.all([MilestoneAward.init(), MilestoneSubmission.init(), EventScore.init()]);
+  await Promise.all([MilestoneAward.init(), MilestoneSubmission.init(), EventScore.init(), HeldScore.init()]);
 });
 beforeEach(() => resetDb());
 afterAll(() => disconnectTestDb());
@@ -69,9 +69,9 @@ describe("full milestone flow", () => {
 
     const eventId = await newtonEvent(aAgent);
     const scores = await aAgent.post(`/api/v1/admin/milestones/events/${eventId}/scores`).send({
-      scores: [{ email: s.email.toUpperCase(), score: 72 }, { email: "nobody@nst.rishihood.edu.in", score: 50 }, { username: s.username, score: 999 }],
+      scores: [{ email: s.email.toUpperCase(), score: 72 }, { email: "nobody@example.com", score: 50 }, { username: s.username, score: 999 }],
     });
-    expect(scores.body.data).toMatchObject({ saved: 1, unknown: ["nobody@nst.rishihood.edu.in"] });
+    expect(scores.body.data).toMatchObject({ saved: 1, unknown: ["nobody@example.com"] });
     expect(scores.body.data.invalid).toHaveLength(1);
 
     me = (await sAgent.get("/api/v1/milestones/me")).body.data;
@@ -102,7 +102,78 @@ describe("full milestone flow", () => {
     await aAgent.post(`/api/v1/admin/milestones/events/${retest}/scores`).send({ scores: [{ email: s.email, score: 40 }] });
     const me = (await (await loginAs(app, s)).get("/api/v1/milestones/me")).body.data;
     expect(me.canSubmit).toBe(true);
-    expect(me.levels[0].criteria.find((c) => c.type === "event_score").current).toBe(75);
+    expect(me.levels[0].criteria.find((c) => c.type === "event_score")).toMatchObject({ current: 75, average: 57.5, attempts: 2, met: true });
+    const shown = await request(app).get(`/api/v1/milestones/user/${s.username}`);
+    expect(shown.status).toBe(200);
+    expect(shown.text).not.toMatch(/average|percent/i);
+
+    await aAgent.post(`/api/v1/admin/milestones/events/${first}/scores`).send({ scores: [{ email: "later@nst.rishihood.edu.in", score: 90 }] });
+    const { results } = (await aAgent.get(`/api/v1/admin/milestones/events/${first}/results`)).body.data;
+    expect(results).toMatchObject([
+      { email: "later@nst.rishihood.edu.in", joined: false, score: 90, highest: 90, average: 90, attempts: 1 },
+      { email: s.email, joined: true, score: 75, highest: 75, average: 57.5, attempts: 2 },
+    ]);
+    const sAgent = await loginAs(app, s);
+    expect((await sAgent.get(`/api/v1/admin/milestones/events/${first}/results`)).status).toBe(403);
+  });
+
+  it("lets an admin correct an event's title and date, and nothing else", async () => {
+    const aAgent = await loginAs(app, await admin());
+    const url = `/api/v1/admin/milestones/events/${await newtonEvent(aAgent)}`;
+    expect((await aAgent.patch(url).send({ title: "M1 contest 1" })).status).toBe(400);
+    const res = await aAgent.patch(url).send({ title: " M1 contest 1 ", heldAt: "2026-11-20", maxScore: 5, level: 2 });
+    expect(res.status).toBe(200);
+    const [event] = (await aAgent.get("/api/v1/admin/milestones/events")).body.data.events;
+    expect(event).toMatchObject({ title: "M1 contest 1", heldAt: "2026-11-20T00:00:00.000Z", maxScore: 100, level: 1 });
+    expect(await AuditLog.countDocuments({ action: "milestone.event.change" })).toBe(1);
+    const sAgent = await loginAs(app, await student());
+    expect((await sAgent.patch(url).send({ title: "x", heldAt: "2026-11-20" })).status).toBe(403);
+  });
+
+  it("an admin can change one pass mark, and it applies at once", async () => {
+    const s = await student({ questions: 300, peak: 1700 });
+    await MilestoneAward.create({ userId: s._id, level: 1 });
+    const aAgent = await loginAs(app, await admin());
+    const eventId = await newtonEvent(aAgent, { level: 2, kind: "mock" });
+    await aAgent.post(`/api/v1/admin/milestones/events/${eventId}/scores`).send({ scores: [{ email: s.email, score: 84 }] });
+    const sAgent = await loginAs(app, s);
+    const canSubmit = async () => (await sAgent.get("/api/v1/milestones/me")).body.data.canSubmit;
+    expect(await canSubmit()).toBe(false); // M2 needs 85
+
+    const url = "/api/v1/admin/milestones/levels/2/pass-mark";
+    expect((await sAgent.patch(url).send({ kind: "mock", minPercent: 1 })).status).toBe(403);
+    for (const minPercent of [0, 101, "80", null]) {
+      expect((await aAgent.patch(url).send({ kind: "mock", minPercent })).status).toBe(400);
+    }
+    expect((await aAgent.patch(url).send({ kind: "contest", minPercent: 80 })).status).toBe(404);
+    expect((await aAgent.patch(url).send({ kind: "mock", minPercent: 80 })).status).toBe(200);
+    expect(await canSubmit()).toBe(true);
+    expect(await AuditLog.findOne({ action: "milestone.passmark.change" }).lean()).toMatchObject({
+      before: { level: 2, kind: "mock", minPercent: 85 }, after: { minPercent: 80 },
+    });
+  });
+
+  it("deleting an event removes its scores, keeps awards and records what was removed", async () => {
+    const s = await student({ questions: 160 });
+    const aAgent = await loginAs(app, await admin());
+    const [wrong, right] = [await newtonEvent(aAgent, { maxScore: 5 }), await newtonEvent(aAgent)];
+    const email = "later@nst.rishihood.edu.in";
+    await aAgent.post(`/api/v1/admin/milestones/events/${wrong}/scores`).send({ scores: [{ email: s.email, score: 5 }, { email, score: 4 }] });
+    await aAgent.post(`/api/v1/admin/milestones/events/${right}/scores`).send({ scores: [{ email: s.email, score: 90 }] });
+    await MilestoneAward.create({ userId: s._id, level: 1 });
+
+    const sAgent = await loginAs(app, s);
+    expect((await sAgent.delete(`/api/v1/admin/milestones/events/${wrong}`)).status).toBe(403);
+    expect((await aAgent.delete(`/api/v1/admin/milestones/events/${wrong}`)).body.data.removed).toBe(2);
+    expect((await aAgent.delete(`/api/v1/admin/milestones/events/${wrong}`)).status).toBe(404);
+
+    const me = (await sAgent.get("/api/v1/milestones/me")).body.data;
+    expect(me).toMatchObject({ actual: 1, bestEventPercent: { "1:contest": 90 } });
+    expect(await HeldScore.countDocuments()).toBe(0);
+    const [event] = (await aAgent.get("/api/v1/admin/milestones/events")).body.data.events;
+    expect(event).toMatchObject({ _id: right, scoreCount: 1, heldCount: 0 });
+    const { before } = await AuditLog.findOne({ action: "milestone.event.delete" }).lean();
+    expect(before).toMatchObject({ maxScore: 5, scores: [{ score: 5 }], held: [{ email, score: 4 }] });
   });
 
   it("refuses approval if a score was corrected below the cut-off after submitting", async () => {
@@ -136,6 +207,58 @@ describe("full milestone flow", () => {
     const res = await (await loginAs(app, s)).post("/api/v1/milestones/submit");
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/Verify your LeetCode/);
+  });
+});
+
+describe("scores for students who haven't joined", () => {
+  const email = "later@nst.rishihood.edu.in";
+  const upload = (agent, eventId, scores) =>
+    agent.post(`/api/v1/admin/milestones/events/${eventId}/scores`).send({ scores });
+
+  it("are kept by college email, can be corrected, and arrive at sign-in", async () => {
+    const aAgent = await loginAs(app, await admin());
+    const eventId = await newtonEvent(aAgent, { maxScore: 50 });
+    const first = await upload(aAgent, eventId, [
+      { email: " Later@NST.rishihood.edu.in ", score: 20 },
+      { email: "typo@gmail.com", score: 40 },
+      { username: "nobody", score: 40 },
+    ]);
+    expect(first.body.data).toMatchObject({ saved: 0, held: 1, unknown: ["typo@gmail.com", "nobody"] });
+    expect((await upload(aAgent, eventId, [{ email, score: 40 }])).body.data.held).toBe(1);
+    expect((await upload(aAgent, eventId, [{ email, score: 40 }])).body.data).toMatchObject({ held: 0, unchanged: 1 });
+    expect((await aAgent.get("/api/v1/admin/milestones/events")).body.data.events[0].heldCount).toBe(1);
+    expect((await aAgent.get(`/api/v1/admin/milestones/events/${eventId}/results`)).body.data.results).toEqual([
+      { email, name: "", joined: false, score: 40, highest: 80, average: 80, attempts: 1 },
+    ]);
+
+    const s = await createUser({ email });
+    expect(await EventScore.countDocuments()).toBe(0); // an account alone proves nothing
+    await loginAs(app, s);
+    expect(await EventScore.findOne({ userId: s._id }).lean()).toMatchObject({ score: 40, percent: 80, level: 1, kind: "contest" });
+    expect(await HeldScore.countDocuments()).toBe(0);
+    expect(await AuditLog.countDocuments({ action: "milestone.score.apply", targetId: s._id })).toBe(1);
+    expect(await MilestoneAward.countDocuments()).toBe(0);
+  });
+
+  it("never replace a score entered after the student joined", async () => {
+    const aAgent = await loginAs(app, await admin());
+    const eventId = await newtonEvent(aAgent);
+    await upload(aAgent, eventId, [{ email, score: 90 }]);
+    const s = await createUser({ email });
+    await upload(aAgent, eventId, [{ email, score: 60 }]);
+    await loginAs(app, s);
+    expect((await EventScore.findOne({ userId: s._id }).lean()).score).toBe(60);
+    expect(await HeldScore.countDocuments()).toBe(0);
+  });
+
+  it("reach a student who was already signed in when they open Milestones", async () => {
+    const aAgent = await loginAs(app, await admin());
+    const eventId = await newtonEvent(aAgent);
+    const s = await createUser({ email });
+    const sAgent = await loginAs(app, s);
+    await HeldScore.create({ eventId, email, score: 75 });
+    const me = (await sAgent.get("/api/v1/milestones/me")).body.data;
+    expect(me.bestEventPercent).toEqual({ "1:contest": 75 });
   });
 });
 
