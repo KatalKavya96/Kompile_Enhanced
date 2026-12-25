@@ -25,4 +25,5 @@ export const listEventResults = (eventId) => get(`admin/milestones/events/${even
 export const listSubmissions = (status = "pending") => get("admin/milestones/submissions", { status });
 export const approveSubmission = (id, note) => post(`admin/milestones/submissions/${id}/approve`, { note });
 export const rejectSubmission = (id, note) => post(`admin/milestones/submissions/${id}/reject`, { note });
+export const awardStudent = (id, level) => post(`admin/milestones/students/${id}/award`, { level });
 export const setPassMark = async (level, body) => (await axiosInstance.patch(`admin/milestones/levels/${level}/pass-mark`, body)).data;

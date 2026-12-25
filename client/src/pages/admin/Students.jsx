@@ -5,6 +5,7 @@ import { downloadProgress, listStudents, getStudent, setStudentLeetcode } from "
 import { batchLabel, batchOptions } from "../../lib/batch.js";
 import { card, input, primary, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
+import PassStudent from "./PassStudent.jsx";
 import StudentList from "./StudentList.jsx";
 import EventList from "../../components/milestones/EventList";
 import EventResult from "../../components/milestones/EventResult";
@@ -66,6 +67,12 @@ function StudentDetail({ id, onClose, onChanged }) {
                 ))}
               </ul>
             </div>
+            <PassStudent
+              student={data.user}
+              evaluation={data.evaluation}
+              requested={data.submissions.some((s) => s.status === "pending" && s.level === data.evaluation.nextLevel)}
+              onPassed={async () => { await load(); onChanged(); }}
+            />
             <div className={card}>
               <h3 className="font-semibold mb-2">Newton scores</h3>
               {!milestoneEvents.length ? <p className="text-sm text-subtle-foreground">None held yet.</p> : <EventList events={milestoneEvents} />}
@@ -102,8 +109,8 @@ function StudentDetail({ id, onClose, onChanged }) {
 
 const fmtDay = (date) => (date ? new Date(date).toLocaleDateString() : "never");
 
-function Students({ onRosterChanged }) {
-  const [filters, setFilters] = useState({ q: "", verified: "", year: "", page: 1 });
+function Students({ onOverviewChanged }) {
+  const [filters, setFilters] = useState({ q: "", verified: "", year: "", ready: "", page: 1 });
   const [data, setData] = useState(null);
   const [selected, setSelected] = useState(null);
   const [downloading, setDownloading] = useState(false);
@@ -153,6 +160,13 @@ function Students({ onRosterChanged }) {
           <option value="">All batches</option>
           {batchOptions().map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select>
+        <button
+          aria-pressed={Boolean(filters.ready)}
+          onClick={() => setFilters((f) => ({ ...f, ready: f.ready ? "" : "true", page: 1 }))}
+          className={filters.ready ? primary : ghost}
+        >
+          Ready to pass
+        </button>
         <button onClick={download} disabled={downloading} className={`${ghost} inline-flex items-center gap-2`}>
           <Download size={14} /> {downloading ? "Preparing..." : "Download everyone (CSV)"}
         </button>
@@ -186,7 +200,10 @@ function Students({ onRosterChanged }) {
                   <td className="px-5">{s.totalQuestions ?? "-"}</td>
                   <td className="px-5">{s.peakRating ?? "-"}</td>
                   <td className="px-5">{s.predicted ? `M${s.predicted}` : "-"}</td>
-                  <td className="px-5">{s.actual ? `M${s.actual}` : "-"}</td>
+                  <td className="px-5">
+                    {s.actual ? `M${s.actual}` : "-"}
+                    {s.readyFor && <p className="whitespace-nowrap text-xs font-semibold text-success">Ready for M{s.readyFor}</p>}
+                  </td>
                   <td className="px-5 text-xs text-subtle-foreground">{fmtDay(s.lastActiveAt)}</td>
                   <td className="px-5 text-xs text-subtle-foreground">{fmtDay(s.lastSyncedAt)}</td>
                 </tr>
@@ -202,8 +219,8 @@ function Students({ onRosterChanged }) {
           <button disabled={filters.page >= pages} onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))} className={ghost}>Next</button>
         </div>
       )}
-      <StudentList onChanged={() => { load(); onRosterChanged?.(); }} />
-      {selected && <StudentDetail id={selected} onClose={() => setSelected(null)} onChanged={load} />}
+      <StudentList onChanged={() => { load(); onOverviewChanged?.(); }} />
+      {selected && <StudentDetail id={selected} onClose={() => setSelected(null)} onChanged={() => { load(); onOverviewChanged?.(); }} />}
     </div>
   );
 }

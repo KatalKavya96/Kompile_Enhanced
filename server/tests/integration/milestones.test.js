@@ -232,6 +232,91 @@ describe("full milestone flow", () => {
   });
 });
 
+describe("passing a student without a request", () => {
+  const award = (agent, id, level) => agent.post(`/api/v1/admin/milestones/students/${id}/award`).send({ level });
+
+  // A student who meets everything for M1, and an admin signed in.
+  async function ready(facts = { questions: 160 }) {
+    const s = await student(facts);
+    const a = await admin();
+    const aAgent = await loginAs(app, a);
+    const eventId = await newtonEvent(aAgent);
+    const score = (value) =>
+      aAgent.post(`/api/v1/admin/milestones/events/${eventId}/scores`).send({ scores: [{ email: s.email, score: value }] });
+    await score(80);
+    return { s, a, aAgent, score };
+  }
+  const listed = async (agent) =>
+    (await agent.get("/api/v1/admin/students?ready=true")).body.data.students.map((x) => [x.username, x.readyFor]);
+
+  it("awards the next level, once, and records who gave it", async () => {
+    const { s, a, aAgent } = await ready();
+    expect(await listed(aAgent)).toEqual([[s.username, 1]]);
+
+    const results = await Promise.all([award(aAgent, s._id, 1), award(aAgent, s._id, 1)]);
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect((await award(aAgent, s._id, 1)).body.message).toMatch(/already has Milestone 1/);
+
+    const [given, ...others] = await MilestoneAward.find({ userId: s._id }).lean();
+    expect(others).toEqual([]);
+    expect(given).toMatchObject({ level: 1, approvedBy: a._id, snapshot: { predictedMet: true, validationMet: true } });
+    const audits = await AuditLog.find({ action: "milestone.award" }).lean();
+    expect(audits).toMatchObject([{ actorId: a._id, targetId: s._id, after: { level: 1, withoutRequest: true } }]);
+    expect(await listed(aAgent)).toEqual([]);
+    expect((await (await loginAs(app, s)).get("/api/v1/milestones/me")).body.data).toMatchObject({ actual: 1, nextLevel: 2 });
+  });
+
+  it("settles a request that was already waiting", async () => {
+    const { s, a, aAgent } = await ready();
+    await (await loginAs(app, s)).post("/api/v1/milestones/submit");
+    expect((await award(aAgent, s._id, 1)).status).toBe(201);
+    const [request] = await MilestoneSubmission.find({ userId: s._id }).lean();
+    expect(request).toMatchObject({ status: "approved", reviewedBy: a._id });
+    expect(await MilestoneAward.findOne({ userId: s._id }).lean()).toMatchObject({ submissionId: request._id });
+    expect((await aAgent.get("/api/v1/admin/milestones/submissions")).body.data.submissions).toEqual([]);
+  });
+
+  it("refuses when a requirement is missing, and leaves a waiting request alone", async () => {
+    const { s, aAgent, score } = await ready();
+    await (await loginAs(app, s)).post("/api/v1/milestones/submit");
+    await score(60);
+    const res = await award(aAgent, s._id, 1);
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/Newton M1 contest/);
+    expect(await listed(aAgent)).toEqual([]);
+    expect((await award(aAgent, s._id, 2)).body.message).toMatch(/Milestone 1 comes first/);
+    expect((await award(aAgent, s._id, 9)).status).toBe(400);
+    expect(await MilestoneSubmission.countDocuments({ status: "pending" })).toBe(1);
+    expect(await MilestoneAward.countDocuments()).toBe(0);
+  });
+
+  it("refuses an account whose LeetCode isn't verified", async () => {
+    const { s, aAgent } = await ready({ questions: 900, verified: false });
+    const res = await award(aAgent, s._id, 1);
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/verified their LeetCode/);
+    expect(await listed(aAgent)).toEqual([]);
+  });
+
+  it("is closed to students, and admins can't pass themselves", async () => {
+    const { s, a, aAgent } = await ready();
+    expect((await award(await loginAs(app, s), s._id, 1)).status).toBe(403);
+    expect((await award(request(app), s._id, 1)).status).toBe(401);
+    const own = await award(aAgent, a._id, 1);
+    expect(own.status).toBe(403);
+    expect(own.body.message).toMatch(/Another admin/);
+    expect((await award(aAgent, "507f1f77bcf86cd799439011", 1)).status).toBe(404);
+    expect(await MilestoneAward.countDocuments()).toBe(0);
+  });
+
+  it("doesn't call M5 ready, because the site can't check it", async () => {
+    const { s, aAgent } = await ready();
+    await MilestoneAward.insertMany([1, 2, 3, 4].map((level) => ({ userId: s._id, level })));
+    expect(await listed(aAgent)).toEqual([]);
+    expect((await award(aAgent, s._id, 5)).status).toBe(201);
+  });
+});
+
 describe("scores for students who haven't joined", () => {
   const email = "later@nst.rishihood.edu.in";
   const upload = (agent, eventId, scores) =>

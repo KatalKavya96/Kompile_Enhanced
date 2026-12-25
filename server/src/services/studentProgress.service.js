@@ -1,6 +1,6 @@
 import { PlatformProfile, User } from "../models/user.models.js";
 import { RosterEntry } from "../models/roster.models.js";
-import { evaluateManyMilestones, getMilestoneLevels } from "./milestone.service.js";
+import { evaluateManyMilestones, getMilestoneLevels, readyLevel } from "./milestone.service.js";
 import { toCsv } from "../utils/csv.js";
 
 // 2028 is the 2024-28 batch, the form the student list upload reads.
@@ -72,6 +72,7 @@ export async function progressRows(users) {
       peakRating: lc?.peakRating ?? null,
       predicted: evaluation.predicted,
       actual: evaluation.actual,
+      readyFor: readyLevel(evaluation),
       bestEventPercent: evaluation.bestEventPercent,
       lastActiveAt: lc?.lastActiveAt ?? null,
       lastSyncedAt: lc?.lastSyncedAt ?? null,
@@ -81,6 +82,15 @@ export async function progressRows(users) {
 
 export async function findStudents(match, { skip = 0, limit = 0 } = {}) {
   return User.find(match).select(PROGRESS_FIELDS).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean();
+}
+
+// Ids of the matching students who can be passed right now. Only verified
+// accounts can be ready, so nobody else is worked out.
+export async function readyStudentIds(match) {
+  const verified = { connectedPlatforms: { $elemMatch: { platform: "leetcode", isVerified: true } } };
+  const users = await User.find({ $and: [match, verified] }).select("connectedPlatforms").lean();
+  const evaluations = await evaluateManyMilestones(users);
+  return users.filter((u) => readyLevel(evaluations.get(String(u._id)))).map((u) => u._id);
 }
 
 // Students on the uploaded list who have no account yet.

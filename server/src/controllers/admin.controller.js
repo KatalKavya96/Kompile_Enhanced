@@ -14,7 +14,7 @@ import { escapeRegex } from "../utils/regex.js";
 import { isAllowedEmail } from "../utils/email-domain.js";
 import { normalizeEnrollmentNo } from "../utils/enrollment.js";
 import { RosterEntry } from "../models/roster.models.js";
-import { findStudents, notJoined, progressCsv, progressRows } from "../services/studentProgress.service.js";
+import { findStudents, notJoined, progressCsv, progressRows, readyStudentIds } from "../services/studentProgress.service.js";
 import { systemChecks } from "../services/systemCheck.service.js";
 
 const toId = (v) => {
@@ -61,6 +61,7 @@ export const listStudents = asyncHandler(async (req, res) => {
   if (req.query.verified === "false") match.connectedPlatforms = { $not: { $elemMatch: { platform: "leetcode", isVerified: true } } };
   const year = Number.parseInt(req.query.year, 10);
   if (Number.isInteger(year)) match["education.graduationYear"] = year;
+  if (req.query.ready === "true") match._id = { $in: await readyStudentIds({ ...match }) };
 
   const [total, users] = await Promise.all([
     User.countDocuments(match),

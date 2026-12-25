@@ -120,6 +120,12 @@ export async function evaluateManyMilestones(users) {
   }));
 }
 
+// The level a student has met every requirement for but doesn't have yet, else
+// null. A level the site has no requirements for (M5) never counts as ready.
+export function readyLevel({ canSubmit, nextLevel, levels }) {
+  return canSubmit && levels.find((l) => l.level === nextLevel).criteria.length ? nextLevel : null;
+}
+
 export async function evaluateUserMilestones(userOrId) {
   const user =
     userOrId?.connectedPlatforms !== undefined
