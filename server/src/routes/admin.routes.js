@@ -9,6 +9,7 @@ import {
   listAudit,
   exportStudents,
   listNotJoined,
+  listNeedsHelp,
   uploadRoster,
   removeFromRoster,
   getSystemChecks,
@@ -25,6 +26,7 @@ router.get("/overview", getOverview);
 router.get("/students", listStudents);
 router.get("/students/export", exportStudents);
 router.get("/students/not-joined", listNotJoined);
+router.get("/students/needs-help", listNeedsHelp);
 router.get("/students/:id", getStudent);
 router.put("/students/:id/leetcode", setStudentLeetcode);
 router.get("/assignments", getAssignmentReport);

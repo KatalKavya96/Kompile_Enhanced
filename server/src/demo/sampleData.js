@@ -30,6 +30,14 @@ const STUDENTS = [
   ["Rohan Das", "Group C", 64, null, 19, null, 0],
   ["Sara Khan", "Group C", 331, 1588, 0, 88, 1],
   ["Vihaan Reddy", "Group C", 37, null, 32, null, 0],
+  ["Riya Kapoor", "Group A", 131, 1310, 9, 76, 0],
+];
+// Students an admin can't judge yet: name, group, then what is wrong.
+const STUCK = [
+  ["Aditi Menon", "Group A", "unverified"],
+  ["Neel Shah", "Group B", "typo"],
+  ["Pooja Verma", "Group C", "setup"],
+  ["Yash Patil", "Group A", "stale"],
 ];
 const NOT_JOINED = [["Anika Joshi", "Group A"], ["Dev Patel", "Group B"], ["Nisha Rao", "Group C"]];
 
@@ -163,6 +171,21 @@ export async function addSampleStudents() {
           }
         }
       }
+    }
+    for (const [name, group, problem] of STUCK) {
+      const handle = `kompile-demo-${slug(name).split(".")[0]}`;
+      const isVerified = problem === "stale";
+      const user = await account(name, {
+        education: { graduationYear: 2028 },
+        ...(problem === "setup"
+          ? { onboardingCompletedAt: null }
+          : { connectedPlatforms: [{ platform: "leetcode", username: handle, isVerified, notFoundAt: problem === "typo" ? today() : null }] }),
+      });
+      if (isVerified) {
+        await PlatformProfile.create({ ...leetcodeProfile(user._id, handle, 92, null, 12), lastSyncedAt: new Date(today() - 6 * DAY) });
+        await recomputeUserStats(user._id);
+      }
+      await RosterEntry.create({ email: user.email, fullname: name, group, graduationYear: 2028 });
     }
     await RosterEntry.insertMany(
       NOT_JOINED.map(([name, group]) => ({ email: emailOf(name), fullname: name, group, graduationYear: 2028 })),
