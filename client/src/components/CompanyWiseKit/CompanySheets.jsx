@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getAllCompanies } from "../../api/company.api.js";
 import { UserContext } from "../../context/UserContext.jsx";
-import { companyLogo } from "../../lib/companyLogos.js";
+import { companyLogo, companyName } from "../../lib/companies.js";
 
 // Shown to visitors who haven't signed in.
 const GUEST_CARDS = [
@@ -24,7 +24,7 @@ function CompanyMark({ company }) {
     <span className="flex h-11 w-16 shrink-0 items-center justify-center rounded-lg bg-white p-1.5" aria-hidden="true">
       {logo
         ? <img src={logo} alt="" className="size-full object-contain" />
-        : <span className="text-xl font-bold text-[#16191d]">{company.name[0]}</span>}
+        : <span className="text-xl font-bold text-[#16191d]">{companyName(company)[0]}</span>}
     </span>
   );
 }
@@ -37,7 +37,7 @@ function CompanyCard({ company, locked, className }) {
     >
       <CompanyMark company={company} />
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-base font-semibold text-foreground">{company.name}</h3>
+        <h3 className="truncate text-base font-semibold text-foreground">{companyName(company)}</h3>
         <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
           {company.totalQuestions} questions
           {!locked && company.solvedCount > 0 && (

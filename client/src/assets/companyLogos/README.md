@@ -1,7 +1,7 @@
 # Company logos
 
-One SVG per company, named after the company's slug, shown on the company kit
-cards by `src/lib/companyLogos.js`. The logos are trademarks of their owners;
+One SVG per company, named after the company in lowercase with no spaces, shown on the company kit
+cards by `src/lib/companies.js`. The logos are trademarks of their owners;
 the licences below cover only the drawing files.
 
 | Source | Licence of the files | Logos |
@@ -14,4 +14,4 @@ Empty space around the square Simple Icons and CoreUI drawings is trimmed; the
 drawings themselves are unchanged.
 
 Deloitte has no logo in these sets, so its card shows an initial. To add or
-replace a logo, save the company's own file here as `<slug>.svg`. Never redraw one.
+replace a logo, save the company's own file here as `<name>.svg`. Never redraw one.
