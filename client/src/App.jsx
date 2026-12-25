@@ -5,6 +5,7 @@ import { useTodayContestToasts } from "./components/hooks/useTodayContestToasts.
 import { UserContext } from "./context/UserContext.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
+import VerifyReminder from "./components/VerifyReminder.jsx";
 
 // Every page is its own chunk, so a visitor downloads only the code for the
 // page they open. The workspace shell stays small and pages stream in.
@@ -255,6 +256,7 @@ function App() {
       </Routes>
       </Suspense>
       </ErrorBoundary>
+      <VerifyReminder />
     </>
   );
 }

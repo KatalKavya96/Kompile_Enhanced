@@ -7,12 +7,13 @@ vi.mock("../../src/services/leetcode.service.js", async (orig) => ({
 }));
 
 const { default: app } = await import("../../src/app.js");
-const { PlatformProfile } = await import("../../src/models/user.models.js");
+const { PlatformProfile, User } = await import("../../src/models/user.models.js");
 const { RosterEntry } = await import("../../src/models/roster.models.js");
 const { EventScore } = await import("../../src/models/milestone.models.js");
 const { AuditLog } = await import("../../src/models/auditLog.models.js");
 const { evaluateManyMilestones, evaluateUserMilestones } = await import("../../src/services/milestone.service.js");
 const { fetchLeetcodeOwnershipProfile } = await import("../../src/services/leetcode.service.js");
+const { syncPlatform } = await import("../../src/services/profileSync.service.js");
 const { catchUpMissedSync } = await import("../../src/jobs/profileSync.job.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
 const { default: mongoose } = await import("mongoose");
@@ -34,7 +35,7 @@ const readCsv = (text) => parseCsv(text, { columns: true, bom: true });
 describe("student list", () => {
   it.each([
     ["put", "/roster"], ["delete", "/roster/a@b.c"], ["get", "/setup"],
-    ["get", "/students/export"], ["get", "/students/not-joined"],
+    ["get", "/students/export"], ["get", "/students/not-joined"], ["get", "/students/needs-help"],
   ])("%s %s is admin-only", async (method, path) => {
     expect((await request(app)[method](`/api/v1/admin${path}`)).status).toBe(401);
     const agent = await loginAs(app, await createUser());
@@ -113,6 +114,53 @@ describe("progress", () => {
     const users = [await student("a", { questions: 10 }), await student("b", { questions: 300 }), await student("c", { verified: false })];
     const many = await evaluateManyMilestones(users);
     for (const u of users) expect(many.get(String(u._id))).toEqual(await evaluateUserMilestones(u._id));
+  });
+});
+
+describe("students who need help", () => {
+  const ago = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const synced = (user, fields) => PlatformProfile.updateOne({ userId: user._id }, { $set: { lastSyncedAt: new Date(), ...fields } });
+  const listed = async () => {
+    const { students } = (await (await admin()).get("/api/v1/admin/students/needs-help")).body.data;
+    return Object.fromEntries(students.map((s) => [s.leetcode, s.reasons]));
+  };
+
+  it("lists each student under the right reason and leaves the rest out", async () => {
+    await synced(await student("quiet", { heatmap: [{ date: ago(20), count: 1 }] }));
+    await synced(await student("busy", { heatmap: [{ date: ago(1), count: 1 }], questions: 20 }));
+    // Hides the calendar on LeetCode, but solved something yesterday.
+    await synced(await student("hidden", { questions: 20 }), { recentAcSubmissions: [{ titleSlug: "two-sum", solvedAt: ago(1) }] });
+    await student("typo", { verified: false });
+    await student("unsynced");
+
+    expect(await listed()).toEqual({
+      quiet: { inactive: { days: 20 }, oneAway: { level: 1, type: "event_score", label: "Newton M1 contest", current: null, target: 70 } },
+      typo: { unverified: "unverified" },
+      unsynced: { notUpdating: { why: "never", days: null } },
+    });
+  });
+
+  it("tells a username LeetCode doesn't know from an outage, until it's found again", async () => {
+    const user = await student("ghost", { verified: false });
+    const sync = (fetchRaw) =>
+      syncPlatform({ userId: user._id, platform: "leetcode", username: "ghost", fetchRaw, transform: (raw) => raw });
+    const fail = (statusCode) => async () => { throw Object.assign(new Error("no"), { statusCode }); };
+
+    await expect(sync(fail(502))).rejects.toThrow();
+    expect(await listed()).toEqual({ ghost: { unverified: "unverified" } });
+    await expect(sync(fail(404))).rejects.toThrow();
+    expect(await listed()).toEqual({ ghost: { unverified: "not_found" } });
+    await sync(async () => ({ peakRating: null }));
+    expect(await listed()).toEqual({ ghost: { unverified: "unverified" } });
+  });
+
+  it("forgets the old username's problem when an admin changes it", async () => {
+    const user = await student("ghost");
+    await User.updateOne({ _id: user._id }, { $set: { "connectedPlatforms.0.notFoundAt": new Date() } });
+    expect(await listed()).toEqual({ ghost: { notUpdating: { why: "not_found", days: null } } });
+    const res = await (await admin()).put(`/api/v1/admin/students/${user._id}/leetcode`).send({ handle: "found", reason: "typo in the name" });
+    expect(res.status).toBe(200);
+    expect(await listed()).toEqual({ found: { unverified: "unverified" } });
   });
 });
 

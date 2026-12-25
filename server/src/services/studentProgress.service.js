@@ -7,9 +7,10 @@ import { toCsv } from "../utils/csv.js";
 const batchLabel = (year) => (year ? `${year - 4}-${String(year).slice(-2)}` : null);
 
 const PROGRESS_FIELDS =
-  "username fullname email education.graduationYear connectedPlatforms onboardingCompletedAt";
+  "username fullname email education.graduationYear connectedPlatforms onboardingCompletedAt createdAt";
 
-// LeetCode numbers per student, plus the last day with a submission.
+// LeetCode numbers per student, plus the last day with a submission. Some
+// people hide their calendar, so recent accepted problems count too.
 async function leetcodeStats(userIds) {
   const rows = await PlatformProfile.aggregate([
     { $match: { userId: { $in: userIds }, platform: "leetcode" } },
@@ -20,12 +21,17 @@ async function leetcodeStats(userIds) {
         peakRating: 1,
         lastSyncedAt: 1,
         lastActiveAt: {
-          $max: {
-            $map: {
-              input: { $filter: { input: { $ifNull: ["$heatmap", []] }, cond: { $gt: ["$$this.count", 0] } } },
-              in: "$$this.date",
+          $max: [
+            {
+              $max: {
+                $map: {
+                  input: { $filter: { input: { $ifNull: ["$heatmap", []] }, cond: { $gt: ["$$this.count", 0] } } },
+                  in: "$$this.date",
+                },
+              },
             },
-          },
+            { $max: "$recentAcSubmissions.solvedAt" },
+          ],
         },
       },
     },
@@ -38,8 +44,8 @@ function statusOf(user, leetcode) {
   return leetcode?.isVerified ? "Verified" : "Onboarded";
 }
 
-// One progress row per user document, in the same order.
-export async function progressRows(users) {
+// What the site knows about each user document, in the same order.
+export async function studentFacts(users) {
   const [evaluations, stats, roster] = await Promise.all([
     evaluateManyMilestones(users),
     leetcodeStats(users.map((u) => u._id)),
@@ -49,10 +55,19 @@ export async function progressRows(users) {
 
   return users.map((user) => {
     const id = String(user._id);
-    const evaluation = evaluations.get(id);
-    const lc = stats.get(id);
-    const onRoster = rosterOf.get(user.email);
-    const handle = user.connectedPlatforms?.find((p) => p.platform === "leetcode");
+    return {
+      user,
+      evaluation: evaluations.get(id),
+      lc: stats.get(id),
+      onRoster: rosterOf.get(user.email),
+      handle: user.connectedPlatforms?.find((p) => p.platform === "leetcode"),
+    };
+  });
+}
+
+// One progress row per user document, in the same order.
+export async function progressRows(users) {
+  return (await studentFacts(users)).map(({ user, evaluation, lc, onRoster, handle }) => {
     return {
       _id: user._id,
       username: user.username,

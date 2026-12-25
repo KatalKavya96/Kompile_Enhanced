@@ -124,7 +124,7 @@ npm run migrate:milestone-mocks -- --apply # write changes
 
 ## LeetCode verification and nightly sync
 
-Students prove they own their LeetCode account by pasting a one-time code (valid for 30 minutes) into the ReadMe of their LeetCode profile. Only verified accounts count toward milestones, and the database allows each LeetCode account to be verified by one student only.
+Students prove they own their LeetCode account by pasting a one-time code (valid for 30 minutes) into the ReadMe of their LeetCode profile. Only verified accounts count toward milestones, and the database allows each LeetCode account to be verified by one student only. Until they verify, a reminder floats on every page except Milestones, which has the steps. Students can shrink it to a button but not close it.
 
 Every night at 03:00 India time, the server re-syncs every onboarded student whose profile is more than 20 hours old. It syncs a few students at a time and records a summary in the audit log. If several server instances run, a lock makes sure only one of them does the sync. If the server was asleep or restarting at that time, it catches up a minute after it next starts. `npm run sync:profiles` runs the same sync by hand. The settings are in `server/.env.example`.
 
@@ -145,15 +145,22 @@ The Assignments page lists the DSA Space problems by session. The Juspay OA page
 - **LeetCode problems** are confirmed from the student's verified account: during every profile sync, and when they press **Check my LeetCode**. LeetCode shows only an account's 20 most recent accepted submissions, so older solves have to be ticked by hand or submitted again.
 - **Newton portal problems** are ticked by the student and shown as self-reported, because the portal has no API.
 
-The problems live in `server/src/config/assignments.js`. To add a session, edit that file and deploy. If the session covers a problem from the OA Problem Set, move it; ticks are kept.
+**Do this today** on the home page picks three of these problems for each student, once a day at their first visit, and keeps them until midnight in India (`server/src/services/today.service.js`):
+
+- **New ones** start with the student's weakest topic, the one with the fewest problems solved on LeetCode: a warm-up first, then one asked in a Juspay OA. Topics from the last list wait their turn. Optional problems come only when the rest are solved.
+- **Revision:** a solved problem comes back after 3, 7 and 21 days. One of the three is a revision whenever any is due, and all three can be once nothing new is left. The student ticks it, or solves it on LeetCode again. A late revision moves the later ones back.
+
+The problems live in `server/src/config/assignments.js`. If a session brings a new pattern, add it to `server/src/config/practiceTopics.js`. To add a session, edit that file and deploy. If the session covers a problem from the OA Problem Set, move it; ticks are kept.
 
 ## Admin console
 
-Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has six sections:
+Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has seven sections:
 - **Reviews:** approve milestone requests, or decline them with a note.
 - **Newton scores:** create contests and mocks, correct their title or date, delete one entered by mistake (awards stay), and upload a CSV with `email` (or `enrollment no` or `username`) and `score` columns. An enrollment number is linked to one email for good on the student list, and scores uploaded by number are matched through it. Scores for college emails without an account are kept and added when that student first signs in; Every contest and mock held is shown on each student's Milestones page, as NA when they have no score; tick **All results are in** once a list is complete, so the label changes from "Score to be updated" to "No score recorded". **Results** on each event lists everyone with their highest and average, and marks who hasn't joined.
 - **Students:** search and filter, see each student's progress and history, pass a student for their next milestone once every requirement is met (**Ready to pass** lists them, except for M5, which the site can't check), and change a locked LeetCode account with a reason. Upload the official student list (`email`, and optionally `enrollment no`, `name`, `group`, `batch`, such as 2024-28) to see who hasn't joined, and download everyone's progress as a CSV.
+- **Needs help:** whom to message, in four lists: verified students with no LeetCode activity for 7 days (**Inactive**), students with one requirement left for their next milestone (**One step away**), students who haven't verified LeetCode (**Not verified**), and verified students whose numbers are missing, more than 3 days old or belong to a username LeetCode no longer has (**Not updating**). A student the site has no fresh numbers for is never called inactive. **Copy emails** copies the list on screen. The rules are in `server/src/services/needsHelp.service.js`.
 - **Assignments:** how many assignment problems each student has solved, and how many LeetCode confirmed.
+- **Announcements:** post a notice on every student's home page, edit it or remove it. Give it a last day (India time) and it disappears by itself afterwards; ended ones stay in this list. Notices are plain text, and full http(s) links in them can be clicked. The home page shows the three newest first.
 - **Audit log:** a read-only list of every sensitive change.
 - **Setup:** checks from the live server, such as whether it can reach LeetCode and when the last nightly sync ran.
 
