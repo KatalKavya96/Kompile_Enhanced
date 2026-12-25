@@ -11,6 +11,10 @@ const ALLOWED_PLATFORMS = [
 ];
 
 export const fetchAndStoreContests = async () => {
+  if (!process.env.CLIST_USERNAME || !process.env.CLIST_API_KEY) {
+    console.log("Contest sync skipped: CLIST_USERNAME and CLIST_API_KEY aren't set");
+    return 0;
+  }
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const monthEnd = new Date(

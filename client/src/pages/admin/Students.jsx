@@ -165,12 +165,12 @@ function Students({ onRosterChanged }) {
                     <p className="font-medium">{s.fullname || s.username}</p>
                     <p className="text-xs text-zinc-500">{s.email}</p>
                   </td>
-                  <td className="px-4">{s.group || "-"}</td>
+                  <td className="px-4 whitespace-nowrap">{s.group || "-"}</td>
                   <td className="px-4">{s.graduationYear ?? "-"}</td>
                   <td className="px-4">
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex whitespace-nowrap items-center gap-1">
                       {s.leetcode?.handle || "-"}
-                      {s.leetcode?.verified && <BadgeCheck size={14} className="text-emerald-400" />}
+                      {s.leetcode?.verified && <BadgeCheck size={14} className="shrink-0 text-emerald-400" />}
                     </span>
                   </td>
                   <td className="px-4">{s.totalQuestions ?? "-"}</td>
