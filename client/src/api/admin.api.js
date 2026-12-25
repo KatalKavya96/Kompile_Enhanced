@@ -10,6 +10,7 @@ export const setStudentLeetcode = async (id, body) => (await axiosInstance.put(`
 export const listNotJoined = () => get("admin/students/not-joined");
 export const uploadRoster = async (students) => (await axiosInstance.put("admin/roster", { students })).data.data;
 export const removeFromRoster = async (email) => (await axiosInstance.delete(`admin/roster/${encodeURIComponent(email)}`)).data;
+export const getAssignmentReport = () => get("admin/assignments");
 export const getSystemChecks = () => get("admin/setup");
 export const downloadProgress = async () =>
   (await axiosInstance.get("admin/students/export", { responseType: "blob" })).data;

@@ -1,0 +1,6 @@
+import axiosInstance from "./axiosInstance";
+
+export const getAssignments = async () => (await axiosInstance.get("assignments")).data.data;
+export const setProblemProgress = async (key, completed) =>
+  (await axiosInstance.put(`assignments/problems/${key}`, { completed })).data.data;
+export const checkLeetcodeSolves = async () => (await axiosInstance.post("assignments/check")).data.data;

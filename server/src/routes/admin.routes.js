@@ -13,6 +13,7 @@ import {
   removeFromRoster,
   getSystemChecks,
 } from "../controllers/admin.controller.js";
+import { getAssignmentReport } from "../controllers/assignment.controller.js";
 
 const router = Router();
 router.use(verifyJWT, requireRole("admin"));
@@ -26,6 +27,7 @@ router.get("/students/export", exportStudents);
 router.get("/students/not-joined", listNotJoined);
 router.get("/students/:id", getStudent);
 router.put("/students/:id/leetcode", setStudentLeetcode);
+router.get("/assignments", getAssignmentReport);
 router.put("/roster", uploadRoster);
 router.delete("/roster/:email", removeFromRoster);
 router.get("/setup", getSystemChecks);

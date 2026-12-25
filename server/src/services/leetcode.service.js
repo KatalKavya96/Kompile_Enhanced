@@ -52,7 +52,7 @@ const LEETCODE_PROFILE_QUERY = `
       totalProblems
       contest { title startTime }
     }
-    recentAcSubmissionList(username: $username, limit: 10) {
+    recentAcSubmissionList(username: $username, limit: 20) {
       id
       title
       titleSlug
@@ -111,17 +111,17 @@ export const fetchLeetcodeOwnershipProfile = async (username) => {
   };
 };
 
-export const fetchRecentLeetcodeAccepted = async (username) => {
+export const fetchRecentLeetcodeAccepted = async (username, limit = 10) => {
   const query = `
-    query recentAccepted($username: String!) {
-      recentAcSubmissionList(username: $username, limit: 10) {
+    query recentAccepted($username: String!, $limit: Int!) {
+      recentAcSubmissionList(username: $username, limit: $limit) {
         id
         titleSlug
         timestamp
       }
     }
   `;
-  const response = await leetcodeClient.post("", { query, variables: { username } })
+  const response = await leetcodeClient.post("", { query, variables: { username, limit } })
     .catch(() => { throw new ApiError(502, "LeetCode is unavailable. Try again shortly."); });
   const submissions = response.data?.data?.recentAcSubmissionList;
   if (!Array.isArray(submissions)) {

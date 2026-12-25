@@ -20,6 +20,7 @@ import companyRouter from "./routes/company.routes.js";
 import contestEventRouter from "./routes/contestEvent.routes.js";
 import { milestoneRouter, adminMilestoneRouter } from "./routes/milestone.routes.js";
 import adminRouter from "./routes/admin.routes.js";
+import assignmentRouter from "./routes/assignment.routes.js";
 import resourceRouter from "./routes/resource.routes.js";
 import { servesClient } from "./config/site.js";
 import { serveSite } from "./middlewares/site.middleware.js";
@@ -83,6 +84,7 @@ app.use("/api/v1/milestones", milestoneRouter);
 app.use("/api/v1/admin/milestones", adminMilestoneRouter);
 app.use("/api/v1/admin", adminRouter);
 app.use("/api/v1/resources", resourceRouter);
+app.use("/api/v1/assignments", assignmentRouter);
 
 app.get("/", (req, res) => {
   res.send("welcome to LCC DSA");

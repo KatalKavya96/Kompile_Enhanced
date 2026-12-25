@@ -34,6 +34,7 @@ const Room = lazy(() => import("./components/workspace/room/Room.jsx"));
 const RoomSpace = lazy(() => import("./components/workspace/room/RoomSpace.jsx"));
 const Bookmarks = lazy(() => import("./components/workspace/Bookmarks.jsx"));
 const Milestones = lazy(() => import("./pages/milestones/Milestones.jsx"));
+const Assignments = lazy(() => import("./pages/assignments/Assignments.jsx"));
 const AdminConsole = lazy(() => import("./pages/admin/AdminConsole.jsx"));
 const Resources = lazy(() => import("./pages/resources/Resources.jsx"));
 
@@ -244,6 +245,7 @@ function App() {
             element={<CompanyDashboard />}
           />
           <Route path="bookmarks" element={<Bookmarks />} />
+          <Route path="assignments" element={<Assignments />} />
           <Route path="milestones" element={<Milestones />} />
           <Route path="resources" element={<Resources />} />
           <Route path="admin" element={<AdminRoute><AdminConsole /></AdminRoute>} />
