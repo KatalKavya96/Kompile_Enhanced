@@ -82,7 +82,7 @@ export default function PodCards({ milestone, isOwner }) {
   const { next, practice, awards } = milestone;
   if (!next && !practice && !awards.length) return null;
   return (
-    <div className="mb-6 flex flex-col gap-6">
+    <div className="flex flex-col gap-6">
       {(next || practice) && (
         <div className="grid gap-6 @2xl:grid-cols-2">
           {next && <NextMilestone next={next} />}
