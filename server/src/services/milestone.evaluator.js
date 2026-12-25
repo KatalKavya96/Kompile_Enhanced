@@ -52,6 +52,7 @@ export function evaluateMilestones(input) {
     const criteria = (l.criteria || []).map((c) => ({
       type: c.type,
       stage: c.stage,
+      ...(c.eventKind && { eventKind: c.eventKind }),
       label: c.label || c.type,
       ...evaluateCriterion(c, input, l.level),
     }));
@@ -81,4 +82,37 @@ export function evaluateMilestones(input) {
     next.validationMet;
 
   return { actual, predicted: Math.max(predicted, actual), nextLevel: next?.level ?? null, canSubmit, levels: results };
+}
+
+// What a student sees for each contest or mock that has been held, with or
+// without a score of their own. `events` hold { _id, level, kind, title,
+// maxScore, resultsFinal, score } where score is null when there is none.
+// `levels` is the evaluation from evaluateMilestones.
+//
+// status: "scored"
+//         "pending"           no score yet, results still coming in
+//         "missing"           no score, and the results are all in
+//         "not_eligible"      the level before wasn't passed
+//         "not_eligible_yet"  the same, but a result that could change it is
+//                             still to come; waitingFor names it when known
+export function describeEvents(events, levels) {
+  const levelOf = new Map(levels.map((l) => [l.level, l]));
+
+  const eligibility = (level) => {
+    const previous = levelOf.get(level - 1);
+    if (!previous || previous.awarded) return null;
+    let waiting = null;
+    for (const c of previous.criteria.filter((x) => x.type === "event_score" && !x.met)) {
+      const held = events.filter((e) => e.level === previous.level && e.kind === c.eventKind);
+      const open = held.find((e) => e.score == null && !e.resultsFinal);
+      if (held.length && !open) return { status: "not_eligible" };
+      waiting ??= { status: "not_eligible_yet", waitingFor: open?.title ?? null };
+    }
+    return waiting;
+  };
+
+  return events.map((event) => {
+    if (event.score != null) return { ...event, status: "scored" };
+    return { ...event, ...(eligibility(event.level) ?? { status: event.resultsFinal ? "missing" : "pending" }) };
+  });
 }

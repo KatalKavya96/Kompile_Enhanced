@@ -11,11 +11,13 @@ import {
   MilestoneSubmission,
   MilestoneAward,
 } from "../models/milestone.models.js";
-import { earnedLevels, evaluateUserMilestones, getMilestoneLevels } from "../services/milestone.service.js";
+import { earnedLevels, evaluateUserMilestones, getMilestoneLevels, studentEvents } from "../services/milestone.service.js";
 import { applyHeldScores, scorePercent } from "../services/heldScore.service.js";
 import { eventResults } from "../services/eventResults.service.js";
+import { RosterEntry } from "../models/roster.models.js";
+import { normalizeEnrollmentNo } from "../utils/enrollment.js";
 import { isAllowedEmail } from "../utils/email-domain.js";
-import { recordAudit } from "../utils/audit.js";
+import { recordAudit, recordAudits } from "../utils/audit.js";
 import { clearRankingsCache } from "../services/rankings.service.js";
 
 const MAX_SCORES_PER_REQUEST = 200;
@@ -32,12 +34,15 @@ export const listLevels = asyncHandler(async (req, res) => {
 export const getMyMilestones = asyncHandler(async (req, res) => {
   await applyHeldScores(req.user);
   const evaluation = await evaluateUserMilestones(req.user._id);
-  const submissions = await MilestoneSubmission.find({ userId: req.user._id })
-    .select("level status note createdAt reviewedAt")
-    .sort({ createdAt: -1 })
-    .limit(20)
-    .lean();
-  return res.status(200).json(new ApiResponse(200, { ...evaluation, submissions }, "Your milestones"));
+  const [submissions, events] = await Promise.all([
+    MilestoneSubmission.find({ userId: req.user._id })
+      .select("level status note createdAt reviewedAt")
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .lean(),
+    studentEvents(req.user._id, evaluation),
+  ]);
+  return res.status(200).json(new ApiResponse(200, { ...evaluation, submissions, events }, "Your milestones"));
 });
 
 export const submitNextLevel = asyncHandler(async (req, res) => {
@@ -120,21 +125,24 @@ export const setPassMark = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, {}, "Pass mark updated"));
 });
 
-function eventDetails({ title, heldAt }) {
+// The date may be left empty until it is confirmed.
+function eventDetails({ title, heldAt, resultsFinal }) {
   if (typeof title !== "string" || !title.trim() || title.trim().length > 120) {
     throw new ApiError(400, "Title is required (up to 120 characters)");
   }
-  const date = typeof heldAt === "string" ? new Date(heldAt) : new Date(NaN);
-  if (Number.isNaN(date.getTime())) throw new ApiError(400, "A valid date is required");
-  return { title: title.trim(), heldAt: date };
+  const date = heldAt === "" || heldAt === null ? null : new Date(typeof heldAt === "string" ? heldAt : NaN);
+  if (date && Number.isNaN(date.getTime())) throw new ApiError(400, "Enter a valid date, or leave it empty");
+  const details = { title: title.trim(), heldAt: date };
+  if (typeof resultsFinal === "boolean") details.resultsFinal = resultsFinal;
+  return details;
 }
 
 export const createEvent = asyncHandler(async (req, res) => {
-  const { level, kind, title, heldAt, maxScore } = req.body ?? {};
+  const { level, kind, title, heldAt, resultsFinal, maxScore } = req.body ?? {};
   const levels = await getMilestoneLevels();
   if (!levels.some((l) => l.level === Number(level))) throw new ApiError(400, "Unknown milestone level");
   if (!["contest", "mock"].includes(kind)) throw new ApiError(400, "Kind must be contest or mock");
-  const details = eventDetails({ title, heldAt });
+  const details = eventDetails({ title, heldAt, resultsFinal });
   const max = Number(maxScore);
   if (!Number.isFinite(max) || max < 1) throw new ApiError(400, "Max score must be 1 or more");
 
@@ -149,7 +157,7 @@ export const createEvent = asyncHandler(async (req, res) => {
   return res.status(201).json(new ApiResponse(201, { event }, "Event created"));
 });
 
-// Only the title and date can change. The level, kind and maximum score are
+// Only the title, date and whether all results are in can change. The level, kind and maximum score are
 // what the recorded percentages were worked out from.
 export const updateEvent = asyncHandler(async (req, res) => {
   if (!isId(req.params.eventId)) throw new ApiError(400, "Invalid event id");
@@ -161,7 +169,7 @@ export const updateEvent = asyncHandler(async (req, res) => {
     action: "milestone.event.change",
     targetType: "milestoneEvent",
     targetId: before._id,
-    before: { title: before.title, heldAt: before.heldAt },
+    before: { title: before.title, heldAt: before.heldAt, resultsFinal: before.resultsFinal },
     after: details,
   });
   return res.status(200).json(new ApiResponse(200, { event: { ...before, ...details } }, "Event updated"));
@@ -220,26 +228,8 @@ export function parseScore(value) {
   return typeof value === "string" && value.trim() ? Number(value) : NaN;
 }
 
-// False when the same score was already waiting.
-async function holdScore(req, event, email, score) {
-  const filter = { eventId: event._id, email };
-  const before = await HeldScore.findOneAndUpdate(
-    filter,
-    { $set: { score, enteredBy: req.user._id } },
-    { upsert: true },
-  ).lean();
-  if (before?.score === score) return false;
-  await recordAudit({
-    req,
-    action: "milestone.score.hold",
-    targetType: "heldScore",
-    before: before ? { eventId: event._id, email, score: before.score } : null,
-    after: { eventId: event._id, email, score },
-  });
-  return true;
-}
-
-// Body: { scores: [{ email | username, score }] }. A score for a student who
+// Body: { scores: [{ email | username | enrollmentNo, score }] }. Enrollment
+// numbers are looked up on the student list. A score for a student who
 // already has one on this event replaces it, and the change is audited. A
 // college email without an account is held until that student signs in.
 export const recordScores = asyncHandler(async (req, res) => {
@@ -252,51 +242,90 @@ export const recordScores = asyncHandler(async (req, res) => {
     throw new ApiError(400, `Send at most ${MAX_SCORES_PER_REQUEST} scores per request`);
   }
 
+  const numbers = rows.map((r) => normalizeEnrollmentNo(r?.enrollmentNo)).filter(Boolean);
+  const listed = await RosterEntry.find({ enrollmentNo: { $in: numbers } }).select("email enrollmentNo").lean();
+  const emailOf = new Map(listed.map((r) => [r.enrollmentNo, r.email]));
+
   const result = { saved: 0, unchanged: 0, held: 0, unknown: [], invalid: [] };
+  const valid = [];
   for (const row of rows) {
+    const enrollmentNo = normalizeEnrollmentNo(row?.enrollmentNo);
     const key =
       typeof row?.email === "string" ? { email: row.email.trim().toLowerCase() }
       : typeof row?.username === "string" ? { username: row.username.trim().toLowerCase() }
+      : emailOf.has(enrollmentNo) ? { email: emailOf.get(enrollmentNo) }
       : null;
     const score = parseScore(row?.score);
-    const who = key?.email || key?.username || null;
-    if (!key || !Number.isFinite(score) || score < 0 || score > event.maxScore) {
-      result.invalid.push(who ?? row);
+    const who = enrollmentNo || key?.email || key?.username || null;
+    if (!key && enrollmentNo) result.unknown.push(who);
+    else if (!key || !Number.isFinite(score) || score < 0 || score > event.maxScore) result.invalid.push(who ?? row);
+    else valid.push({ key, who, score });
+  }
+
+  // Everything is read and written in a few calls: one call per student made
+  // a list of 200 take most of a minute.
+  const emails = valid.map((v) => v.key.email).filter(Boolean);
+  const usernames = valid.map((v) => v.key.username).filter(Boolean);
+  const students = await User.find({ $or: [{ email: { $in: emails } }, { username: { $in: usernames } }] })
+    .select("email username")
+    .lean();
+  const studentOf = new Map(students.flatMap((s) => [[`e:${s.email}`, s], [`u:${s.username}`, s]]));
+  const [saved, held] = await Promise.all([
+    EventScore.find({ eventId: event._id, userId: { $in: students.map((s) => s._id) } }).select("userId score").lean(),
+    HeldScore.find({ eventId: event._id, email: { $in: emails } }).select("email score").lean(),
+  ]);
+  const savedScore = new Map(saved.map((s) => [String(s.userId), s.score]));
+  const heldScore = new Map(held.map((h) => [h.email, h.score]));
+
+  const eventId = event._id;
+  const enteredBy = req.user._id;
+  const [scoreWrites, heldWrites, audits] = [[], [], []];
+  for (const { key, who, score } of valid) {
+    const student = studentOf.get(key.email ? `e:${key.email}` : `u:${key.username}`);
+    if (!student && (!key.email || !isAllowedEmail(key.email) || /\s/.test(key.email))) {
+      result.unknown.push(who);
       continue;
     }
-    const student = await User.findOne(key).select("_id").lean();
-    if (!student) {
-      if (!key.email || !isAllowedEmail(key.email) || /\s/.test(key.email)) {
-        result.unknown.push(who);
-        continue;
-      }
-      if (await holdScore(req, event, key.email, score)) result.held += 1;
-      else result.unchanged += 1;
-      continue;
-    }
-    const percent = scorePercent(score, event.maxScore);
-    const before = await EventScore.findOne({ eventId: event._id, userId: student._id }).lean();
-    if (before && before.score === score) {
+    const [scores, id] = student ? [savedScore, String(student._id)] : [heldScore, key.email];
+    const before = scores.get(id);
+    if (before === score) {
       result.unchanged += 1;
       continue;
     }
-    await EventScore.findOneAndUpdate(
-      { eventId: event._id, userId: student._id },
-      {
-        $set: { score, percent, level: event.level, kind: event.kind, enteredBy: req.user._id },
-      },
-      { upsert: true },
-    );
-    await recordAudit({
-      req,
-      action: before ? "milestone.score.change" : "milestone.score.add",
-      targetType: "user",
-      targetId: student._id,
-      before: before ? { eventId: event._id, score: before.score } : null,
-      after: { eventId: event._id, score, percent },
-    });
-    result.saved += 1;
+    scores.set(id, score); // the same student can be in the file twice
+    if (student) {
+      const percent = scorePercent(score, event.maxScore);
+      scoreWrites.push({
+        updateOne: {
+          filter: { eventId, userId: student._id },
+          update: { $set: { score, percent, level: event.level, kind: event.kind, enteredBy } },
+          upsert: true,
+        },
+      });
+      audits.push({
+        action: before === undefined ? "milestone.score.add" : "milestone.score.change",
+        targetType: "user",
+        targetId: student._id,
+        before: before === undefined ? null : { eventId, score: before },
+        after: { eventId, score, percent },
+      });
+      result.saved += 1;
+    } else {
+      heldWrites.push({
+        updateOne: { filter: { eventId, email: key.email }, update: { $set: { score, enteredBy } }, upsert: true },
+      });
+      audits.push({
+        action: "milestone.score.hold",
+        targetType: "heldScore",
+        before: before === undefined ? null : { eventId, email: key.email, score: before },
+        after: { eventId, email: key.email, score },
+      });
+      result.held += 1;
+    }
   }
+  if (scoreWrites.length) await EventScore.bulkWrite(scoreWrites);
+  if (heldWrites.length) await HeldScore.bulkWrite(heldWrites);
+  await recordAudits(req, audits);
   return res.status(200).json(new ApiResponse(200, result, "Scores recorded"));
 });
 

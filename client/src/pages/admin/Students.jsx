@@ -6,6 +6,7 @@ import { batchLabel, batchOptions } from "../../lib/batch.js";
 import { card, input, primary, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 import StudentList from "./StudentList.jsx";
+import EventList from "../../components/milestones/EventList";
 import EventResult from "../../components/milestones/EventResult";
 import StudentName from "../../components/milestones/StudentName";
 
@@ -48,7 +49,7 @@ function StudentDetail({ id, onClose, onChanged }) {
         <div className="flex justify-between items-start">
           <div>
             <h2 className="text-xl font-bold"><StudentName name={data?.user.fullname || data?.user.username || "..."} level={data?.evaluation.actual} /></h2>
-            <p className="text-sm text-subtle-foreground">{data?.user.email}</p>
+            <p className="text-sm text-subtle-foreground">{data?.user.email}{data?.user.enrollmentNo && ` · ${data.user.enrollmentNo}`}</p>
           </div>
           <button onClick={onClose} className={ghost} aria-label="Close"><X size={16} /></button>
         </div>
@@ -65,13 +66,7 @@ function StudentDetail({ id, onClose, onChanged }) {
             </div>
             <div className={card}>
               <h3 className="font-semibold mb-2">Newton scores</h3>
-              {!data.scores.length ? <p className="text-sm text-subtle-foreground">None yet.</p> : (
-                <ul className="text-sm flex flex-col gap-1">
-                  {data.scores.map((s) => (
-                    <li key={s._id}>{s.eventId?.title}: {s.score}/{s.eventId?.maxScore} ({s.percent}%)</li>
-                  ))}
-                </ul>
-              )}
+              {!data.events.length ? <p className="text-sm text-subtle-foreground">None held yet.</p> : <EventList events={data.events} />}
               {data.evaluation.levels.flatMap((l) =>
                 l.criteria.filter((c) => c.attempts).map((c) => (
                   <p key={`${l.level}:${c.label}`} className="text-sm mt-3">{c.label}<br /><EventResult passMark={c.target} highest={c.current} average={c.average} /></p>
@@ -145,7 +140,7 @@ function Students({ onRosterChanged }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap gap-2">
-        <input name="q" value={filters.q} onChange={set} placeholder="Search name, email, username or LeetCode" className={`${input} flex-1 min-w-56`} />
+        <input name="q" value={filters.q} onChange={set} placeholder="Search name, email, enrollment no or LeetCode" className={`${input} flex-1 min-w-56`} />
         <select name="verified" value={filters.verified} onChange={set} className={input}>
           <option value="">All accounts</option>
           <option value="true">LeetCode verified</option>
@@ -175,6 +170,7 @@ function Students({ onRosterChanged }) {
                   <td className="px-5 py-4">
                     <p className="font-medium whitespace-nowrap"><StudentName name={s.fullname || s.username} level={s.actual} /></p>
                     <p className="text-xs text-subtle-foreground">{s.email}</p>
+                    {s.enrollmentNo && <p className="text-xs text-subtle-foreground">{s.enrollmentNo}</p>}
                   </td>
                   <td className="px-5 whitespace-nowrap">{s.group || "-"}</td>
                   <td className="px-5 whitespace-nowrap">{batchLabel(s.graduationYear) || "-"}</td>

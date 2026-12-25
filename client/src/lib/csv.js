@@ -32,12 +32,17 @@ export function parseCsv(text) {
   return { headers, rows };
 }
 
-// Maps CSV rows to { email | username, score }, reporting rows it can't use.
+const pick = (r, ...names) => names.map((n) => r[n]).find(Boolean) || undefined;
+const ENROLLMENT = ["enrollment no", "enrollment number", "enrollment no.", "enrollment", "enrolment no", "enrolment number", "enroll no"];
+export const hasEnrollment = (headers) => headers.some((h) => ENROLLMENT.includes(h));
+
+// Maps CSV rows to { email | username | enrollmentNo, score }, reporting rows it can't use.
 export function toScoreRows(rows) {
   const ok = [];
   const bad = [];
   rows.forEach((r, i) => {
-    const id = r.email ? { email: r.email } : r.username ? { username: r.username } : null;
+    const id = r.email ? { email: r.email } : r.username ? { username: r.username }
+      : pick(r, ...ENROLLMENT) ? { enrollmentNo: pick(r, ...ENROLLMENT) } : null;
     const score = Number(r.score ?? r.marks);
     if (!id || r.score === "" || !Number.isFinite(score)) bad.push({ rowNumber: i + 1, row: r }); // 1-based, header and blank lines not counted
     else ok.push({ ...id, score });
@@ -47,11 +52,11 @@ export function toScoreRows(rows) {
 
 // Maps CSV rows to the student list. Accepts common column names.
 export function toRosterRows(rows) {
-  const pick = (r, ...names) => names.map((n) => r[n]).find(Boolean) || undefined;
   const students = rows.map((r) => {
     const batch = graduationYearFromBatch(r.batch);
     return {
     email: pick(r, "email", "email address", "college email"),
+    enrollmentNo: pick(r, ...ENROLLMENT),
     name: pick(r, "name", "full name", "student name"),
     group: pick(r, "group", "section", "delegate") || (batch ? undefined : r.batch || undefined),
     graduationYear: pick(r, "graduation year", "grad year", "year") || batch,

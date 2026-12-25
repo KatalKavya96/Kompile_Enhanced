@@ -1,4 +1,5 @@
 import { EventScore, HeldScore, MilestoneEvent } from "../models/milestone.models.js";
+import { RosterEntry } from "../models/roster.models.js";
 import { User } from "../models/user.models.js";
 import { scorePercent } from "./heldScore.service.js";
 
@@ -32,11 +33,17 @@ export async function eventResults({ _id, level, kind }) {
   const ofUser = summarise(allScores.map((s) => ({ key: String(s.userId), percent: s.percent })));
   const ofEmail = summarise(allHeld.map((h) => ({ key: h.email, percent: scorePercent(h.score, maxOf.get(String(h.eventId))) })));
 
+  const listed = await RosterEntry.find({ email: { $in: [...users, ...held].map((r) => r.email) } })
+    .select("email fullname enrollmentNo")
+    .lean();
+  const listedOf = new Map(listed.map((r) => [r.email, r]));
+  const enrollmentNo = (email) => listedOf.get(email)?.enrollmentNo ?? null;
+
   return [
     ...scores.filter((s) => userOf.has(String(s.userId))).map((s) => {
       const { username, fullname, email } = userOf.get(String(s.userId));
-      return { email, name: fullname || username, joined: true, score: s.score, ...ofUser(String(s.userId)) };
+      return { email, enrollmentNo: enrollmentNo(email), name: fullname || username, joined: true, score: s.score, ...ofUser(String(s.userId)) };
     }),
-    ...held.map((h) => ({ email: h.email, name: "", joined: false, score: h.score, ...ofEmail(h.email) })),
+    ...held.map((h) => ({ email: h.email, enrollmentNo: enrollmentNo(h.email), name: listedOf.get(h.email)?.fullname || "", joined: false, score: h.score, ...ofEmail(h.email) })),
   ].sort((a, b) => b.highest - a.highest || a.email.localeCompare(b.email));
 }

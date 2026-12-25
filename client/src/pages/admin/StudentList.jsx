@@ -31,13 +31,14 @@ function StudentList({ onChanged }) {
     const { ok, skipped } = toRosterRows(parseCsv(await file.text()).rows);
     if (!ok.length) return toast.error("The CSV needs an 'email' column");
     setUploading(true);
-    const total = { added: 0, updated: 0, invalid: [], skipped };
+    const total = { added: 0, updated: 0, invalid: [], conflicts: [], skipped };
     try {
       for (let i = 0; i < ok.length; i += BATCH) {
         const saved = await uploadRoster(ok.slice(i, i + BATCH));
         total.added += saved.added;
         total.updated += saved.updated;
         total.invalid.push(...saved.invalid);
+        total.conflicts.push(...saved.conflicts);
       }
       toast.success("Student list saved");
     } catch (err) {
@@ -84,7 +85,7 @@ function StudentList({ onChanged }) {
         </div>
       </div>
       <p className="text-xs text-subtle-foreground">
-        CSV columns: <code>email</code>, and optionally <code>name</code>, <code>group</code> and <code>batch</code> (such as 2024-28). Uploading again adds new people and updates the rest.
+        CSV columns: <code>email</code>, and optionally <code>enrollment no</code>, <code>name</code>, <code>group</code> and <code>batch</code> (such as 2024-28). Uploading again adds new people and updates the rest, but never changes an enrollment number.
       </p>
       {result && (
         <p className="text-sm text-foreground/85">
@@ -92,6 +93,14 @@ function StudentList({ onChanged }) {
           {result.skipped > 0 && ` ${result.skipped} rows had no email.`}
           {result.invalid.length > 0 && <span className="text-warning"> Not university emails: {result.invalid.join(", ")}</span>}
         </p>
+      )}
+      {result?.conflicts.length > 0 && (
+        <div className="text-sm text-warning">
+          <p>Enrollment numbers not saved ({result.conflicts.length}):</p>
+          <ul className="mt-1 max-h-48 overflow-y-auto">
+            {result.conflicts.map((c) => <li key={`${c.email}:${c.enrollmentNo}`}>{c.email}, {c.enrollmentNo}: {c.reason}</li>)}
+          </ul>
+        </div>
       )}
       {!missing ? <Empty>Loading...</Empty> : !missing.length ? (
         <p className="text-sm text-muted-foreground">Nobody is missing from the uploaded list.</p>
@@ -101,7 +110,7 @@ function StudentList({ onChanged }) {
             <li key={s.email} className="flex items-center gap-3 py-2">
               <span className="min-w-0 flex-1 break-words">
                 {s.fullname || s.email}
-                {s.fullname && <span className="block text-xs text-subtle-foreground">{s.email}</span>}
+                {s.fullname && <span className="block text-xs text-subtle-foreground">{s.email}{s.enrollmentNo && ` · ${s.enrollmentNo}`}</span>}
               </span>
               {s.group && <span className="text-xs text-muted-foreground">{s.group}</span>}
               <button onClick={() => remove(s.email)} className={ghost} aria-label={`Remove ${s.email} from the list`}><X size={14} /></button>

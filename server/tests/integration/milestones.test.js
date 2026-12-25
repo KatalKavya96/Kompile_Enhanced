@@ -14,6 +14,7 @@ const { User, PlatformProfile } = await import("../../src/models/user.models.js"
 const { MilestoneAward, MilestoneSubmission, EventScore, HeldScore } = await import("../../src/models/milestone.models.js");
 const { Room } = await import("../../src/models/room.models.js");
 const { RoomMember } = await import("../../src/models/roomMember.models.js");
+const { RosterEntry } = await import("../../src/models/roster.models.js");
 const { AuditLog } = await import("../../src/models/auditLog.models.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
 
@@ -130,6 +131,23 @@ describe("full milestone flow", () => {
     expect((await sAgent.patch(url).send({ title: "x", heldAt: "2026-11-20" })).status).toBe(403);
   });
 
+  it("students see every held event, scored or not", async () => {
+    const s = await student();
+    const aAgent = await loginAs(app, await admin());
+    const events = "/api/v1/admin/milestones/events";
+    const first = await newtonEvent(aAgent);
+    await newtonEvent(aAgent, { level: 2, kind: "mock" });
+    const undated = await aAgent.post(events).send({ level: 1, kind: "contest", title: "M1 retest", heldAt: "", maxScore: 100 });
+    expect(undated.body.data.event).toMatchObject({ heldAt: null, resultsFinal: false });
+    await aAgent.post(events).send({ level: 1, kind: "contest", title: "Next year", heldAt: "2099-01-01", maxScore: 100 });
+    await aAgent.post(`${events}/${first}/scores`).send({ scores: [{ email: s.email, score: 0 }] });
+    const sAgent = await loginAs(app, s);
+    const seen = async () => (await sAgent.get("/api/v1/milestones/me")).body.data.events.map((e) => [e.title, e.score, e.status]);
+    expect(await seen()).toEqual([["M1 contest", 0, "scored"], ["M1 retest", null, "pending"], ["M2 mock", null, "not_eligible_yet"]]);
+    await aAgent.patch(`${events}/${undated.body.data.event._id}`).send({ title: "M1 retest", heldAt: null, resultsFinal: true });
+    expect(await seen()).toEqual([["M1 contest", 0, "scored"], ["M1 retest", null, "missing"], ["M2 mock", null, "not_eligible"]]);
+  });
+
   it("an admin can change one pass mark, and it applies at once", async () => {
     const s = await student({ questions: 300, peak: 1700 });
     await MilestoneAward.create({ userId: s._id, level: 1 });
@@ -228,7 +246,7 @@ describe("scores for students who haven't joined", () => {
     expect((await upload(aAgent, eventId, [{ email, score: 40 }])).body.data).toMatchObject({ held: 0, unchanged: 1 });
     expect((await aAgent.get("/api/v1/admin/milestones/events")).body.data.events[0].heldCount).toBe(1);
     expect((await aAgent.get(`/api/v1/admin/milestones/events/${eventId}/results`)).body.data.results).toEqual([
-      { email, name: "", joined: false, score: 40, highest: 80, average: 80, attempts: 1 },
+      { email, enrollmentNo: null, name: "", joined: false, score: 40, highest: 80, average: 80, attempts: 1 },
     ]);
 
     const s = await createUser({ email });
@@ -238,6 +256,24 @@ describe("scores for students who haven't joined", () => {
     expect(await HeldScore.countDocuments()).toBe(0);
     expect(await AuditLog.countDocuments({ action: "milestone.score.apply", targetId: s._id })).toBe(1);
     expect(await MilestoneAward.countDocuments()).toBe(0);
+  });
+
+  it("can be uploaded by enrollment number, through the student list", async () => {
+    const aAgent = await loginAs(app, await admin());
+    const eventId = await newtonEvent(aAgent);
+    const s = await createUser();
+    await RosterEntry.create([
+      { email, enrollmentNo: "9999010001", fullname: "Later" },
+      { email: s.email, enrollmentNo: "9999010002" },
+    ]);
+    const res = await upload(aAgent, eventId, [
+      { enrollmentNo: "9999010001.0", score: 80 }, { enrollmentNo: 9999010002, score: 60 }, { enrollmentNo: "9999010003", score: 90 },
+    ]);
+    expect(res.body.data).toMatchObject({ saved: 1, held: 1, unknown: ["9999010003"], invalid: [] });
+    expect((await aAgent.get(`/api/v1/admin/milestones/events/${eventId}/results`)).body.data.results).toMatchObject([
+      { email, enrollmentNo: "9999010001", name: "Later", joined: false, highest: 80 },
+      { email: s.email, enrollmentNo: "9999010002", joined: true, highest: 60 },
+    ]);
   });
 
   it("never replace a score entered after the student joined", async () => {

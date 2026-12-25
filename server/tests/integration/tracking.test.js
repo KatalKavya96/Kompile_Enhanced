@@ -46,11 +46,27 @@ describe("student list", () => {
     const first = await agent.put("/api/v1/admin/roster").send({
       students: [{ email: `Asha@${D}`, name: "Asha", group: "G1", graduationYear: "2028" }, { email: "x@gmail.com" }, { email: 5 }],
     });
-    expect(first.body.data).toEqual({ added: 1, updated: 0, invalid: ["x@gmail.com", "(no email)"] });
+    expect(first.body.data).toEqual({ added: 1, updated: 0, invalid: ["x@gmail.com", "(no email)"], conflicts: [] });
     const again = await agent.put("/api/v1/admin/roster").send({ students: [{ email: `asha@${D}`, group: "G2" }] });
     expect(again.body.data).toMatchObject({ added: 0, updated: 1 });
     expect(await RosterEntry.findOne().lean()).toMatchObject({ email: `asha@${D}`, fullname: "Asha", group: "G2", graduationYear: 2028 });
     expect(await AuditLog.countDocuments({ action: "roster.upload" })).toBe(2);
+  });
+
+  it("links an enrollment number to one email for good", async () => {
+    const agent = await loginAs(app, await createUser({ role: "admin" }));
+    const put = async (students) => (await agent.put("/api/v1/admin/roster").send({ students })).body.data;
+    expect(await put([
+      { email: `a@${D}`, enrollmentNo: "9999010001.0", name: "A" },
+      { email: `b@${D}`, enrollmentNo: "9999010001" },
+      { email: `c@${D}`, enrollmentNo: "9.99901E+09" },
+    ])).toMatchObject({ added: 3, conflicts: [{ email: `c@${D}` }, { email: `b@${D}`, reason: `number belongs to a@${D}` }] });
+    expect((await put([{ email: `a@${D}`, enrollmentNo: "9999010009", group: "G1" }])).conflicts).toHaveLength(1);
+    expect((await put([{ email: `a@${D}`, name: "Asha" }])).conflicts).toEqual([]);
+    expect(await RosterEntry.findOne({ email: `a@${D}` }).lean()).toMatchObject({ enrollmentNo: "9999010001", fullname: "Asha", group: "G1" });
+    await createUser({ email: `a@${D}` });
+    const { students } = (await agent.get("/api/v1/admin/students?q=9999010001")).body.data;
+    expect(students).toMatchObject([{ email: `a@${D}`, enrollmentNo: "9999010001" }]);
   });
 
   it("shows who hasn't joined, and drops them once they sign up", async () => {
