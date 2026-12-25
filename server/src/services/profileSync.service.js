@@ -5,6 +5,7 @@ import { transformLeetcodeResponse } from "../transformers/leetcode.transformer.
 import { transformCodeforcesResponse } from "../transformers/codeforces.transformer.js";
 
 import { recordLeetcodeSolves } from "./assignment.service.js";
+import { badgeRank } from "../config/contestBadges.js";
 import { sameHandle } from "../utils/handles.js";
 import { isBusy } from "../utils/lane.js";
 
@@ -28,8 +29,8 @@ const markNotFound = (userId, platform, username, since) =>
     { $set: { "connectedPlatforms.$.notFoundAt": since } },
   );
 
-// Fetches one platform and stores it. peakRating only ever rises for the same
-// handle; a new handle starts from its own history. `inBackground` lets waiting
+// Fetches one platform and stores it. peakRating and peakBadge only ever rise
+// for the same handle; a new handle starts from its own history. `inBackground` lets waiting
 // students go first.
 export async function syncPlatform({ userId, platform, username, fetchRaw, transform, inBackground = false }) {
   let transformed;
@@ -49,13 +50,19 @@ export async function syncPlatform({ userId, platform, username, fetchRaw, trans
 
   await markNotFound(userId, platform, username, null);
   const { peakRating, ...rest } = transformed;
-  const existing = await PlatformProfile.findOne({ userId, platform }).select("handle").lean();
+  const existing = await PlatformProfile.findOne({ userId, platform }).select("handle contestBadge").lean();
   const isSameHandle = sameHandle(existing?.handle, username);
   const update = {
     $set: { handle: username, ...rest, lastSyncedAt: new Date(), syncStatus: "success" },
   };
+  if (platform === "leetcode") {
+    const seen = badgeRank(rest.contestBadge);
+    // The saved badge counts too: it may be from before peakBadge existed.
+    if (isSameHandle) update.$max = { peakBadge: Math.max(seen, badgeRank(existing.contestBadge)) };
+    else update.$set.peakBadge = seen;
+  }
   if (peakRating != null) {
-    if (isSameHandle) update.$max = { peakRating };
+    if (isSameHandle) update.$max = { ...update.$max, peakRating };
     else update.$set.peakRating = peakRating;
   } else if (!isSameHandle) {
     update.$set.peakRating = null;

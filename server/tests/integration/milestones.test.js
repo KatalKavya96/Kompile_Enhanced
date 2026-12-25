@@ -11,7 +11,8 @@ vi.mock("../../src/services/contestEvent.service.js", () => ({
 
 const { default: app } = await import("../../src/app.js");
 const { User, PlatformProfile } = await import("../../src/models/user.models.js");
-const { MilestoneAward, MilestoneSubmission, EventScore, HeldScore } = await import("../../src/models/milestone.models.js");
+const { MilestoneLevel, MilestoneAward, MilestoneSubmission, EventScore, HeldScore } = await import("../../src/models/milestone.models.js");
+const { addBadgeRequirements, getMilestoneLevels } = await import("../../src/services/milestone.service.js");
 const { Room } = await import("../../src/models/room.models.js");
 const { RoomMember } = await import("../../src/models/roomMember.models.js");
 const { RosterEntry } = await import("../../src/models/roster.models.js");
@@ -317,8 +318,28 @@ describe("passing a student without a request", () => {
   it("doesn't call M5 ready, because the site can't check it", async () => {
     const { s, aAgent } = await ready();
     await MilestoneAward.insertMany([1, 2, 3, 4].map((level) => ({ userId: s._id, level })));
+    const refused = await award(aAgent, s._id, 5);
+    expect(refused.body.message).toBe("Not every requirement is met yet: LeetCode Guardian badge");
+    await PlatformProfile.updateOne({ userId: s._id }, { $set: { contestBadge: "Guardian" } });
     expect(await listed(aAgent)).toEqual([]);
     expect((await award(aAgent, s._id, 5)).status).toBe(201);
+  });
+});
+
+describe("badge requirements on a database seeded before them", () => {
+  it("are added once, keeping the pass mark an admin chose", async () => {
+    await getMilestoneLevels();
+    await MilestoneLevel.updateMany({}, { $pull: { criteria: { type: { $in: ["contest_badge", "admin_check"] } } } });
+    await MilestoneLevel.updateOne({ level: 4 }, { $set: { "criteria.0.minPercent": 80 } });
+    const others = () => MilestoneLevel.find({ level: { $lte: 3 } }).select("criteria").lean();
+    const before = await others();
+
+    expect(await addBadgeRequirements()).toEqual([4, 5]);
+    expect(await addBadgeRequirements()).toEqual([]);
+    const [m4, m5] = await MilestoneLevel.find({ level: { $gte: 4 } }).sort({ level: 1 }).lean();
+    expect(m4.criteria).toMatchObject([{ type: "contest_badge", badge: "Knight" }, { type: "event_score", minPercent: 80 }]);
+    expect(m5.criteria).toMatchObject([{ type: "contest_badge", badge: "Guardian" }, { type: "admin_check" }]);
+    expect(await others()).toEqual(before);
   });
 });
 

@@ -3,10 +3,10 @@ import { evaluateMilestones } from "../../src/services/milestone.evaluator.js";
 import { nextMilestone } from "../../src/services/nextMilestone.js";
 import { DEFAULT_MILESTONE_LEVELS } from "../../src/config/milestoneDefaults.js";
 
-const progress = ({ questions = 0, peak = null, verified = true, best = {}, awarded = [] }) =>
+const progress = ({ questions = 0, peak = null, badge = 0, verified = true, best = {}, awarded = [] }) =>
   nextMilestone(evaluateMilestones({
     levels: DEFAULT_MILESTONE_LEVELS,
-    leetcode: { verified, totalQuestions: questions, peakRating: peak },
+    leetcode: { verified, totalQuestions: questions, peakRating: peak, peakBadge: badge },
     sheets: {},
     bestEventPercent: best,
     awardedLevels: awarded,
@@ -31,8 +31,9 @@ describe("progress to the next milestone", () => {
     expect(progress({ questions: 900, verified: false }).percent).toBe(0);
   });
 
-  it("has no percentage where an admin decides, and nothing after the last level", () => {
-    expect(progress({ awarded: [1, 2, 3, 4] })).toMatchObject({ actual: 4, next: { level: 5 }, percent: null });
+  it("keeps the peer mocks as left to do until M5 is approved, and has nothing after it", () => {
+    expect(progress({ awarded: [1, 2, 3, 4], badge: 1 })).toMatchObject({ actual: 4, next: { level: 5 }, percent: 0 });
+    expect(progress({ awarded: [1, 2, 3, 4], badge: 2 }).percent).toBe(50);
     expect(progress({ awarded: [1, 2, 3, 4, 5] })).toMatchObject({ actual: 5, next: null, percent: null });
   });
 });

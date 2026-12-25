@@ -8,7 +8,7 @@ import { card, primary, ghost, errMsg } from "./ui.js";
 
 function blockedBy(evaluation, next) {
   if (!evaluation.leetcode.verified) return "The student has to verify their LeetCode account first.";
-  const missing = next.criteria.filter((c) => !c.met).length;
+  const missing = next.criteria.filter((c) => !c.met && c.type !== "admin_check").length;
   return missing === 1 ? "1 requirement is still missing." : `${missing} requirements are still missing.`;
 }
 
@@ -18,6 +18,7 @@ function PassStudent({ student, evaluation, requested, onPassed }) {
   const [saving, setSaving] = useState(false);
   const next = evaluation.levels.find((l) => l.level === evaluation.nextLevel);
   if (!next) return null;
+  const unchecked = next.criteria.filter((c) => c.type === "admin_check").map((c) => c.label.toLowerCase());
 
   const pass = async () => {
     setSaving(true);
@@ -49,6 +50,7 @@ function PassStudent({ student, evaluation, requested, onPassed }) {
         <div className="flex flex-col gap-3 text-sm">
           <p>
             {!next.criteria.length && "The site can't check this level, so make sure it's really done. "}
+            {unchecked.length > 0 && `The site can't check this, so make sure it's really done: ${unchecked.join(", ")}. `}
             Give Milestone {next.level} to {student.fullname || student.username}? This is permanent and can't be undone.
           </p>
           <div className="flex flex-wrap gap-2">

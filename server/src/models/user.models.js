@@ -301,6 +301,9 @@ const platformProfileSchema = new Schema(
     // bad contest never takes away a milestone the student already reached.
     peakRating: { type: Number, default: null },
     contestBadge: { type: String, default: null }, // LeetCode: Knight, Guardian. Codeforces: Pupil, Expert...
+    // LeetCode only: the rank (see contestBadges.js) of the best badge ever seen
+    // for this handle. LeetCode takes badges away; this only goes up.
+    peakBadge: { type: Number, default: 0 },
     contestHistory: [
       {
         title: String,

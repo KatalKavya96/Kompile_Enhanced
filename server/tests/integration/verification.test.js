@@ -43,13 +43,13 @@ const withLeetcode = (handle, extra = {}) =>
 // LeetCode profile whose ReadMe shows whatever codes we put on it.
 const profileShowing = (username, aboutMe) => ({ username, aboutMe, realName: "" });
 
-const rawProfile = ({ rating, history = [] }) => ({
+const rawProfile = ({ rating, history = [], badge = null }) => ({
   user: {
     username: "x",
     submitStats: { acSubmissionNum: [{ difficulty: "All", count: 10 }] },
     userCalendar: { totalActiveDays: 3, submissionCalendar: "{}" },
   },
-  contest: { rating, attendedContestsCount: history.length, badge: null },
+  contest: { rating, attendedContestsCount: history.length, badge: badge && { name: badge } },
   contestHistory: history,
   recentSubmissions: [],
 });
@@ -176,6 +176,25 @@ describe("peak rating", () => {
     expect(p.stats.contestRating).toBe(1600);
     p = await sync("gina_new", rawProfile({ rating: 1500, history: [contest(1500)] }));
     expect(p.peakRating).toBe(1500);
+  });
+});
+
+describe("contest badge", () => {
+  it("counts for good once seen, but not for a new handle", async () => {
+    const user = await withLeetcode("hana");
+    const sync = async (username, badge) => {
+      const raw = rawProfile({ rating: 1900, badge });
+      const { contestBadge, peakBadge } = await syncPlatform({
+        userId: user._id, platform: "leetcode", username, fetchRaw: async () => raw, transform: platformSyncers.leetcode.transform,
+      });
+      return [contestBadge, peakBadge];
+    };
+    // Saved before the site kept the best badge, then lost.
+    await PlatformProfile.create({ userId: user._id, platform: "leetcode", handle: "hana", contestBadge: "Knight" });
+    expect(await sync("hana", null)).toEqual([null, 1]);
+    expect(await sync("hana", "Guardian")).toEqual(["Guardian", 2]);
+    expect(await sync("hana", "Knight")).toEqual(["Knight", 2]);
+    expect(await sync("hana_new", null)).toEqual([null, 0]);
   });
 });
 

@@ -47,6 +47,6 @@ describe("who needs help", () => {
     expect(reasons({ criteria: [contest] })).toEqual({}); // ready to pass, listed under Students
     expect(reasons({ criteria: [{ ...contest, met: false }, questions] })).toEqual({});
     expect(reasons({ criteria: [contest, { ...questions, unavailable: true }] })).toEqual({});
-    expect(reasons({ criteria: [] })).toEqual({}); // M5
+    expect(reasons({ criteria: [] })).toEqual({});
   });
 });

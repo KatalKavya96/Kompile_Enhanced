@@ -10,6 +10,7 @@ import {
   MilestoneAward,
 } from "../models/milestone.models.js";
 import { DEFAULT_MILESTONE_LEVELS } from "../config/milestoneDefaults.js";
+import { badgeRank } from "../config/contestBadges.js";
 import { sameHandle } from "../utils/handles.js";
 import { remember } from "../utils/remember.js";
 import { describeEvents, evaluateMilestones } from "./milestone.evaluator.js";
@@ -22,6 +23,24 @@ export async function ensureMilestoneLevels() {
   } catch (err) {
     if (err?.code !== 11000 && !err?.writeErrors?.every((e) => e.code === 11000)) throw err;
   }
+}
+
+// Levels are copied into the database once, so one seeded before the badges were
+// required doesn't have them. Adds only what is missing, before the other
+// requirements, and leaves those and any pass mark as they are. Runs at start.
+export async function addBadgeRequirements() {
+  const added = [];
+  for (const { level, criteria } of DEFAULT_MILESTONE_LEVELS) {
+    const missing = criteria.filter((c) => ["contest_badge", "admin_check"].includes(c.type));
+    if (!missing.length) continue;
+    const { modifiedCount } = await MilestoneLevel.updateOne(
+      { level, "criteria.type": { $ne: "contest_badge" } },
+      { $push: { criteria: { $each: missing, $position: 0 } } },
+    );
+    if (modifiedCount) added.push(level);
+  }
+  if (added.length) getMilestoneLevels.clear();
+  return added;
 }
 
 // Nearly every page needs these. Call getMilestoneLevels.clear() after a change.
@@ -80,6 +99,8 @@ function leetcodeFacts(user, profile) {
     handle: entry.username,
     totalQuestions: matches ? profile.stats?.totalQuestions || 0 : 0,
     peakRating: matches ? profile.peakRating ?? null : null,
+    // contestBadge covers profiles not synced since peakBadge was added.
+    peakBadge: matches ? Math.max(profile.peakBadge ?? 0, badgeRank(profile.contestBadge)) : 0,
     lastSyncedAt: matches ? profile.lastSyncedAt : null,
   };
 }
@@ -94,7 +115,7 @@ export async function evaluateManyMilestones(users) {
   ];
   const [profiles, sheetsOf, percents, awardRows] = await Promise.all([
     PlatformProfile.find({ userId: { $in: ids }, platform: "leetcode" })
-      .select("userId handle stats.totalQuestions peakRating lastSyncedAt")
+      .select("userId handle stats.totalQuestions peakRating peakBadge contestBadge lastSyncedAt")
       .lean(),
     sheetProgress(ids, slugs),
     eventPercents(ids),
@@ -121,9 +142,11 @@ export async function evaluateManyMilestones(users) {
 }
 
 // The level a student has met every requirement for but doesn't have yet, else
-// null. A level the site has no requirements for (M5) never counts as ready.
+// null. A level with a part the site can't check (M5) never counts as ready.
 export function readyLevel({ canSubmit, nextLevel, levels }) {
-  return canSubmit && levels.find((l) => l.level === nextLevel).criteria.length ? nextLevel : null;
+  if (!canSubmit) return null;
+  const { criteria } = levels.find((l) => l.level === nextLevel);
+  return criteria.length && !criteria.some((c) => c.type === "admin_check") ? nextLevel : null;
 }
 
 export async function evaluateUserMilestones(userOrId) {

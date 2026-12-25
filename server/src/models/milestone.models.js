@@ -1,21 +1,24 @@
 import mongoose, { Schema } from "mongoose";
+import { CONTEST_BADGES } from "../config/contestBadges.js";
 
 // ---- Levels -------------------------------------------------------------
 // Each level lists criteria. "predicted" criteria come from verified LeetCode
 // data or self-ticked sheets and decide the predicted milestone (eligibility
 // for that level's Newton validation). "validation" criteria are Newton
-// contest/mock scores entered by admins. An admin approval then turns a
-// fully-met level into a permanent award.
+// contest/mock scores entered by admins, or an "admin_check" the site can't see,
+// which the approving admin confirms. An admin approval then turns a fully-met
+// level into a permanent award.
 const criterionSchema = new Schema(
   {
     type: {
       type: String,
-      enum: ["questions_total", "peak_rating", "sheet_complete", "event_score"],
+      enum: ["questions_total", "peak_rating", "sheet_complete", "contest_badge", "event_score", "admin_check"],
       required: true,
     },
     stage: { type: String, enum: ["predicted", "validation"], required: true },
     min: { type: Number }, // questions_total, peak_rating
     sheetSlug: { type: String }, // sheet_complete
+    badge: { type: String, enum: CONTEST_BADGES }, // contest_badge
     eventKind: { type: String, enum: ["contest", "mock"] }, // event_score
     minPercent: { type: Number, min: 0, max: 100 }, // event_score
     label: { type: String, trim: true },

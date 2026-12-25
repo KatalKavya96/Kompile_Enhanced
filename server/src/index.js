@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import app from "./app.js";
 import connectDB from "./db/index.js";
 import { checkEnv } from "./config/env.js";
+import { addBadgeRequirements } from "./services/milestone.service.js";
 import { fetchAndStoreContests } from "./services/contestEvent.service.js";
 import { scheduleContestSync } from "./jobs/contestSync.job.js";
 import { scheduleNightlyProfileSync, scheduleSyncCatchUp } from "./jobs/profileSync.job.js";
@@ -20,6 +21,8 @@ const tasks = [];
 
 async function start() {
   await connectDB();
+  const added = await addBadgeRequirements();
+  if (added.length) console.log(`Added the LeetCode badge to milestones ${added.join(" and ")}`);
   server = app.listen({ port: PORT, host: process.env.HOST || undefined }, () => console.log(`Server running on port: ${PORT}`));
   // Slow clients can't hold connections open forever.
   server.requestTimeout = 30_000;

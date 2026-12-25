@@ -445,7 +445,7 @@ export const awardStudent = asyncHandler(async (req, res) => {
   if (level.level !== evaluation.nextLevel) throw new ApiError(409, `Milestone ${evaluation.nextLevel} comes first`);
   if (!evaluation.leetcode.verified) throw new ApiError(409, "The student hasn't verified their LeetCode account yet");
   if (!evaluation.canSubmit) {
-    const missing = level.criteria.filter((c) => !c.met).map((c) => c.label);
+    const missing = level.criteria.filter((c) => !c.met && c.type !== "admin_check").map((c) => c.label);
     throw new ApiError(409, `Not every requirement is met yet: ${missing.join(", ")}`);
   }
 

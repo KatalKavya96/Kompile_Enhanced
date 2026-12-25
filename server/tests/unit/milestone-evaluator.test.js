@@ -73,10 +73,21 @@ describe("milestone rules", () => {
     expect(sheetCriterion).toMatchObject({ met: false, unavailable: true });
   });
 
-  it("lets M5 be submitted once M4 is awarded (admin decides)", () => {
-    const r = evaluateMilestones(base({ awardedLevels: [1, 2, 3, 4] }));
-    expect(r.nextLevel).toBe(5);
-    expect(r.canSubmit).toBe(true);
+  it("needs Knight and the mock for M4, and Guardian counts as Knight", () => {
+    const at = (peakBadge, mock, verified = true) =>
+      evaluateMilestones(base({ leetcode: { verified, peakBadge }, awardedLevels: [1, 2, 3], bestEventPercent: { "4:mock": mock } })).canSubmit;
+    expect([at(0, 90), at(1, 69), at(1, 70), at(2, 70), at(2, 70, false)]).toEqual([false, false, true, true, false]);
+  });
+
+  it("needs Guardian for M5, and leaves the peer mocks to the admin", () => {
+    const at = (peakBadge, awardedLevels = [1, 2, 3, 4]) => evaluateMilestones(base({ leetcode: { verified: true, peakBadge }, awardedLevels }));
+    expect(at(1)).toMatchObject({ nextLevel: 5, canSubmit: false });
+    expect(at(1).levels[4].criteria).toMatchObject([
+      { type: "contest_badge", current: "Knight", target: "Guardian", met: false },
+      { type: "admin_check", met: false },
+    ]);
+    expect(at(2).canSubmit).toBe(true);
+    expect(at(2, [1, 2, 3, 4, 5]).levels[4].criteria.map((c) => c.met)).toEqual([true, true]);
   });
 
   it("reports nothing left after M5", () => {
@@ -87,10 +98,10 @@ describe("milestone rules", () => {
 
 describe("levels without LeetCode criteria", () => {
   it("are not predicted until the previous level is awarded", () => {
-    const lc = { verified: true, totalQuestions: 900, peakRating: 2500 };
-    const sheets = { [LEETCODE_150_SLUG]: { done: 150, total: 150 } };
-    expect(evaluateMilestones(base({ leetcode: lc, sheets, awardedLevels: [1, 2] })).predicted).toBe(3);
-    expect(evaluateMilestones(base({ leetcode: lc, sheets, awardedLevels: [1, 2, 3] })).predicted).toBe(4);
+    const levels = [DEFAULT_MILESTONE_LEVELS[0], { level: 2, name: "Milestone 2", criteria: [] }];
+    const lc = { verified: true, totalQuestions: 900 };
+    expect(evaluateMilestones(base({ levels, leetcode: lc })).predicted).toBe(1);
+    expect(evaluateMilestones(base({ levels, leetcode: lc, awardedLevels: [1] })).predicted).toBe(2);
   });
 });
 

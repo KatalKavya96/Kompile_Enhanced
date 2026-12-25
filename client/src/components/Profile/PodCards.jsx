@@ -1,14 +1,14 @@
 import { CheckCircle2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import MilestoneBadge from "../milestones/MilestoneBadge";
+import { formatTask } from "../../lib/nextMilestone";
 import Card from "./stats/Card.jsx";
 
 const day = (date) => new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
-function progress({ type, current, target, unavailable }) {
-  if (unavailable) return "Not set up yet";
-  if (type === "event_score") return current == null ? `Needs ${target}%` : `${current}% of ${target}%`;
-  return `${current ?? 0} / ${target}`;
+function progress(c) {
+  if (c.type === "event_score" && !c.unavailable) return c.current == null ? `Needs ${c.target}%` : `${c.current}% of ${c.target}%`;
+  return formatTask(c);
 }
 
 // Only what is still missing; the Milestones page has the whole list.
