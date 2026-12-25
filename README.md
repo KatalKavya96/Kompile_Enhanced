@@ -57,6 +57,10 @@ npm run demo
 
 It prints the address and the demo sign-ins. `npm run demo -- --reset` starts over with fresh data.
 
+### Landing page videos
+
+The landing page plays short recordings of the demo. Make them again after the site's look changes: with the demo running, follow the steps at the top of `client/scripts/record-landing.mjs`. Keep each video under 700 KB, because the free server sends only 5 GB a month.
+
 ## Getting started
 
 Use Node.js 22.12 or later, npm, and a local or hosted MongoDB instance.
