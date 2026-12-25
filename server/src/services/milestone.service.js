@@ -6,11 +6,12 @@ import { UserSheetProgress } from "../models/userSheetProgress.models.js";
 import {
   MilestoneLevel,
   EventScore,
+  MilestoneEvent,
   MilestoneAward,
 } from "../models/milestone.models.js";
 import { DEFAULT_MILESTONE_LEVELS } from "../config/milestoneDefaults.js";
 import { sameHandle } from "../utils/handles.js";
-import { evaluateMilestones } from "./milestone.evaluator.js";
+import { describeEvents, evaluateMilestones } from "./milestone.evaluator.js";
 
 // Fills the levels collection on first use; never overwrites admin edits.
 export async function ensureMilestoneLevels() {
@@ -122,6 +123,21 @@ export async function evaluateUserMilestones(userOrId) {
       : await User.findById(userOrId).select("connectedPlatforms").lean();
   if (!user) return null;
   return (await evaluateManyMilestones([user])).get(String(user._id));
+}
+
+// Every contest and mock held so far, as this student should see it.
+export async function studentEvents(userId, evaluation) {
+  const [events, scores] = await Promise.all([
+    MilestoneEvent.find({ $or: [{ heldAt: null }, { heldAt: { $lte: new Date() } }] })
+      .select("level kind title heldAt maxScore resultsFinal")
+      .sort({ level: 1, heldAt: 1, createdAt: 1 })
+      .lean(),
+    EventScore.find({ userId }).select("eventId score").lean(),
+  ]);
+  const scoreOf = new Map(scores.map((s) => [String(s.eventId), s.score]));
+  // MongoDB sorts a missing date first; an unconfirmed one belongs last.
+  events.sort((a, b) => a.level - b.level || !a.heldAt - !b.heldAt);
+  return describeEvents(events.map((e) => ({ ...e, score: scoreOf.get(String(e._id)) ?? null })), evaluation.levels);
 }
 
 // The approved milestone of each student, for showing next to their name:

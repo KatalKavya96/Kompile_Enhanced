@@ -5,6 +5,7 @@ import { getMyMilestones, submitMilestone } from "../../api/milestones.api.js";
 import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard";
 import PageHeader from "../../components/PageHeader";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
+import EventList from "../../components/milestones/EventList";
 import EventResult from "../../components/milestones/EventResult";
 import { milestoneColor } from "../../lib/milestoneColor";
 
@@ -29,7 +30,7 @@ function Criterion({ c }) {
   );
 }
 
-function LevelCard({ level, state, pending, onSubmit, canSubmit, submitting }) {
+function LevelCard({ level, events, state, pending, onSubmit, canSubmit, submitting }) {
   const border = state === "awarded" ? milestoneColor(level.level) : undefined;
   return (
     <div className="panel" style={{ borderColor: border }}>
@@ -54,6 +55,11 @@ function LevelCard({ level, state, pending, onSubmit, canSubmit, submitting }) {
         <ul>{level.criteria.map((c) => <Criterion key={c.label} c={c} />)}</ul>
       ) : (
         <p className="text-sm text-muted-foreground">An admin approves this level once the pod's requirements are done.</p>
+      )}
+      {events.length > 0 && (
+        <div className="mt-3 rounded-lg bg-foreground/5 px-4 py-3">
+          <EventList events={events} />
+        </div>
       )}
       {state === "next" && (
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -144,6 +150,7 @@ function Milestones() {
           <LevelCard
             key={level.level}
             level={level}
+            events={data.events.filter((e) => e.level === level.level)}
             state={state}
             pending={pendingLevels.has(level.level)}
             canSubmit={data.canSubmit}

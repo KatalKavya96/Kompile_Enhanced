@@ -58,6 +58,7 @@ export async function progressRows(users) {
       username: user.username,
       fullname: user.fullname || onRoster?.fullname || "",
       email: user.email,
+      enrollmentNo: onRoster?.enrollmentNo || "",
       group: onRoster?.group || "",
       graduationYear: user.education?.graduationYear ?? onRoster?.graduationYear ?? null,
       status: statusOf(user, handle),
@@ -88,7 +89,7 @@ export async function notJoined() {
     { $lookup: { from: User.collection.name, localField: "email", foreignField: "email", as: "account" } },
     { $match: { account: { $size: 0 } } },
     { $sort: { group: 1, email: 1 } },
-    { $project: { _id: 0, email: 1, fullname: 1, group: 1, graduationYear: 1 } },
+    { $project: { _id: 0, email: 1, enrollmentNo: 1, fullname: 1, group: 1, graduationYear: 1 } },
   ]);
 }
 
@@ -109,6 +110,7 @@ export async function progressCsv() {
   const columns = [
     ["Name", (r) => r.fullname],
     ["Email", (r) => r.email],
+    ["Enrollment no", (r) => r.enrollmentNo],
     ["Group", (r) => r.group],
     ["Batch", (r) => batchLabel(r.graduationYear)],
     ["Status", (r) => r.status],

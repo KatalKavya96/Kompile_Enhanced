@@ -40,7 +40,10 @@ const milestoneEventSchema = new Schema(
     level: { type: Number, required: true, min: 1 },
     kind: { type: String, enum: ["contest", "mock"], required: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
-    heldAt: { type: Date, required: true },
+    heldAt: { type: Date, default: null }, // null while the date isn't confirmed
+    // False while more scores may still come, so a student without one is told
+    // it is still to be updated.
+    resultsFinal: { type: Boolean, default: false },
     maxScore: { type: Number, required: true, min: 1 },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
   },

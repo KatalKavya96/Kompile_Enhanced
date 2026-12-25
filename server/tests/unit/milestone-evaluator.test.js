@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { evaluateMilestones } from "../../src/services/milestone.evaluator.js";
+import { describeEvents, evaluateMilestones } from "../../src/services/milestone.evaluator.js";
 import { DEFAULT_MILESTONE_LEVELS, LEETCODE_150_SLUG } from "../../src/config/milestoneDefaults.js";
 
 const base = (over = {}) => ({
@@ -91,5 +91,34 @@ describe("levels without LeetCode criteria", () => {
     const sheets = { [LEETCODE_150_SLUG]: { done: 150, total: 150 } };
     expect(evaluateMilestones(base({ leetcode: lc, sheets, awardedLevels: [1, 2] })).predicted).toBe(3);
     expect(evaluateMilestones(base({ leetcode: lc, sheets, awardedLevels: [1, 2, 3] })).predicted).toBe(4);
+  });
+});
+
+describe("describeEvents", () => {
+  const contest = (over) => ({ level: 1, kind: "contest", title: "M1 contest 1", resultsFinal: true, score: null, ...over });
+  const mock = (over) => ({ level: 2, kind: "mock", title: "M2 mock", resultsFinal: false, score: null, ...over });
+  const levels = ({ met = false, awarded = false } = {}) => [
+    { level: 1, awarded, criteria: [{ type: "event_score", eventKind: "contest", met }] },
+    { level: 2, awarded: false, criteria: [] },
+  ];
+  const mockOf = (events, state) => describeEvents(events, levels(state)).find((e) => e.level === 2);
+
+  it("opens the M2 mock to anyone who passed an M1 contest or holds M1", () => {
+    expect(mockOf([contest({ score: 90 }), mock()], { met: true }).status).toBe("pending");
+    expect(mockOf([contest({ score: 90 }), mock({ resultsFinal: true })], { met: true }).status).toBe("missing");
+    expect(mockOf([contest({ score: 10 }), mock()], { awarded: true }).status).toBe("pending");
+  });
+
+  it("doesn't rule anyone out while a contest that could change it is still open", () => {
+    const open = contest({ title: "M1 contest 2", resultsFinal: false });
+    expect(mockOf([contest({ score: 40 }), open, mock()])).toMatchObject({ status: "not_eligible_yet", waitingFor: "M1 contest 2" });
+    expect(mockOf([mock()])).toMatchObject({ status: "not_eligible_yet", waitingFor: null });
+    expect(mockOf([contest({ score: 40 }), { ...open, resultsFinal: true }, mock()]).status).toBe("not_eligible");
+    // Their contest 2 score is in, so nothing is left to wait for.
+    expect(mockOf([contest({ score: 40 }), { ...open, score: 50 }, mock()]).status).toBe("not_eligible");
+  });
+
+  it("always shows a recorded score", () => {
+    expect(mockOf([contest({ score: 40 }), mock({ score: 87 })])).toMatchObject({ status: "scored", score: 87 });
   });
 });

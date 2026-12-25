@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import { Upload } from "lucide-react";
 import { listEvents, createEvent, updateEvent, deleteEvent, listEventResults, recordScores, setPassMark } from "../../api/admin.api.js";
-import { parseCsv, toScoreRows } from "../../lib/csv.js";
+import { hasEnrollment, parseCsv, toScoreRows } from "../../lib/csv.js";
 import { card, input, primary, danger, ghost, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 import EventResult from "../../components/milestones/EventResult";
@@ -38,7 +38,7 @@ function NewEventForm({ levels, onCreated }) {
         <option value="mock">Mock</option>
       </select>
       <input name="title" required maxLength={120} placeholder="Title, e.g. M1 contest (retest)" value={form.title} onChange={set} className={`${input} sm:col-span-2`} />
-      <input name="heldAt" type="date" required value={form.heldAt} onChange={set} className={input} />
+      <input name="heldAt" type="date" title="Date, or empty until it is confirmed" value={form.heldAt} onChange={set} className={input} />
       <input name="maxScore" type="number" min="1" required value={form.maxScore} onChange={set} className={input} title="Maximum score" />
       <button disabled={saving} className={`${primary} sm:col-span-6 justify-self-start`}>{saving ? "Creating..." : "Create event"}</button>
     </form>
@@ -90,14 +90,15 @@ function PassMarks({ levels, onSaved }) {
 
 function EditEvent({ event, onSaved }) {
   const [title, setTitle] = useState(event.title);
-  const [heldAt, setHeldAt] = useState(event.heldAt.slice(0, 10));
+  const [heldAt, setHeldAt] = useState(event.heldAt?.slice(0, 10) ?? "");
+  const [resultsFinal, setResultsFinal] = useState(Boolean(event.resultsFinal));
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await updateEvent(event._id, { title, heldAt });
+      await updateEvent(event._id, { title, heldAt, resultsFinal });
       toast.success("Event updated");
       onSaved();
     } catch (err) {
@@ -119,7 +120,10 @@ function EditEvent({ event, onSaved }) {
   return (
     <form onSubmit={submit} className="mt-3 flex flex-wrap gap-3">
       <input aria-label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className={`${input} flex-1 min-w-48`} />
-      <input aria-label="Date" type="date" required value={heldAt} onChange={(e) => setHeldAt(e.target.value)} className={input} />
+      <input aria-label="Date" type="date" title="Leave empty until it is confirmed" value={heldAt} onChange={(e) => setHeldAt(e.target.value)} className={input} />
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={resultsFinal} onChange={(e) => setResultsFinal(e.target.checked)} /> All results are in
+      </label>
       <button disabled={saving} className={primary}>Save</button>
       {!confirming ? (
         <button type="button" onClick={() => setConfirming(true)} className={danger}>Delete</button>
@@ -145,7 +149,7 @@ function UploadScores({ event, onDone }) {
     if (file.size > 1024 * 1024) return toast.error("Keep the file under 1 MB");
     const { headers, rows } = parseCsv(await file.text());
     if (!headers.includes("score") && !headers.includes("marks")) return toast.error("The CSV needs a 'score' column");
-    if (!headers.includes("email") && !headers.includes("username")) return toast.error("The CSV needs an 'email' or 'username' column");
+    if (!headers.includes("email") && !headers.includes("username") && !hasEnrollment(headers)) return toast.error("The CSV needs an 'email', 'username' or 'enrollment no' column");
     setParsed(toScoreRows(rows));
     setResult(null);
   };
@@ -179,14 +183,14 @@ function UploadScores({ event, onDone }) {
         <Upload size={14} /> Choose CSV
         <input type="file" accept=".csv,text/csv" className="hidden" onChange={onFile} />
       </label>
-      <p className="text-xs text-subtle-foreground">Columns: <code>email</code> (or <code>username</code>) and <code>score</code> out of {event.maxScore}. Uploading the same file again only changes scores that differ.</p>
+      <p className="text-xs text-subtle-foreground">Columns: <code>email</code> (or <code>enrollment no</code> or <code>username</code>) and <code>score</code> out of {event.maxScore}. Uploading the same file again only changes scores that differ.</p>
       {parsed && (
         <div className="text-sm">
           <p>{parsed.ok.length} rows ready{parsed.bad.length ? `, ${parsed.bad.length} skipped (data rows ${parsed.bad.slice(0, 10).map((b) => b.rowNumber).join(", ")}${parsed.bad.length > 10 ? "..." : ""})` : ""}.</p>
           <table className="mt-2 text-xs text-foreground/85">
             <tbody>
               {parsed.ok.slice(0, 5).map((r, i) => (
-                <tr key={i}><td className="pr-4">{r.email || r.username}</td><td>{r.score}</td></tr>
+                <tr key={i}><td className="pr-4">{r.email || r.username || r.enrollmentNo}</td><td>{r.score}</td></tr>
               ))}
             </tbody>
           </table>
@@ -199,7 +203,7 @@ function UploadScores({ event, onDone }) {
         <div className="text-sm rounded-lg bg-foreground/5 p-3">
           <p>Saved {result.saved}, unchanged {result.unchanged}.</p>
           {result.held > 0 && <p>Kept for {result.held} students who haven&apos;t joined yet. Each score is added when the student signs in.</p>}
-          {result.unknown.length > 0 && <p className="text-warning">Not saved, no student or college email matches: {result.unknown.join(", ")}</p>}
+          {result.unknown.length > 0 && <p className="text-warning">Not saved, no match on the student list or a college email: {result.unknown.join(", ")}</p>}
           {result.invalid.length > 0 && <p className="text-destructive">Invalid rows (score above {event.maxScore} or missing): {result.invalid.length}</p>}
         </div>
       )}
@@ -228,7 +232,7 @@ function Results({ event, passMark }) {
           <li key={r.email} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border py-2.5 pr-3">
             <span className="min-w-0 break-words">
               {r.name && <span className="block">{r.name}</span>}
-              <span className={r.name ? "text-xs text-subtle-foreground" : ""}>{r.email}</span>
+              <span className={r.name ? "text-xs text-subtle-foreground" : ""}>{r.email}{r.enrollmentNo && ` · ${r.enrollmentNo}`}</span>
               <span className="block text-xs text-subtle-foreground">{r.score} / {event.maxScore} here{r.joined ? "" : " · not joined yet"}</span>
             </span>
             {passMark != null
@@ -271,7 +275,7 @@ function NewtonScores() {
           <div className="flex flex-wrap justify-between items-center gap-2">
             <div>
               <p className="font-semibold">{ev.title}</p>
-              <p className="text-xs text-subtle-foreground">Milestone {ev.level} · {ev.kind} · {new Date(ev.heldAt).toLocaleDateString()} · out of {ev.maxScore}</p>
+              <p className="text-xs text-subtle-foreground">Milestone {ev.level} · {ev.kind} · {ev.heldAt ? new Date(ev.heldAt).toLocaleDateString() : "date to be confirmed"} · out of {ev.maxScore} · {ev.resultsFinal ? "all results in" : "more results to come"}</p>
               <p className="mt-1 text-sm font-semibold">{passMarkOf(ev) == null ? `Doesn't count towards Milestone ${ev.level}` : `Pass mark ${passMarkOf(ev)}%`}</p>
             </div>
             <div className="flex flex-wrap gap-2">

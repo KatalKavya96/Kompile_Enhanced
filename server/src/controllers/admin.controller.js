@@ -5,12 +5,13 @@ import { ApiError } from "../utils/api-error.js";
 import { User } from "../models/user.models.js";
 import { AuditLog } from "../models/auditLog.models.js";
 import { HandleClaim } from "../models/handleClaim.models.js";
-import { MilestoneAward, MilestoneSubmission, EventScore } from "../models/milestone.models.js";
-import { evaluateUserMilestones } from "../services/milestone.service.js";
+import { MilestoneAward, MilestoneSubmission } from "../models/milestone.models.js";
+import { evaluateUserMilestones, studentEvents } from "../services/milestone.service.js";
 import { recordAudit } from "../utils/audit.js";
 import { applyHandle, assertHandleAvailable, normalizeHandle } from "../utils/handles.js";
 import { escapeRegex } from "../utils/regex.js";
 import { isAllowedEmail } from "../utils/email-domain.js";
+import { normalizeEnrollmentNo } from "../utils/enrollment.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { findStudents, notJoined, progressCsv, progressRows } from "../services/studentProgress.service.js";
 import { systemChecks } from "../services/systemCheck.service.js";
@@ -49,7 +50,11 @@ export const listStudents = asyncHandler(async (req, res) => {
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
   if (q) {
     const rx = { $regex: escapeRegex(q), $options: "i" };
-    match.$or = [{ username: rx }, { email: rx }, { fullname: rx }, { "connectedPlatforms.username": rx }];
+    const byEnrollment = await RosterEntry.find({ enrollmentNo: rx }).select("email").limit(200).lean();
+    match.$or = [
+      { username: rx }, { email: rx }, { fullname: rx }, { "connectedPlatforms.username": rx },
+      { email: { $in: byEnrollment.map((r) => r.email) } },
+    ];
   }
   if (req.query.verified === "true") match.connectedPlatforms = { $elemMatch: { platform: "leetcode", isVerified: true } };
   if (req.query.verified === "false") match.connectedPlatforms = { $not: { $elemMatch: { platform: "leetcode", isVerified: true } } };
@@ -78,14 +83,38 @@ export const listNotJoined = asyncHandler(async (req, res) => {
 const MAX_ROSTER_ROWS = 100;
 const rosterText = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
-// Body: { students: [{ email, name?, group?, graduationYear? }] }. Adds or
-// updates people by email. A column left out of the file keeps its old value.
+// An enrollment number belongs to one email for good. Returns the rows that
+// would break that, so they can be reported instead of saved.
+async function enrollmentConflicts(updates) {
+  const wanted = [...updates].filter(([, set]) => set.enrollmentNo);
+  if (!wanted.length) return [];
+  const listed = await RosterEntry.find({
+    $or: [{ email: { $in: wanted.map(([email]) => email) } }, { enrollmentNo: { $in: wanted.map(([, s]) => s.enrollmentNo) } }],
+  }).select("email enrollmentNo").lean();
+  const numberOf = new Map(listed.map((r) => [r.email, r.enrollmentNo]));
+  const ownerOf = new Map(listed.filter((r) => r.enrollmentNo).map((r) => [r.enrollmentNo, r.email]));
+
+  const conflicts = [];
+  for (const [email, { enrollmentNo }] of wanted) {
+    const current = numberOf.get(email);
+    const owner = ownerOf.get(enrollmentNo);
+    if (current && current !== enrollmentNo) conflicts.push({ email, enrollmentNo, reason: `already linked to ${current}` });
+    else if (owner && owner !== email) conflicts.push({ email, enrollmentNo, reason: `number belongs to ${owner}` });
+    else ownerOf.set(enrollmentNo, email);
+  }
+  return conflicts;
+}
+
+// Body: { students: [{ email, enrollmentNo?, name?, group?, graduationYear? }] }.
+// Adds or updates people by email. A column left out of the file keeps its old
+// value, and an enrollment number already linked is never replaced.
 export const uploadRoster = asyncHandler(async (req, res) => {
   const rows = req.body?.students;
   if (!Array.isArray(rows) || !rows.length) throw new ApiError(400, "students must be a non-empty list");
   if (rows.length > MAX_ROSTER_ROWS) throw new ApiError(400, `Send at most ${MAX_ROSTER_ROWS} students per request`);
 
   const invalid = [];
+  const conflicts = [];
   const updates = new Map();
   for (const row of rows) {
     const email = rosterText(row?.email, 254).toLowerCase();
@@ -97,10 +126,22 @@ export const uploadRoster = asyncHandler(async (req, res) => {
     const fullname = rosterText(row.name, 100);
     const group = rosterText(row.group, 60);
     const year = Number(row.graduationYear);
+    const enrollmentNo = normalizeEnrollmentNo(row.enrollmentNo);
+    if (enrollmentNo) set.enrollmentNo = enrollmentNo;
+    else if (row.enrollmentNo) conflicts.push({ email, enrollmentNo: String(row.enrollmentNo).slice(0, 30), reason: "unreadable number" });
     if (fullname) set.fullname = fullname;
     if (group) set.group = group;
     if (Number.isInteger(year) && year >= 2000 && year <= 2100) set.graduationYear = year;
-    updates.set(email, set);
+    const earlier = updates.get(email);
+    if (earlier?.enrollmentNo && enrollmentNo && earlier.enrollmentNo !== enrollmentNo) {
+      conflicts.push({ email, enrollmentNo, reason: `this file also gives ${earlier.enrollmentNo}` });
+      continue;
+    }
+    updates.set(email, { ...earlier, ...set });
+  }
+  for (const conflict of await enrollmentConflicts(updates)) {
+    conflicts.push(conflict);
+    delete updates.get(conflict.email).enrollmentNo;
   }
   let added = 0;
   if (updates.size) {
@@ -113,7 +154,7 @@ export const uploadRoster = asyncHandler(async (req, res) => {
     await recordAudit({ req, action: "roster.upload", targetType: "roster", after: { added, received: updates.size } });
   }
   return res.status(200).json(
-    new ApiResponse(200, { added, updated: updates.size - added, invalid }, "Student list saved"),
+    new ApiResponse(200, { added, updated: updates.size - added, invalid, conflicts }, "Student list saved"),
   );
 });
 
@@ -122,7 +163,7 @@ export const removeFromRoster = asyncHandler(async (req, res) => {
   const email = String(req.params.email).toLowerCase();
   const removed = await RosterEntry.findOneAndDelete({ email }).lean();
   if (!removed) throw new ApiError(404, "That email isn't on the student list");
-  await recordAudit({ req, action: "roster.remove", targetType: "roster", before: { email } });
+  await recordAudit({ req, action: "roster.remove", targetType: "roster", before: { email, enrollmentNo: removed.enrollmentNo } });
   return res.status(200).json(new ApiResponse(200, {}, "Removed from the student list"));
 });
 
@@ -134,13 +175,15 @@ export const getStudent = asyncHandler(async (req, res) => {
   const id = toId(req.params.id);
   const user = await User.findById(id).select("username fullname email role education connectedPlatforms onboardingCompletedAt createdAt").lean();
   if (!user) throw new ApiError(404, "Student not found");
-  const [evaluation, scores, submissions, audit] = await Promise.all([
-    evaluateUserMilestones(user),
-    EventScore.find({ userId: id }).populate("eventId", "title level kind heldAt maxScore").sort({ createdAt: -1 }).lean(),
+  const evaluation = await evaluateUserMilestones(user);
+  const [events, submissions, audit, listed] = await Promise.all([
+    studentEvents(id, evaluation),
     MilestoneSubmission.find({ userId: id }).sort({ createdAt: -1 }).limit(50).lean(),
     AuditLog.find({ targetId: id }).sort({ at: -1 }).limit(50).populate("actorId", "username").lean(),
+    RosterEntry.findOne({ email: user.email }).select("enrollmentNo").lean(),
   ]);
-  return res.status(200).json(new ApiResponse(200, { user, evaluation, scores, submissions, audit }, "Student"));
+  user.enrollmentNo = listed?.enrollmentNo ?? null;
+  return res.status(200).json(new ApiResponse(200, { user, evaluation, events, submissions, audit }, "Student"));
 });
 
 // The only way to change a LeetCode handle after the first award. Needs a
