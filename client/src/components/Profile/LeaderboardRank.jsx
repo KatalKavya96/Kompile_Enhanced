@@ -19,7 +19,7 @@ export default function LeaderboardRank({ showRank }) {
 
   return (
     <Link to="/workspace/community" className="flex items-center justify-between py-6 text-sm text-muted-foreground hover:text-foreground">
-      Leaderboard
+      {showRank ? "Leaderboard, all batches" : "Leaderboard"}
       {showRank && place
         ? <span><span className="font-semibold text-foreground">#{place.rank}</span> of {place.total}</span>
         : <ChevronRight size={16} />}

@@ -8,6 +8,7 @@ import Empty from "./Empty.jsx";
 import StudentList from "./StudentList.jsx";
 import EventList from "../../components/milestones/EventList";
 import EventResult from "../../components/milestones/EventResult";
+import { OaScores } from "../../components/milestones/ScoreSections";
 import StudentName from "../../components/milestones/StudentName";
 
 function StudentDetail({ id, onClose, onChanged }) {
@@ -42,6 +43,7 @@ function StudentDetail({ id, onClose, onChanged }) {
     }
   };
 
+  const milestoneEvents = data?.events.filter((e) => e.kind !== "oa") ?? [];
   const lc = data?.user.connectedPlatforms?.find((p) => p.platform === "leetcode");
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex justify-end" onClick={onClose}>
@@ -66,13 +68,14 @@ function StudentDetail({ id, onClose, onChanged }) {
             </div>
             <div className={card}>
               <h3 className="font-semibold mb-2">Newton scores</h3>
-              {!data.events.length ? <p className="text-sm text-subtle-foreground">None held yet.</p> : <EventList events={data.events} />}
+              {!milestoneEvents.length ? <p className="text-sm text-subtle-foreground">None held yet.</p> : <EventList events={milestoneEvents} />}
               {data.evaluation.levels.flatMap((l) =>
                 l.criteria.filter((c) => c.attempts).map((c) => (
                   <p key={`${l.level}:${c.label}`} className="text-sm mt-3">{c.label}<br /><EventResult passMark={c.target} highest={c.current} average={c.average} /></p>
                 )),
               )}
             </div>
+            <OaScores oa={data.scores.oa} />
             <form onSubmit={changeHandle} className={`${card} flex flex-col gap-2`}>
               <h3 className="font-semibold">Change LeetCode account</h3>
               <p className="text-xs text-subtle-foreground">Students can't change it themselves after their first milestone. The student will need to verify again, and this is recorded in the audit log.</p>

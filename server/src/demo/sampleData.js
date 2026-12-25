@@ -129,6 +129,10 @@ export async function addSampleStudents() {
       level: 1, kind: "contest", title: "M1 contest (sample)", heldAt: new Date(today() - 6 * DAY), maxScore: 100, createdBy: admin._id,
     });
 
+    const oaMocks = await MilestoneEvent.create([1, 2].map((n) => ({
+      kind: "oa", title: `OA ${n} (sample)`, heldAt: new Date(today() - (12 - 4 * n) * DAY), maxScore: 100, createdBy: admin._id,
+    })));
+
     for (const [name, group, questions, peak, idle, score, awarded] of STUDENTS) {
       const handle = `kompile-demo-${slug(name).split(".")[0]}`;
       const user = await account(name, {
@@ -142,6 +146,10 @@ export async function addSampleStudents() {
       await RosterEntry.create({ email: user.email, fullname: name, group, graduationYear: 2028 });
       if (score !== null) {
         await EventScore.create({ eventId: contest._id, userId: user._id, level: 1, kind: "contest", score, percent: score, enteredBy: admin._id });
+      }
+      if (score) {
+        const oaScore = Math.round(score * 0.8);
+        await EventScore.create({ eventId: oaMocks[0]._id, userId: user._id, kind: "oa", score: oaScore, percent: oaScore, enteredBy: admin._id });
       }
       if (awarded) {
         const status = awarded === "pending" ? "pending" : "approved";

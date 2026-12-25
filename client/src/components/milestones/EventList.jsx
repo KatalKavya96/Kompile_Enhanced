@@ -17,14 +17,12 @@ function EventList({ events }) {
   return (
     <ul className="flex flex-col gap-2 text-sm">
       {events.map((e) => (
-        <li key={e._id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-          <span>
+        <li key={e._id} className="flex items-baseline justify-between gap-4">
+          <span className="min-w-0">
             {e.title} <span className="text-xs text-subtle-foreground">{heldOn(e.heldAt)}</span>
+            {label(e) && <span className="block text-xs text-subtle-foreground">{label(e)}</span>}
           </span>
-          <span className="text-muted-foreground">
-            {label(e) && <span className="text-xs text-subtle-foreground">{label(e)} · </span>}
-            <span className="font-semibold text-foreground">{e.score ?? "NA"}/{e.maxScore}</span>
-          </span>
+          <span className="shrink-0 font-semibold">{e.score ?? "NA"}/{e.maxScore}</span>
         </li>
       ))}
     </ul>

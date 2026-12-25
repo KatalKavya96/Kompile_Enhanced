@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard.jsx";
 import ProfileStats from "../../components/Profile/stats/ProfileStats.jsx";
 import { PLATFORMS, buildView } from "../../components/Profile/stats/platforms.js";
+import { MilestoneScores, OaScores } from "../../components/milestones/ScoreSections";
 import ProfileSidebar from "./ProfileSidebar";
 import { getBasicInfo } from "../../api/auth.api.js";
 import { getUserMilestones } from "../../api/milestones.api.js";
@@ -234,7 +235,13 @@ function Profile() {
         onSync={handleSyncAll}
       />
 
-      <div ref={statsRef} className="w-full min-w-0 flex-1 scroll-mt-20">
+      <div ref={statsRef} className="@container w-full min-w-0 flex-1 scroll-mt-20">
+        {selected === "all" && milestone?.scores && (
+          <div className="mb-6 grid items-start gap-6 @2xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+            <MilestoneScores milestones={milestone.scores.milestones} />
+            <OaScores oa={milestone.scores.oa} />
+          </div>
+        )}
         {isStatsLoading || (isSyncing && !hasData) ? (
           <div role="status" aria-label="Loading stats" className="flex h-48 items-center justify-center">
             <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-brand" />
