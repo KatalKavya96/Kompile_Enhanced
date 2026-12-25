@@ -143,7 +143,12 @@ The Assignments page lists the DSA Space problems by session. The Juspay OA page
 - **LeetCode problems** are confirmed from the student's verified account: during every profile sync, and when they press **Check my LeetCode**. LeetCode shows only an account's 20 most recent accepted submissions, so older solves have to be ticked by hand or submitted again.
 - **Newton portal problems** are ticked by the student and shown as self-reported, because the portal has no API.
 
-The problems live in `server/src/config/assignments.js`. To add a session, edit that file and deploy. If the session covers a problem from the OA Problem Set, move it; ticks are kept.
+**Do this today** on the home page picks three of these problems for each student, once a day at their first visit, and keeps them until midnight in India (`server/src/services/today.service.js`):
+
+- **New ones** start with the student's weakest topic, the one with the fewest problems solved on LeetCode: a warm-up first, then one asked in a Juspay OA. Topics from the last list wait their turn. Optional problems come only when the rest are solved.
+- **Revision:** a solved problem comes back after 3, 7 and 21 days. One of the three is a revision whenever any is due, and all three can be once nothing new is left. The student ticks it, or solves it on LeetCode again. A late revision moves the later ones back.
+
+The problems live in `server/src/config/assignments.js`. If a session brings a new pattern, add it to `server/src/config/practiceTopics.js`. To add a session, edit that file and deploy. If the session covers a problem from the OA Problem Set, move it; ticks are kept.
 
 ## Admin console
 

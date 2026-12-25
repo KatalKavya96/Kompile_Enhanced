@@ -65,7 +65,8 @@ function leetcodeProfile(userId, handle, questions, peakRating, idleDays) {
       { name: "C++", count: Math.round(questions * 0.8) },
       { name: "Python3", count: Math.round(questions * 0.2) },
     ],
-    topicAnalysis: [["Array", 0.5], ["String", 0.22], ["Hash Table", 0.2], ["Dynamic Programming", 0.14], ["Tree", 0.12]]
+    topicAnalysis: [["Array", 0.5], ["String", 0.22], ["Hash Table", 0.2], ["Dynamic Programming", 0.14], ["Tree", 0.12],
+      ["Math", 0.11], ["Matrix", 0.08], ["Binary Search", 0.07], ["Prefix Sum", 0.06], ["Sliding Window", 0.05], ["Design", 0.04], ["Graph Theory", 0.03]]
       .map(([topic, share]) => ({ topic, count: Math.round(questions * share) })),
     contestHistory: Array.from({ length: contests }, (_, i) => ({
       title: `Weekly Contest ${480 + i}`,
@@ -79,13 +80,16 @@ function leetcodeProfile(userId, handle, questions, peakRating, idleDays) {
 }
 
 // The more questions a student has solved, the further into the assignments.
-// Portal problems are self-reported, and so is every fourth LeetCode one.
+// Portal problems are self-reported, and so is every fourth LeetCode one. Two were
+// solved each day up to yesterday, so some are due for revision.
 function assignmentProgress(userId, questions) {
   const keys = [...requiredKeys].slice(0, Math.round(questions / 14));
-  const at = new Date(today() - DAY);
   return {
     _id: userId,
-    solved: Object.fromEntries(keys.map((key, i) => [key, { at, verified: key.startsWith("lc-") && i % 4 !== 3 }])),
+    solved: Object.fromEntries(keys.map((key, i) => [key, {
+      at: new Date(today() - (1 + Math.floor((keys.length - 1 - i) / 2)) * DAY),
+      verified: key.startsWith("lc-") && i % 4 !== 3,
+    }])),
   };
 }
 
