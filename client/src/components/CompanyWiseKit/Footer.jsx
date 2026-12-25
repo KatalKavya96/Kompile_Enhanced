@@ -25,11 +25,7 @@ export function Footer() {
         </nav>
       </div>
       <p className="mx-auto max-w-7xl border-t border-border px-6 py-5 text-xs text-subtle-foreground">
-        © {new Date().getFullYear()} LCC DSA. Built on{" "}
-        <a href="https://github.com/sarthak-gupta229/Kompile" target="_blank" rel="noopener noreferrer" className="underline">
-          Kompile
-        </a>{" "}
-        by Sarthak Gupta.
+        © {new Date().getFullYear()} LCC DSA.
       </p>
     </footer>
   );
