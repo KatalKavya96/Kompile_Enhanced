@@ -1,4 +1,5 @@
 import { useContext } from "react";
+import JuspayCard from "../../components/juspay/JuspayCard";
 import MyWorkspace from "../../components/workspace/MyWorkspace";
 import PageHeader from "../../components/PageHeader";
 import { UserContext } from "../../context/UserContext";
@@ -9,6 +10,7 @@ export default function WorkspaceHome() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title={firstName ? `Hi, ${firstName}` : "Home"} />
+      <JuspayCard />
       <MyWorkspace />
     </div>
   );

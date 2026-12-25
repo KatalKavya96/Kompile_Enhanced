@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useEffect } from "react";
 import { UserContext } from "../../context/UserContext";
 import { NavLink, useLocation } from "react-router-dom";
 import {
@@ -15,7 +15,10 @@ import {
   ShieldCheck,
   Library,
   ClipboardList,
+  Target,
 } from "lucide-react";
+import GoldRing from "../../components/juspay/GoldRing";
+import { JUSPAY_PATH, driveIsOver, markOpenedToday, openedToday } from "../../lib/juspay";
 import { cn } from "../../lib/utils";
 
 const linkCls = ({ isActive }) =>
@@ -26,12 +29,26 @@ const linkCls = ({ isActive }) =>
       : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
   );
 
+// Golden until the Juspay drive is over.
+function JuspayRing({ to, moving, surface, children }) {
+  if (to !== JUSPAY_PATH || driveIsOver()) return children;
+  return (
+    <GoldRing moving={moving}>
+      <div className={cn("rounded-[calc(var(--radius-xl)-2px)]", surface)}>{children}</div>
+    </GoldRing>
+  );
+}
+
 export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
   const { user } = useContext(UserContext);
   const { pathname } = useLocation();
+  const onJuspay = pathname === JUSPAY_PATH;
+  useEffect(() => { if (onJuspay) markOpenedToday(); }, [onJuspay]);
+  const ringMoving = !onJuspay && !openedToday();
 
   const navItems = [
     { icon: Home, label: "Home", to: "/workspace" },
+    { icon: Target, label: "Juspay OA", to: JUSPAY_PATH },
     {
       icon: BarChart2,
       label: "Profile",
@@ -59,10 +76,12 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
         <nav aria-label="Workspace" className="grid gap-1 border-t border-border p-2 sm:grid-cols-2">
           {[...navItems, { icon: Settings, label: "Settings", to: "/user_data" }].map(
             ({ icon: Icon, label, to }) => (
-              <NavLink key={to} to={to} className={linkCls} end>
-                <Icon className="size-[18px] shrink-0" aria-hidden="true" />
-                {label}
-              </NavLink>
+              <JuspayRing key={to} to={to} moving={ringMoving} surface="bg-card">
+                <NavLink to={to} className={linkCls} end>
+                  <Icon className="size-[18px] shrink-0" aria-hidden="true" />
+                  {label}
+                </NavLink>
+              </JuspayRing>
             ),
           )}
         </nav>
@@ -75,10 +94,12 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
       >
         <nav className="flex-1 space-y-1 px-3 py-8 overflow-y-auto">
           {navItems.map(({ icon: Icon, label, to }) => (
-            <NavLink key={to} to={to} className={linkCls} end>
-              <Icon className="w-[18px] h-[18px] shrink-0 transition-colors" />
-              {!collapsed && <span className="truncate">{label}</span>}
-            </NavLink>
+            <JuspayRing key={to} to={to} moving={ringMoving} surface="bg-background">
+              <NavLink to={to} className={linkCls} end>
+                <Icon className="w-[18px] h-[18px] shrink-0 transition-colors" />
+                {!collapsed && <span className="truncate">{label}</span>}
+              </NavLink>
+            </JuspayRing>
           ))}
         </nav>
 
