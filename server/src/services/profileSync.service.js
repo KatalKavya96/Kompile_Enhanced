@@ -1,4 +1,4 @@
-import { PlatformProfile } from "../models/user.models.js";
+import { PlatformProfile, User } from "../models/user.models.js";
 import { fetchCodeforcesData } from "./codeforces.service.js";
 import { fetchLeetcodeRawData } from "./leetcode.service.js";
 import { transformLeetcodeResponse } from "../transformers/leetcode.transformer.js";
@@ -20,6 +20,14 @@ export const getPlatformUsername = (user, platformName) => {
   return entry?.username?.trim() || null;
 };
 
+// Remembers whether the site knows this username, so a typo can be told apart
+// from an outage. Does nothing if the student has changed the username since.
+const markNotFound = (userId, platform, username, since) =>
+  User.updateOne(
+    { _id: userId, connectedPlatforms: { $elemMatch: { platform, username, notFoundAt: since ? null : { $ne: null } } } },
+    { $set: { "connectedPlatforms.$.notFoundAt": since } },
+  );
+
 // Fetches one platform and stores it. peakRating only ever rises for the same
 // handle; a new handle starts from its own history. `inBackground` lets waiting
 // students go first.
@@ -35,9 +43,11 @@ export async function syncPlatform({ userId, platform, username, fetchRaw, trans
       { userId, platform, handle: username },
       { $set: { syncStatus: "failed" } },
     );
+    if (err.statusCode === 404) await markNotFound(userId, platform, username, new Date());
     throw err;
   }
 
+  await markNotFound(userId, platform, username, null);
   const { peakRating, ...rest } = transformed;
   const existing = await PlatformProfile.findOne({ userId, platform }).select("handle").lean();
   const isSameHandle = sameHandle(existing?.handle, username);

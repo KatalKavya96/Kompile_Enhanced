@@ -1,3 +1,13 @@
+import { JUSPAY_PATH } from "./juspay";
+
+export const PRIORITY = {
+  direct: { label: "Asked in Juspay OA", className: "text-brand" },
+  variation: { label: "Juspay variation", className: "text-foreground/85" },
+  practice: { label: "Practice", className: "text-muted-foreground" },
+};
+export const DIFFICULTY = { easy: "text-success", medium: "text-warning", hard: "text-destructive" };
+
+export const sectionPath = (section) => (section === "juspay-oa" ? JUSPAY_PATH : "/workspace/assignments");
 export const inSection = (assignments, section) => assignments.filter((a) => a.section === section);
 
 // Solved and total for the required problems in a list of assignments.

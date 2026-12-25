@@ -3,9 +3,7 @@ import { UserContext } from "../../context/UserContext";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   Home,
-  FileText,
   Users,
-  Briefcase,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -13,7 +11,7 @@ import {
   DoorOpen,
   Award,
   ShieldCheck,
-  Library,
+  BookOpenCheck,
   ClipboardList,
   Target,
 } from "lucide-react";
@@ -28,6 +26,12 @@ const linkCls = ({ isActive }) =>
       ? "bg-brand/10 text-brand"
       : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
   );
+
+// Sheets, companies and resources share the Practice entry, so it stays lit on
+// all of them and on the pages inside them.
+const PRACTICE_PATH = /^\/workspace\/(sheets|company-kit|resources|bookmarks)(\/|$)/;
+const itemCls = (to, pathname) => ({ isActive }) =>
+  linkCls({ isActive: isActive || (to === "/workspace/sheets" && PRACTICE_PATH.test(pathname)) });
 
 // Golden until the Juspay drive is over.
 function JuspayRing({ to, moving, surface, children }) {
@@ -56,15 +60,9 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
     },
     { icon: ClipboardList, label: "Assignments", to: "/workspace/assignments" },
     { icon: Award, label: "Milestones", to: "/workspace/milestones" },
-    { icon: Library, label: "Resources", to: "/workspace/resources" },
-    { icon: FileText, label: "Sheets", to: "/workspace/sheets" },
+    { icon: BookOpenCheck, label: "Practice", to: "/workspace/sheets" },
     { icon: Users, label: "Leaderboard", to: "/workspace/community" },
     { icon: DoorOpen, label: "Rooms", to: "/workspace/room" },
-    {
-      icon: Briefcase,
-      label: "Companies",
-      to: "/workspace/company-kit",
-    },
     ...(user?.role === "admin" ? [{ icon: ShieldCheck, label: "Admin", to: "/workspace/admin" }] : []),
   ];
   return (
@@ -77,7 +75,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
           {[...navItems, { icon: Settings, label: "Settings", to: "/user_data" }].map(
             ({ icon: Icon, label, to }) => (
               <JuspayRing key={to} to={to} moving={ringMoving} surface="bg-card">
-                <NavLink to={to} className={linkCls} end>
+                <NavLink to={to} className={itemCls(to, pathname)} end>
                   <Icon className="size-[18px] shrink-0" aria-hidden="true" />
                   {label}
                 </NavLink>
@@ -95,7 +93,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
         <nav className="flex-1 space-y-1 px-3 py-8 overflow-y-auto">
           {navItems.map(({ icon: Icon, label, to }) => (
             <JuspayRing key={to} to={to} moving={ringMoving} surface="bg-background">
-              <NavLink to={to} className={linkCls} end>
+              <NavLink to={to} className={itemCls(to, pathname)} end>
                 <Icon className="w-[18px] h-[18px] shrink-0 transition-colors" />
                 {!collapsed && <span className="truncate">{label}</span>}
               </NavLink>

@@ -3,6 +3,7 @@ import { AssignmentProgress } from "../models/assignmentProgress.models.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { assignments, findProblem, requiredKeys } from "../config/assignments.js";
 import { sameHandle } from "../utils/handles.js";
+import { addSubmission } from "./revision.js";
 
 const requiredDirect = [...requiredKeys].filter((key) => findProblem(key).priority === "direct");
 
@@ -51,28 +52,30 @@ export async function setSelfReported(userId, key, completed) {
 
 // Confirms assignment problems found among a LeetCode account's recent accepted
 // submissions: [{ titleSlug, solvedAt }]. Only a verified account counts, so
-// typing in a friend's username confirms nothing. Returns how many were new.
+// typing in a friend's username confirms nothing. Solving one again when its
+// revision is due marks that done. Returns how many problems changed.
 export async function recordLeetcodeSolves(userId, username, submissions) {
-  const found = new Map();
-  for (const { titleSlug, solvedAt } of submissions) {
-    const key = `lc-${titleSlug}`;
-    if (findProblem(key)) found.set(key, solvedAt);
-  }
-  if (!found.size) return 0;
+  const found = submissions
+    .map(({ titleSlug, solvedAt }) => ({ key: `lc-${titleSlug}`, solvedAt }))
+    .filter(({ key }) => findProblem(key))
+    .sort((a, b) => a.solvedAt - b.solvedAt);
+  if (!found.length) return 0;
 
   const user = await User.findById(userId).select("connectedPlatforms").lean();
   const account = user?.connectedPlatforms?.find((p) => p.platform === "leetcode");
   if (!account?.isVerified || !sameHandle(account.username, username)) return 0;
 
   const solved = await solvedBy(userId);
-  const fresh = [...found].filter(([key]) => !solved[key]?.verified);
-  if (!fresh.length) return 0;
+  const updated = { ...solved };
+  for (const { key, solvedAt } of found) updated[key] = addSubmission(updated[key], solvedAt);
+  const changed = [...new Set(found.map(({ key }) => key))].filter((key) => updated[key] !== solved[key]);
+  if (!changed.length) return 0;
   await AssignmentProgress.updateOne(
     { _id: userId },
-    { $set: Object.fromEntries(fresh.map(([key, at]) => [`solved.${key}`, { at, verified: true }])) },
+    { $set: Object.fromEntries(changed.map((key) => [`solved.${key}`, updated[key]])) },
     { upsert: true },
   );
-  return fresh.length;
+  return changed.length;
 }
 
 // Every onboarded student's counts, furthest behind first.

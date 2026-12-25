@@ -5,6 +5,7 @@ import { ContestEvent } from "../models/contestEvent.models.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { Resource } from "../models/resource.models.js";
 import { EventScore, MilestoneAward, MilestoneEvent, MilestoneSubmission } from "../models/milestone.models.js";
+import { Announcement } from "../models/announcement.models.js";
 import { Sheet } from "../models/sheet.models.js";
 import { SheetQuestion } from "../models/sheetQuestion.models.js";
 import { AssignmentProgress } from "../models/assignmentProgress.models.js";
@@ -30,6 +31,14 @@ const STUDENTS = [
   ["Rohan Das", "Group C", 64, null, 19, null, 0],
   ["Sara Khan", "Group C", 331, 1588, 0, 88, 1],
   ["Vihaan Reddy", "Group C", 37, null, 32, null, 0],
+  ["Riya Kapoor", "Group A", 131, 1310, 9, 76, 0],
+];
+// Students an admin can't judge yet: name, group, then what is wrong.
+const STUCK = [
+  ["Aditi Menon", "Group A", "unverified"],
+  ["Neel Shah", "Group B", "typo"],
+  ["Pooja Verma", "Group C", "setup"],
+  ["Yash Patil", "Group A", "stale"],
 ];
 const NOT_JOINED = [["Anika Joshi", "Group A"], ["Dev Patel", "Group B"], ["Nisha Rao", "Group C"]];
 
@@ -64,7 +73,8 @@ function leetcodeProfile(userId, handle, questions, peakRating, idleDays) {
       { name: "C++", count: Math.round(questions * 0.8) },
       { name: "Python3", count: Math.round(questions * 0.2) },
     ],
-    topicAnalysis: [["Array", 0.5], ["String", 0.22], ["Hash Table", 0.2], ["Dynamic Programming", 0.14], ["Tree", 0.12]]
+    topicAnalysis: [["Array", 0.5], ["String", 0.22], ["Hash Table", 0.2], ["Dynamic Programming", 0.14], ["Tree", 0.12],
+      ["Math", 0.11], ["Matrix", 0.08], ["Binary Search", 0.07], ["Prefix Sum", 0.06], ["Sliding Window", 0.05], ["Design", 0.04], ["Graph Theory", 0.03]]
       .map(([topic, share]) => ({ topic, count: Math.round(questions * share) })),
     contestHistory: Array.from({ length: contests }, (_, i) => ({
       title: `Weekly Contest ${480 + i}`,
@@ -78,13 +88,16 @@ function leetcodeProfile(userId, handle, questions, peakRating, idleDays) {
 }
 
 // The more questions a student has solved, the further into the assignments.
-// Portal problems are self-reported, and so is every fourth LeetCode one.
+// Portal problems are self-reported, and so is every fourth LeetCode one. Two were
+// solved each day up to yesterday, so some are due for revision.
 function assignmentProgress(userId, questions) {
   const keys = [...requiredKeys].slice(0, Math.round(questions / 14));
-  const at = new Date(today() - DAY);
   return {
     _id: userId,
-    solved: Object.fromEntries(keys.map((key, i) => [key, { at, verified: key.startsWith("lc-") && i % 4 !== 3 }])),
+    solved: Object.fromEntries(keys.map((key, i) => [key, {
+      at: new Date(today() - (1 + Math.floor((keys.length - 1 - i) / 2)) * DAY),
+      verified: key.startsWith("lc-") && i % 4 !== 3,
+    }])),
   };
 }
 
@@ -164,12 +177,28 @@ export async function addSampleStudents() {
         }
       }
     }
+    for (const [name, group, problem] of STUCK) {
+      const handle = `kompile-demo-${slug(name).split(".")[0]}`;
+      const isVerified = problem === "stale";
+      const user = await account(name, {
+        education: { graduationYear: 2028 },
+        ...(problem === "setup"
+          ? { onboardingCompletedAt: null }
+          : { connectedPlatforms: [{ platform: "leetcode", username: handle, isVerified, notFoundAt: problem === "typo" ? today() : null }] }),
+      });
+      if (isVerified) {
+        await PlatformProfile.create({ ...leetcodeProfile(user._id, handle, 92, null, 12), lastSyncedAt: new Date(today() - 6 * DAY) });
+        await recomputeUserStats(user._id);
+      }
+      await RosterEntry.create({ email: user.email, fullname: name, group, graduationYear: 2028 });
+    }
     await RosterEntry.insertMany(
       NOT_JOINED.map(([name, group]) => ({ email: emailOf(name), fullname: name, group, graduationYear: 2028 })),
     );
     await Resource.create({
       category: "external", title: "LeetCode Top Interview 150", url: "https://leetcode.com/studyplan/top-interview-150/", createdBy: admin._id,
     });
+    await Announcement.create({ text: "OA 3 is on Saturday at 10 AM (sample).\nKeep your student ID with you.", createdBy: admin._id });
     await ContestEvent.insertMany(
       [["leetcode.com", "Weekly Contest (sample)", 2], ["codeforces.com", "Codeforces Round (sample)", 4], ["codechef.com", "Starters (sample)", 6]]
         .map(([resource, event, days], i) => {
