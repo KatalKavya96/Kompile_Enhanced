@@ -26,6 +26,10 @@ export function renderEmail({ name, intro, button, link, outro }) {
 }
 
 export async function sendEmail({ email, subject, content }) {
+  if (!process.env.RESEND_API_KEY && !isProduction()) {
+    console.log(`Email to ${email} (${subject}): ${content.link}`);
+    return null;
+  }
   const resend = new Resend(process.env.RESEND_API_KEY);
   const { data, error } = await resend.emails.send({
     from: process.env.MAIL_FROM || "Kompile <onboarding@resend.dev>",

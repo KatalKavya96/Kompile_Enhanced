@@ -18,7 +18,8 @@
     "db:indexes": "node src/scripts/db-indexes.js",
     "seed:sheets": "node src/seeders/seedSheets.js",
     "seed": "npm run seed:sheets && npm run seed:companies",
-    "sync:profiles": "node src/scripts/sync-profiles.js"
+    "sync:profiles": "node src/scripts/sync-profiles.js",
+    "demo": "node src/demo/run.js"
   },
   "keywords": [],
   "author": "",

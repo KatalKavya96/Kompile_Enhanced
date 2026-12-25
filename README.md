@@ -41,6 +41,19 @@ Kompile brings competitive programming profiles, DSA practice, interview prepara
 - **Backend** uses Node.js, Express, MongoDB, and Mongoose. Authentication uses JWTs, HttpOnly cookies, bcrypt, and Passport for Google sign-in.
 - **Integrations** include LeetCode GraphQL, Codeforces REST, CLIST for contest listings, and Resend for email.
 
+## Try it on your computer
+
+With Node.js 22.12 or later, these commands run everything with sample students. You don't need a database or any accounts.
+
+```bash
+git clone https://github.com/KatalKavya96/Kompile_Enhanced.git
+cd Kompile_Enhanced/server
+npm ci
+npm run demo
+```
+
+It prints the address and the demo sign-ins. `npm run demo -- --reset` starts over with fresh data.
+
 ## Getting started
 
 Use Node.js 22.12 or later, npm, and a local or hosted MongoDB instance.

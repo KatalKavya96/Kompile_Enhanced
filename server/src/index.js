@@ -20,7 +20,7 @@ const tasks = [];
 
 async function start() {
   await connectDB();
-  server = app.listen(PORT, () => console.log(`Server running on port: ${PORT}`));
+  server = app.listen({ port: PORT, host: process.env.HOST || undefined }, () => console.log(`Server running on port: ${PORT}`));
   // Slow clients can't hold connections open forever.
   server.requestTimeout = 30_000;
   server.headersTimeout = 35_000;
