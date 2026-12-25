@@ -8,6 +8,9 @@ export const allowedEmailDomains = () =>
     .map((d) => d.trim().toLowerCase())
     .filter(Boolean);
 
+export const collegeOnlyMessage = () =>
+  `Login with your Rishihood college ID only (@${allowedEmailDomains().join(" or @")}).`;
+
 export const isAllowedEmail = (email) => {
   if (typeof email !== "string") return false;
   const at = email.lastIndexOf("@");

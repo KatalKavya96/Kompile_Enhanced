@@ -2,6 +2,7 @@ import { useEffect, useContext } from "react";
 import { useNavigate } from "react-router-dom";
 import { getCurrentUser } from "../../api/auth.api";
 import { UserContext } from "../../context/UserContext";
+import { GOOGLE_ATTEMPT } from "../../lib/googleAttempt";
 
 
 function OAuthSuccess() {
@@ -13,6 +14,7 @@ function OAuthSuccess() {
       .then((res) => {
         const data = res?.data || res;
         if (data) {
+          sessionStorage.removeItem(GOOGLE_ATTEMPT);
           login(data);
           const needsOnboarding = data.role !== "admin" && !data.onboardingComplete;
           navigate(needsOnboarding ? "/onboarding" : "/workspace", { replace: true });

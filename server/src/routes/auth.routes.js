@@ -1,5 +1,5 @@
 import { Router } from "express";
-import passport, { isGoogleAuthConfigured } from "../config/passport.js";
+import passport, { COLLEGE_ONLY, isGoogleAuthConfigured } from "../config/passport.js";
 import { ApiError } from "../utils/api-error.js";
 import {
   changeCurrentPassword,
@@ -15,6 +15,7 @@ import {
   verifyEmail,
 } from "../controllers/auth.controller.js";
 import { isEmailConfigured } from "../utils/mail.js";
+import { allowedEmailDomains } from "../utils/email-domain.js";
 import { validate } from "../middlewares/validator.middleware.js";
 import {
   userChangeCurrentPasswordValidator,
@@ -39,7 +40,10 @@ router.route("/resend-email-verification").post(authLimiter, userForgotPasswordV
 
 // Which sign-in methods the client should offer.
 router.route("/providers").get((req, res) => {
-  res.json({ success: true, data: { google: isGoogleAuthConfigured(), email: isEmailConfigured() } });
+  res.json({
+    success: true,
+    data: { google: isGoogleAuthConfigured(), email: isEmailConfigured(), domains: allowedEmailDomains() },
+  });
 });
 
 const requireGoogle = (req, res, next) => {
@@ -55,14 +59,25 @@ router.route("/google").get(
   passport.authenticate("google", {
     scope: ["profile", "email"],
     session: false,
+    // Always offer a choice of account, or someone who picked the wrong one is
+    // sent straight back to the same error. "*" makes Google favour
+    // organisation accounts. It's only a hint; the server checks the address.
+    prompt: "select_account",
+    hd: "*",
   }),
 );
 router.route("/google/callback").get(
   requireGoogle,
-  passport.authenticate("google", {
-    session: false,
-    failureRedirect: `${process.env.CLIENT_URL}/login?error=google_auth_failed`,
-  }),
+  (req, res, next) =>
+    passport.authenticate("google", { session: false }, (err, user, info) => {
+      if (err) return next(err);
+      if (!user) {
+        const reason = info?.code === COLLEGE_ONLY ? COLLEGE_ONLY : "google_auth_failed";
+        return res.redirect(`${process.env.CLIENT_URL}/login?error=${reason}`);
+      }
+      req.user = user;
+      next();
+    })(req, res, next),
   googleAuthCallback,
 );
 router

@@ -1,7 +1,7 @@
 import { asyncHandler } from "../utils/async-handler.js";
 import { earnedLevels } from "../services/milestone.service.js";
 import { applyHeldScores } from "../services/heldScore.service.js";
-import { isAllowedEmail } from "../utils/email-domain.js";
+import { collegeOnlyMessage, isAllowedEmail } from "../utils/email-domain.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { PRIVATE_FIELDS, User, hashToken } from "../models/user.models.js";
@@ -70,7 +70,7 @@ const registerUser = asyncHandler(async (req, res) => {
     throw new ApiError(503, "Email sign-up isn't available. Continue with Google instead.");
   }
   if (!isAllowedEmail(email)) {
-    throw new ApiError(403, "LCC DSA is open to university email addresses only.");
+    throw new ApiError(403, collegeOnlyMessage());
   }
 
   if (password !== confirmPassword) {
@@ -125,6 +125,8 @@ const login = asyncHandler(async (req, res) => {
     ? await user.isPasswordCorrect(password)
     : false;
   if (!user || !isPasswordcorrect) {
+    // Depends only on the domain typed, so it says nothing about who has an account.
+    if (!isAllowedEmail(email)) throw new ApiError(403, collegeOnlyMessage());
     throw new ApiError(401, "Invalid email or password");
   }
 
