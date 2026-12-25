@@ -43,8 +43,10 @@ export function toScoreRows(rows) {
   rows.forEach((r, i) => {
     const id = r.email ? { email: r.email } : r.username ? { username: r.username }
       : pick(r, ...ENROLLMENT) ? { enrollmentNo: pick(r, ...ENROLLMENT) } : null;
-    const score = Number(r.score ?? r.marks);
-    if (!id || r.score === "" || !Number.isFinite(score)) bad.push({ rowNumber: i + 1, row: r }); // 1-based, header and blank lines not counted
+    const mark = r.score ?? r.marks;
+    const score = Number(mark);
+    // An empty cell is a student without a mark, and Number("") is 0.
+    if (!id || mark === "" || !Number.isFinite(score)) bad.push({ rowNumber: i + 1, row: r }); // 1-based, header and blank lines not counted
     else ok.push({ ...id, score });
   });
   return { ok, bad };
