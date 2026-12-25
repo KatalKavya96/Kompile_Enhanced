@@ -38,7 +38,7 @@ function PlatformRow({ icon, name, isSelected, onSelect, children }) {
 }
 
 function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, onSelect, isSyncing, onSync }) {
-  const badge = milestone?.badge;
+  const { badge, batchRank } = milestone ?? {};
   const [imgError, setImgError] = useState(false);
 
   const showInitials =
@@ -87,9 +87,17 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
           </div>
         </div>
         {badge && <MilestoneBadge level={badge.level} label={badge.name} size={84} className="relative -mt-10 mb-1 drop-shadow-lg" />}
-        <h1 className="flex max-w-full justify-center text-xl font-bold tracking-tight">
-          <StudentName name={userData.name} level={badge?.level} badge={false} admin={userData.lccAdmin} />
-        </h1>
+        <div className="flex max-w-full items-baseline justify-center gap-2">
+          <h1 className="flex min-w-0 text-xl font-bold tracking-tight">
+            <StudentName name={userData.name} level={badge?.level} badge={false} admin={userData.lccAdmin} />
+          </h1>
+          {batchRank && (
+            <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground" title="Place in the batch, by milestone and then questions solved">
+              <span className="font-semibold text-foreground">#{batchRank.rank}</span> of {batchRank.total}
+              <span className="sr-only"> in the batch</span>
+            </span>
+          )}
+        </div>
         {userData.username && <p className="max-w-full truncate text-sm text-muted-foreground">@{userData.username}</p>}
         {userData.graduationYear && (
           <p className="mt-1 text-sm text-muted-foreground">

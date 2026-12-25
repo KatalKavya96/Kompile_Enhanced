@@ -7,6 +7,7 @@ import { AuditLog } from "../models/auditLog.models.js";
 import { HandleClaim } from "../models/handleClaim.models.js";
 import { MilestoneAward, MilestoneSubmission } from "../models/milestone.models.js";
 import { evaluateUserMilestones, studentEvents } from "../services/milestone.service.js";
+import { scoreSections } from "../services/milestone.evaluator.js";
 import { recordAudit } from "../utils/audit.js";
 import { applyHandle, assertHandleAvailable, normalizeHandle } from "../utils/handles.js";
 import { escapeRegex } from "../utils/regex.js";
@@ -183,7 +184,7 @@ export const getStudent = asyncHandler(async (req, res) => {
     RosterEntry.findOne({ email: user.email }).select("enrollmentNo").lean(),
   ]);
   user.enrollmentNo = listed?.enrollmentNo ?? null;
-  return res.status(200).json(new ApiResponse(200, { user, evaluation, events, submissions, audit }, "Student"));
+  return res.status(200).json(new ApiResponse(200, { user, evaluation, events, scores: scoreSections(events, evaluation.levels), submissions, audit }, "Student"));
 });
 
 // The only way to change a LeetCode handle after the first award. Needs a
