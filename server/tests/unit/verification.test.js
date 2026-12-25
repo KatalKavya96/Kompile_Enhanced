@@ -25,7 +25,6 @@ describe("LeetCode transformer", () => {
     user: {
       username: "u",
       profile: { ranking: 12345 },
-      badges: [{ id: 7, displayName: "50 Days Badge 2026", icon: "/static/b.png", creationDate: "2026-03-01" }],
     },
     contest: { rating: 1712.4, attendedContestsCount: 3, globalRanking: 900, topPercentage: 12.5, badge: { name: "Knight" } },
     contestHistory: [
@@ -41,11 +40,6 @@ describe("LeetCode transformer", () => {
     expect(out.peakRating).toBe(1891);
     expect(out.contestBadge).toBe("Knight");
     expect(out.stats).toMatchObject({ globalRanking: 900, topPercentage: 12.5, ranking: 12345 });
-  });
-
-  it("makes badge icons absolute", () => {
-    const [badge] = transformLeetcodeResponse(base).badges;
-    expect(badge).toMatchObject({ id: "7", name: "50 Days Badge 2026", icon: "https://leetcode.com/static/b.png" });
   });
 
   it("has no peak when the student never did a contest", () => {

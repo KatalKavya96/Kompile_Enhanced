@@ -90,6 +90,7 @@
   transform: translateX(100%);
   animation: ms-window-back var(--pace) linear infinite;
 }
+.ms-name-full :is(.ms-name-text, .ms-sweep > span) { white-space: normal; overflow-wrap: anywhere; }
 .ms-name:not([data-level="1"], [data-level="2"], [data-level="3"], [data-level="4"], [data-level="5"]) .ms-sweep { display: none; }
 
 /* M1 Leaf: a glint, then a rest. M2 Wave: light rolls through without

@@ -13,14 +13,12 @@ export const recomputeUserStats = async (userId) => {
     difficulty: { easy: 0, medium: 0, hard: 0 },
     contests: { totalAttended: 0, byPlatform: [] },
     topicAnalysis: [],
-    languages: [],
     heatmap: [],
     lastSyncedAt: new Date(),
   };
 
   const topicMap = new Map();
   const heatmapMap = new Map();
-  const languageMap = new Map();
 
   for (const profile of profiles) {
     const s = profile.stats || {};
@@ -48,10 +46,6 @@ export const recomputeUserStats = async (userId) => {
       const key = new Date(day.date).toISOString().slice(0, 10);
       heatmapMap.set(key, (heatmapMap.get(key) || 0) + day.count);
     }
-
-    for (const lang of profile.languages || []) {
-      languageMap.set(lang.name, (languageMap.get(lang.name) || 0) + (lang.count || 0));
-    }
   }
 
   combined.topicAnalysis = [...topicMap.entries()]
@@ -61,10 +55,6 @@ export const recomputeUserStats = async (userId) => {
   combined.heatmap = [...heatmapMap.entries()]
     .map(([date, count]) => ({ date: new Date(date), count }))
     .sort((a, b) => a.date - b.date);
-
-  combined.languages = [...languageMap.entries()]
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
 
   await User.findByIdAndUpdate(userId, { $set: { stats: combined } });
 };

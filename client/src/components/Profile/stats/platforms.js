@@ -47,8 +47,6 @@ export function buildView({ selected, allStats, profiles }) {
     questions: one ? one.stats?.totalQuestions : allStats?.totalQuestions,
     activeDays: one ? one.stats?.activeDays : allStats?.totalActiveDays,
     heatmap: (one ? one.heatmap : allStats?.heatmap) || [],
-    topics: (one ? one.topicAnalysis : allStats?.topicAnalysis) || [],
-    languages: (one ? one.languages : allStats?.languages) || [],
     contests: shown.map((key) => ({ key, count: profiles[key].stats.contestsAttended || 0 })),
     rankings: shown.map((key) => contestSummary(key, profiles[key])),
     ratings: shown
@@ -59,6 +57,5 @@ export function buildView({ selected, allStats, profiles }) {
       total: profiles[key].stats.totalQuestions || 0,
       segments: difficulty(profiles[key].stats),
     })),
-    badges: shown.flatMap((key) => profiles[key].badges || []),
   };
 }

@@ -4,6 +4,7 @@ import { Upload } from "lucide-react";
 import { listEvents, createEvent, updateEvent, deleteEvent, listEventResults, recordScores, setPassMark } from "../../api/admin.api.js";
 import { hasEnrollment, parseCsv, toScoreRows } from "../../lib/csv.js";
 import { card, input, primary, danger, ghost, errMsg } from "./ui.js";
+import { SHOW_OA_MOCKS } from "../../lib/features.js";
 import Empty from "./Empty.jsx";
 import EventResult from "../../components/milestones/EventResult";
 
@@ -33,7 +34,7 @@ function NewEventForm({ levels, onCreated }) {
       <h3 className="sm:col-span-6 font-semibold">New contest or mock</h3>
       <select name="level" aria-label="What it is for" value={form.level} onChange={set} className={`${input} ${isOa ? "sm:col-span-2" : ""}`}>
         {levels.map((l) => <option key={l.level} value={l.level}>{l.name}</option>)}
-        <option value="oa">OA mock, no milestone</option>
+        {SHOW_OA_MOCKS && <option value="oa">OA mock, no milestone</option>}
       </select>
       {!isOa && (
         <select name="kind" aria-label="Contest or mock" value={form.kind} onChange={set} className={input}>

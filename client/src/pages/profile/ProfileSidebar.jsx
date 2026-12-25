@@ -5,8 +5,8 @@ import LeaderboardRank from "../../components/Profile/LeaderboardRank";
 import PlatformLogo from "../../components/Profile/stats/PlatformLogo.jsx";
 import { PLATFORMS } from "../../components/Profile/stats/platforms.js";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
-import StudentName from "../../components/milestones/StudentName";
-import { batchLabel, studyYear } from "../../lib/batch";
+import StudentName, { LccAdminTag } from "../../components/milestones/StudentName";
+import { studyYear } from "../../lib/batch";
 import { milestoneColor } from "../../lib/milestoneColor";
 
 const getInitials = (nameOrUsername) => {
@@ -87,23 +87,18 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
           </div>
         </div>
         {badge && <MilestoneBadge level={badge.level} label={badge.name} size={84} className="relative -mt-10 mb-1 drop-shadow-lg" />}
-        <div className="flex max-w-full items-baseline justify-center gap-2">
-          <h1 className="flex min-w-0 text-xl font-bold tracking-tight">
-            <StudentName name={userData.name} level={badge?.level} badge={false} admin={userData.lccAdmin} />
-          </h1>
+        <h1 className="max-w-full text-xl font-bold leading-snug tracking-tight">
+          <StudentName name={userData.name} level={badge?.level} badge={false} full />
           {batchRank && (
-            <span className="shrink-0 whitespace-nowrap text-xs text-muted-foreground" title="Place in the batch, by milestone and then questions solved">
+            <span className="ml-2 whitespace-nowrap text-xs font-normal tracking-normal text-muted-foreground" title="Place in the batch, by milestone and then questions solved">
               <span className="font-semibold text-foreground">#{batchRank.rank}</span> of {batchRank.total}
               <span className="sr-only"> in the batch</span>
             </span>
           )}
-        </div>
-        {userData.username && <p className="max-w-full truncate text-sm text-muted-foreground">@{userData.username}</p>}
-        {userData.graduationYear && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            {[`Batch ${batchLabel(userData.graduationYear)}`, studyYear(userData.graduationYear)].filter(Boolean).join(" · ")}
-          </p>
-        )}
+        </h1>
+        {userData.lccAdmin && <p className="mt-1.5 flex"><LccAdminTag /></p>}
+        {milestone?.enrollmentNo && <p className="mt-1.5 text-sm text-muted-foreground" title="Only you and admins can see this">{milestone.enrollmentNo}</p>}
+        {studyYear(userData.graduationYear) && <p className="mt-1 text-sm text-muted-foreground">{studyYear(userData.graduationYear)}</p>}
         {badge && (
           <p className="mt-1 text-sm font-semibold" style={{ color: milestoneColor(badge.level) }} title="Verified by the DSA pod">
             {badge.name}

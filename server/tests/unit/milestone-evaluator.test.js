@@ -128,13 +128,16 @@ describe("scoreSections", () => {
 
   it("counts what was held per milestone, averages only real scores and keeps OA mocks apart", () => {
     const events = [event(null, "oa", 30, 50), event(null, "oa", null), event(1, "contest", 0), event(1, "contest", 5, 5), event(1, "contest", null), event(3, "contest", 80), event(3, "mock", null)];
-    const { milestones, oa } = scoreSections(events, DEFAULT_MILESTONE_LEVELS);
+    const { milestones, oa } = scoreSections(events, evaluateMilestones(base()).levels);
     expect(milestones.map((m) => m.kinds)).toEqual([
-      [{ kind: "contest", held: 3, taken: 2, average: 50 }],
-      [],
-      [{ kind: "contest", held: 1, taken: 1, average: 80 }, { kind: "mock", held: 1, taken: 0, average: null }],
-      [],
-      [],
+      [{ kind: "contest", passMark: 70, held: 3, taken: 2, average: 50, highest: 100 }],
+      [{ kind: "mock", passMark: 85, held: 0, taken: 0, average: null, highest: null }],
+      [
+        { kind: "contest", passMark: 70, held: 1, taken: 1, average: 80, highest: 80 },
+        { kind: "mock", passMark: 70, held: 1, taken: 0, average: null, highest: null },
+      ],
+      [{ kind: "mock", passMark: 70, held: 0, taken: 0, average: null, highest: null }],
+      [], // M5 asks for no score
     ]);
     expect(oa).toMatchObject({ held: 2, taken: 1, average: 60 });
     expect(oa.events).toHaveLength(2);

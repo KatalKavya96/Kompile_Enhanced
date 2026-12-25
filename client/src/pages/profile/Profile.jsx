@@ -5,6 +5,8 @@ import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard.jsx"
 import ProfileStats from "../../components/Profile/stats/ProfileStats.jsx";
 import { PLATFORMS, buildView } from "../../components/Profile/stats/platforms.js";
 import { MilestoneScores, OaScores } from "../../components/milestones/ScoreSections";
+import { SHOW_OA_MOCKS } from "../../lib/features.js";
+import PodCards from "../../components/Profile/PodCards.jsx";
 import ProfileSidebar from "./ProfileSidebar";
 import { getBasicInfo } from "../../api/auth.api.js";
 import { getUserMilestones } from "../../api/milestones.api.js";
@@ -214,6 +216,12 @@ function Profile() {
     ? allStats && (leetcodeData || codeforcesData)
     : selected === "leetcode" ? leetcodeData : codeforcesData;
 
+  const hasPodWork = milestone && (milestone.scores || milestone.next || milestone.practice || milestone.awards.length > 0);
+  const shown = selected === "all"
+    ? Object.keys(PLATFORMS).filter((platform) => userData[`${platform}Username`])
+    : [selected];
+  const statsTitle = shown.map((platform) => PLATFORMS[platform].name).join(" and ") || "LeetCode";
+
   // On a phone the stats are below the card, so bring them into view.
   const selectPlatform = (platform) => {
     setSelected(platform);
@@ -236,12 +244,26 @@ function Profile() {
       />
 
       <div ref={statsRef} className="@container w-full min-w-0 flex-1 scroll-mt-20">
-        {selected === "all" && milestone?.scores && (
-          <div className="mb-6 grid items-start gap-6 @2xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-            <MilestoneScores milestones={milestone.scores.milestones} />
-            <OaScores oa={milestone.scores.oa} />
-          </div>
+        {selected === "all" && hasPodWork && (
+          <section aria-labelledby="pod-work" className="mb-10 border-b border-input pb-10">
+            <h2 id="pod-work" className="mb-4 text-lg font-bold text-foreground">Milestones and pod work</h2>
+            {milestone.scores && (
+              <div className="mb-6 flex flex-col gap-6">
+                <MilestoneScores key={targetUsername} milestones={milestone.scores.milestones} actual={milestone.actual} />
+                {SHOW_OA_MOCKS && <OaScores oa={milestone.scores.oa} />}
+              </div>
+            )}
+            <PodCards milestone={milestone} isOwner={isOwner} />
+          </section>
         )}
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-foreground">{statsTitle}</h2>
+          {selected !== "all" && (
+            <button onClick={() => setSelected("all")} className="cursor-pointer text-sm font-semibold text-brand">
+              Show all platforms
+            </button>
+          )}
+        </div>
         {isStatsLoading || (isSyncing && !hasData) ? (
           <div role="status" aria-label="Loading stats" className="flex h-48 items-center justify-center">
             <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-brand" />
@@ -254,14 +276,6 @@ function Profile() {
                   handle={userData.leetcodeUsername}
                   onVerified={() => fetchBasicInfo(targetUsername, () => true)}
                 />
-              </div>
-            )}
-            {selected !== "all" && (
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="text-lg font-bold text-foreground">{PLATFORMS[selected].name} stats</h2>
-                <button onClick={() => setSelected("all")} className="cursor-pointer text-sm font-semibold text-brand">
-                  Show all platforms
-                </button>
               </div>
             )}
             {hasData ? (

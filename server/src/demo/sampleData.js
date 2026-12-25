@@ -69,10 +69,6 @@ function leetcodeProfile(userId, handle, questions, peakRating, idleDays) {
       contestsAttended: contests,
       activeDays: heatmap.length,
     },
-    languages: [
-      { name: "C++", count: Math.round(questions * 0.8) },
-      { name: "Python3", count: Math.round(questions * 0.2) },
-    ],
     topicAnalysis: [["Array", 0.5], ["String", 0.22], ["Hash Table", 0.2], ["Dynamic Programming", 0.14], ["Tree", 0.12],
       ["Math", 0.11], ["Matrix", 0.08], ["Binary Search", 0.07], ["Prefix Sum", 0.06], ["Sliding Window", 0.05], ["Design", 0.04], ["Graph Theory", 0.03]]
       .map(([topic, share]) => ({ topic, count: Math.round(questions * share) })),
@@ -142,6 +138,9 @@ export async function addSampleStudents() {
       level: 1, kind: "contest", title: "M1 contest (sample)", heldAt: new Date(today() - 6 * DAY), maxScore: 100, createdBy: admin._id,
     });
 
+    const retest = await MilestoneEvent.create({
+      level: 1, kind: "contest", title: "M1 contest 2 (sample)", heldAt: new Date(today() - 5 * DAY), maxScore: 100, createdBy: admin._id,
+    });
     const oaMocks = await MilestoneEvent.create([1, 2].map((n) => ({
       kind: "oa", title: `OA ${n} (sample)`, heldAt: new Date(today() - (12 - 4 * n) * DAY), maxScore: 100, createdBy: admin._id,
     })));
@@ -156,11 +155,13 @@ export async function addSampleStudents() {
       await PlatformProfile.create(leetcodeProfile(user._id, handle, questions, peak, idle));
       await AssignmentProgress.create(assignmentProgress(user._id, questions));
       await recomputeUserStats(user._id);
-      await RosterEntry.create({ email: user.email, fullname: name, group, graduationYear: 2028 });
+      await RosterEntry.create({ email: user.email, fullname: name, group, graduationYear: 2028, enrollmentNo: `99990100${String(STUDENTS.findIndex(([n]) => n === name) + 1).padStart(2, "0")}` });
       if (score !== null) {
         await EventScore.create({ eventId: contest._id, userId: user._id, level: 1, kind: "contest", score, percent: score, enteredBy: admin._id });
       }
       if (score) {
+        const second = Math.max(0, score - 25);
+        await EventScore.create({ eventId: retest._id, userId: user._id, level: 1, kind: "contest", score: second, percent: second, enteredBy: admin._id });
         const oaScore = Math.round(score * 0.8);
         await EventScore.create({ eventId: oaMocks[0]._id, userId: user._id, kind: "oa", score: oaScore, percent: oaScore, enteredBy: admin._id });
       }

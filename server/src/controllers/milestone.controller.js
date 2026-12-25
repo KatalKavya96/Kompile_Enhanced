@@ -16,6 +16,7 @@ import { nextMilestone } from "../services/nextMilestone.js";
 import { scoreSections } from "../services/milestone.evaluator.js";
 import { applyHeldScores, scorePercent } from "../services/heldScore.service.js";
 import { eventResults } from "../services/eventResults.service.js";
+import { sectionProgress } from "../services/assignment.service.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { normalizeEnrollmentNo } from "../utils/enrollment.js";
 import { isAllowedEmail } from "../utils/email-domain.js";
@@ -89,10 +90,11 @@ export const submitNextLevel = asyncHandler(async (req, res) => {
 
 // What anyone can see: the actual milestone and awards. The batch rank is for
 // those who can open the leaderboard, which shows the same thing. The predicted
-// milestone and every score stay private to the student and admins.
+// milestone, every score, what is left and the solved counts stay private to the
+// student and admins. So does the enrollment number: result sheets list marks by it.
 export const getUserMilestones = asyncHandler(async (req, res) => {
   const username = String(req.params.username || "").toLowerCase();
-  const user = await User.findOne({ username }).select("_id connectedPlatforms").lean();
+  const user = await User.findOne({ username }).select("_id email connectedPlatforms").lean();
   if (!user) throw new ApiError(404, "User not found");
   const isSelf = req.user && String(req.user._id) === String(user._id);
   const isAdmin = req.user?.role === "admin";
@@ -108,7 +110,15 @@ export const getUserMilestones = asyncHandler(async (req, res) => {
   if (isSelf || isAdmin) {
     res.set("Cache-Control", "private, no-store");
     data.predicted = evaluation.predicted;
-    data.scores = scoreSections(await studentEvents(user._id, evaluation), evaluation.levels);
+    const [events, practice, listed] = await Promise.all([
+      studentEvents(user._id, evaluation),
+      sectionProgress(user._id),
+      RosterEntry.findOne({ email: user.email }).select("enrollmentNo").lean(),
+    ]);
+    data.scores = scoreSections(events, evaluation.levels);
+    data.next = evaluation.levels.find((l) => !l.awarded) ?? null;
+    data.practice = practice;
+    data.enrollmentNo = listed?.enrollmentNo ?? null;
   }
   return res.status(200).json(new ApiResponse(200, data, "Milestones"));
 });

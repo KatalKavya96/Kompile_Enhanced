@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { getStudent, setStudentLeetcode } from "../../api/admin.api.js";
 import { card, input, primary, ghost, fmtDate, errMsg } from "./ui.js";
 import PassStudent from "./PassStudent.jsx";
+import { SHOW_OA_MOCKS } from "../../lib/features.js";
 import EventList from "../../components/milestones/EventList";
 import EventResult from "../../components/milestones/EventResult";
 import { OaScores } from "../../components/milestones/ScoreSections";
@@ -79,7 +80,7 @@ function StudentDetail({ id, onClose, onChanged }) {
                 )),
               )}
             </div>
-            <OaScores oa={data.scores.oa} />
+            {SHOW_OA_MOCKS && <OaScores oa={data.scores.oa} />}
             <form onSubmit={changeHandle} className={`${card} flex flex-col gap-2`}>
               <h3 className="font-semibold">Change LeetCode account</h3>
               <p className="text-xs text-subtle-foreground">Students can't change it themselves after their first milestone. The student will need to verify again, and this is recorded in the audit log.</p>
