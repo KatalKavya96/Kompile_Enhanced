@@ -18,7 +18,7 @@ import { lccAdmins } from "../services/lccAdmin.service.js";
 // state stay private to the student and admins. Whether someone is an LCC admin
 // is public, and is added as `lccAdmin`.
 const PUBLIC_FIELDS =
-  "username fullname avatar bio education.graduationYear connectedPlatforms.platform connectedPlatforms.username connectedPlatforms.isVerified stats createdAt";
+  "username fullname avatar bio education.graduationYear connectedPlatforms.platform connectedPlatforms.username connectedPlatforms.isVerified createdAt";
 
 function parseGraduationYear(value, { required }) {
   if (value === undefined || value === null || value === "") {
@@ -165,12 +165,11 @@ const withAdminTag = async (user) => {
 
 // The owner and admins get the full record; everyone else gets PUBLIC_FIELDS.
 async function findProfile(username, viewer) {
-  const user = await User.findOne({ username: String(username).toLowerCase() }).select(PRIVATE_FIELDS);
+  const name = String(username).toLowerCase();
+  const canSeePrivate = viewer && (viewer.username === name || viewer.role === "admin");
+  const user = await User.findOne({ username: name }).select(canSeePrivate ? PRIVATE_FIELDS : PUBLIC_FIELDS);
   if (!user) throw new ApiError(404, "User not found");
-  const canSeePrivate =
-    viewer && (String(viewer._id) === String(user._id) || viewer.role === "admin");
-  if (canSeePrivate) return user;
-  return User.findById(user._id).select(PUBLIC_FIELDS);
+  return user;
 }
 
 const getBasicInfo = asyncHandler(async (req, res) => {

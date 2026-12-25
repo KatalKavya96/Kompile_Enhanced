@@ -4,6 +4,7 @@ import { asyncHandler } from "../utils/async-handler.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ContestEvent } from "../models/contestEvent.models.js";
 import { fetchAndStoreContests } from "../services/contestEvent.service.js";
+import { remember } from "../utils/remember.js";
 
 const MAX_RANGE_DAYS = 100;
 // Short names the client can send instead of CLIST resource hosts.
@@ -53,7 +54,8 @@ export const getContestEvents = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, events, "Contest events fetched"));
 });
 
-export const getTodayContests = asyncHandler(async (req, res) => {
+// Every page asks for this, so it is read once a minute for everyone.
+const todayContests = remember(() => {
   const now = new Date();
   const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const endOfDay = new Date(
@@ -65,15 +67,18 @@ export const getTodayContests = asyncHandler(async (req, res) => {
     59,
   );
 
-  const events = await ContestEvent.find({
+  return ContestEvent.find({
     start: { $gte: startOfDay, $lte: endOfDay },
   })
     .sort({ start: 1 })
-    .lean();
+    .lean()
+    .exec();
+});
 
+export const getTodayContests = asyncHandler(async (req, res) => {
   return res
     .status(200)
-    .json(new ApiResponse(200, events, "Today's contests fetched"));
+    .json(new ApiResponse(200, await todayContests(), "Today's contests fetched"));
 });
 
 export const syncContestEvents = asyncHandler(async (req, res) => {

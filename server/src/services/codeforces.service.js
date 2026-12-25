@@ -1,24 +1,45 @@
 import { ApiError } from "../utils/api-error.js";
+import { createLane } from "../utils/lane.js";
 
 
 const CF_BASE = "https://codeforces.com/api";
 
-export const fetchCodeforcesData = async function (username) {
-  const [statusRes, ratingRes, infoRes] = await Promise.all([
-    fetch(`${CF_BASE}/user.status?handle=${username}&from=1&count=100000`),
-    fetch(`${CF_BASE}/user.rating?handle=${username}`),
-    fetch(`${CF_BASE}/user.info?handles=${username}`),
-  ]);
+// Codeforces allows one request every two seconds and answers "Call limit
+// exceeded" to anything faster. One student takes three calls, so they queue as
+// one student at a time and only a few may wait.
+const GAP_MS = Number(process.env.CODEFORCES_GAP_MS ?? 2100);
+const codeforcesLane = createLane({
+  site: "Codeforces",
+  gapMs: 0,
+  maxWaiting: 3,
+  isRefusal: (err) => err?.refused === true,
+});
 
-  const [status, rating, info] = await Promise.all(
-    [statusRes, ratingRes, infoRes].map((r) => r.json()),
-  );
+let lastCall = 0;
+async function askCodeforces(path) {
+  const wait = lastCall + GAP_MS - Date.now();
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+  lastCall = Date.now();
+  const res = await fetch(`${CF_BASE}/${path}`, { signal: AbortSignal.timeout(20_000) });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 429 || /limit exceeded/i.test(body.comment ?? "")) {
+    throw Object.assign(new Error("Codeforces refused the call"), { refused: true });
+  }
+  if (!body.status) throw new ApiError(502, "Codeforces is unavailable. Try again shortly.");
+  return body;
+}
 
-  if (status.status !== "OK")
-    throw new ApiError(404, status.comment || "Invalid username");
+export const fetchCodeforcesData = (username, options) => codeforcesLane(() => readProfile(username), options);
 
-  const profileData = info.result?.[0] ?? null;
-  if (!profileData) throw new ApiError(404, "User not found");
+async function readProfile(username) {
+  const handle = encodeURIComponent(username);
+  // The cheapest call first, so a wrong username costs one call, not three.
+  const info = await askCodeforces(`user.info?handles=${handle}`);
+  if (info.status !== "OK") throw new ApiError(404, info.comment || "Invalid username");
+  if (!info.result?.[0]) throw new ApiError(404, "User not found");
+  const rating = await askCodeforces(`user.rating?handle=${handle}`);
+  const status = await askCodeforces(`user.status?handle=${handle}&from=1&count=100000`);
+  if (status.status !== "OK") throw new ApiError(502, status.comment || "Codeforces is unavailable. Try again shortly.");
 
   const submissions = status.result;
   const contestHistory = rating.result ?? [];
@@ -42,7 +63,7 @@ export const fetchCodeforcesData = async function (username) {
     topicWise,
     ratingWise,
   };
-};
+}
 
 
 function getSolvedAndActiveDays(submissions) {

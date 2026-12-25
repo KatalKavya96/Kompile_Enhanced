@@ -25,6 +25,11 @@ export async function acquireJobLock(name, holder, ttlMs, now = new Date()) {
   }
 }
 
+// Call it while a long job is still going, so the lease can be short.
+export async function extendJobLock(name, holder, ttlMs) {
+  await JobLock.updateOne({ _id: name, holder }, { $set: { lockedUntil: new Date(Date.now() + ttlMs) } });
+}
+
 export async function releaseJobLock(name, holder) {
   await JobLock.updateOne({ _id: name, holder }, { $set: { lockedUntil: new Date(0) } });
 }

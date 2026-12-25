@@ -6,6 +6,8 @@ import request from "supertest";
 // and 300 per IP in 15 minutes.
 process.env.AUTH_RATE_LIMIT = "3";
 process.env.AUTH_IP_RATE_LIMIT = "12";
+process.env.API_RATE_LIMIT = "5";
+process.env.API_IP_RATE_LIMIT = "40";
 const { default: app } = await import("../../src/app.js");
 const { apiKey } = await import("../../src/middlewares/security.middleware.js");
 const { connectTestDb, disconnectTestDb } = await import("../helpers.js");
@@ -43,4 +45,20 @@ describe("API limit key", () => {
     expect(apiKey({ ip: "1.2.3.4", cookies: { accessToken: fake } })).toBe("1.2.3.4");
     expect(apiKey({ ip: "1.2.3.4" })).toBe("1.2.3.4");
   });
+});
+
+it("gives a shared address room before sign-in, and each student their own limit after", async () => {
+  const statuses = async (n, token) => {
+    const seen = [];
+    for (let i = 0; i < n; i += 1) {
+      const req = request(app).get("/api/v1/auth/providers");
+      seen.push((await (token ? req.set("Cookie", `accessToken=${token}`) : req)).status);
+    }
+    return seen;
+  };
+  const token = (id) => jwt.sign({ _id: id }, process.env.ACCESS_TOKEN_SECRET);
+  expect(await statuses(10)).not.toContain(429);
+  expect((await statuses(6, token("one"))).at(-1)).toBe(429);
+  expect(await statuses(5, token("two"))).not.toContain(429);
+  expect((await statuses(41)).at(-1)).toBe(429);
 });

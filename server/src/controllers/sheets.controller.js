@@ -6,22 +6,23 @@ import { Sheet } from "../models/sheet.models.js";
 import { SheetTopic } from "../models/sheetTopic.models.js";
 import { SheetQuestion } from "../models/sheetQuestion.models.js";
 import { UserSheetProgress } from "../models/userSheetProgress.models.js";
+import { remember } from "../utils/remember.js";
+
+// The sheets themselves are the same for everyone; only progress differs.
+const allSheets = remember(() => Sheet.find().lean());
+const sheetContent = remember(async (slug) => {
+  const sheet = await Sheet.findOne({ slug }).lean();
+  if (!sheet) throw new ApiError(404, "Sheet not found");
+  const [topics, questions] = await Promise.all([
+    SheetTopic.find({ sheetId: sheet._id }).sort({ order: 1 }).lean(),
+    SheetQuestion.find({ sheetId: sheet._id }).sort({ order: 1 }).lean(),
+  ]);
+  return { sheet, topics, questions };
+});
 
 export const getSheetDetail = asyncHandler(async (req, res) => {
-  const { slug } = req.params;
-  const sheet = await Sheet.findOne({ slug }).lean();
-
-  if (!sheet) {
-    throw new ApiError(404, "Sheet not found");
-  }
-
-  const sheetId = sheet._id;
-
-  const [topics, questions, progress] = await Promise.all([
-    SheetTopic.find({ sheetId }).sort({ order: 1 }).lean(),
-    SheetQuestion.find({ sheetId }).sort({ order: 1 }).lean(),
-    UserSheetProgress.find({ userId: req.user?._id, sheetId }).lean(),
-  ]);
+  const { sheet, topics, questions } = await sheetContent(req.params.slug);
+  const progress = await UserSheetProgress.find({ userId: req.user._id, sheetId: sheet._id }).lean();
 
   const progressMap = new Map(
     progress.map((p) => [p.questionId.toString(), p]),
@@ -141,24 +142,25 @@ export const toggleBookmark = asyncHandler(async (req, res) => {
 });
 
 export const getAllSheets = asyncHandler(async (req, res) => {
-  const sheets = await Sheet.find().lean();
+  const [sheets, counts] = await Promise.all([
+    allSheets(),
+    UserSheetProgress.aggregate([
+      { $match: { userId: req.user._id, completed: true } },
+      { $group: { _id: "$sheetId", solved: { $sum: 1 } } },
+    ]),
+  ]);
+  const solvedIn = new Map(counts.map((c) => [String(c._id), c.solved]));
 
-  const withProgress = await Promise.all(
-    sheets.map(async (sheet) => {
-      const solved = await UserSheetProgress.countDocuments({
-        userId: req.user._id,
-        sheetId: sheet._id,
-        completed: true,
-      });
-      return {
-        ...sheet,
-        solvedCount: solved,
-        percentSolved: sheet.totalQuestions
-          ? Math.round((solved / sheet.totalQuestions) * 100)
-          : 0,
-      };
-    }),
-  );
+  const withProgress = sheets.map((sheet) => {
+    const solved = solvedIn.get(String(sheet._id)) ?? 0;
+    return {
+      ...sheet,
+      solvedCount: solved,
+      percentSolved: sheet.totalQuestions
+        ? Math.round((solved / sheet.totalQuestions) * 100)
+        : 0,
+    };
+  });
 
   return res
     .status(200)

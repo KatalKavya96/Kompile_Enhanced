@@ -1,15 +1,18 @@
 import cron from "node-cron";
 import crypto from "crypto";
 import { User, PlatformProfile } from "../models/user.models.js";
-import { acquireJobLock, releaseJobLock } from "../models/jobLock.models.js";
+import { acquireJobLock, extendJobLock, releaseJobLock } from "../models/jobLock.models.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 import { platformSyncers, syncPlatform } from "../services/profileSync.service.js";
 import { AuditLog } from "../models/auditLog.models.js";
 import { recordAudit } from "../utils/audit.js";
 import { sameHandle } from "../utils/handles.js";
+import { isBusy } from "../utils/lane.js";
 
 const LOCK_NAME = "nightly-profile-sync";
-const LOCK_TTL_MS = 3 * 60 * 60 * 1000;
+// Extended after every batch. If the server dies halfway, another run can carry
+// on once this has passed.
+const LOCK_TTL_MS = 10 * 60 * 1000;
 const FRESH_FOR_MS = 20 * 60 * 60 * 1000;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -17,6 +20,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Re-syncs every onboarded student's connected profiles that weren't synced
 // in the last 20 hours. Runs a few students at a time with a pause between
 // batches so LeetCode doesn't rate-limit us. Only one server instance runs it.
+// If LeetCode refuses us anyway, the run stops there (summary.stopped) and the
+// next check carries on with the students that are left.
 export async function runNightlyProfileSync({
   now = new Date(),
   concurrency = Number(process.env.NIGHTLY_SYNC_CONCURRENCY || 3),
@@ -38,12 +43,14 @@ export async function runNightlyProfileSync({
     const flush = async () => {
       await Promise.all(batch.map((user) => syncStudent(user, now, summary)));
       batch = [];
+      await extendJobLock(LOCK_NAME, holder, LOCK_TTL_MS);
       if (pauseMs > 0) await sleep(pauseMs);
     };
     for await (const user of cursor) {
       summary.students += 1;
       batch.push(user);
       if (batch.length >= concurrency) await flush();
+      if (summary.stopped) break;
     }
     if (batch.length) await flush();
 
@@ -73,10 +80,11 @@ async function syncStudent(user, now, summary) {
     }
     summary.attempted += 1;
     try {
-      await syncPlatform({ userId: user._id, platform, username, ...config });
+      await syncPlatform({ userId: user._id, platform, username, ...config, inBackground: true });
       changed = true;
     } catch (err) {
       summary.failed += 1;
+      if (isBusy(err) && platform === "leetcode") summary.stopped = "LeetCode asked us to slow down";
       console.error(`Nightly sync failed for ${platform}/${username}:`, err?.message || err);
     }
   }
@@ -97,21 +105,29 @@ export const scheduleNightlyProfileSync = () => {
 };
 
 const CATCH_UP_AFTER_MS = 26 * 60 * 60 * 1000;
+const CATCH_UP_EVERY_MS = 30 * 60 * 1000;
 
-// A sleeping or restarting server misses the nightly run. If the last full run
-// is more than a day old, do it now; students already synced are skipped.
+// A sleeping or restarting server misses the nightly run or loses it halfway. If
+// the last full run is more than a day old, do it now; students already synced
+// are skipped.
 export async function catchUpMissedSync({ now = new Date(), ...options } = {}) {
-  const last = await AuditLog.findOne({ action: "sync.nightly" }).sort({ at: -1 }).select("at").lean();
+  const last = await AuditLog.findOne({ action: "sync.nightly", "after.stopped": { $exists: false } }).sort({ at: -1 }).select("at").lean();
   if (last && now - last.at < CATCH_UP_AFTER_MS) return null;
   return runNightlyProfileSync({ now, ...options });
 }
 
-// Waits a minute after start so the first visitors are served first.
+// Waits a minute after start so the first visitors are served first, then keeps
+// checking, because the first try can find a crashed run's lock still held.
 export const scheduleSyncCatchUp = (delayMs = 60_000) => {
   if (process.env.NIGHTLY_SYNC === "off") return null;
-  const timer = setTimeout(() => {
-    catchUpMissedSync().catch((err) => console.error("Catch-up profile sync failed:", err));
-  }, delayMs);
-  timer.unref();
+  let timer;
+  const checkIn = (ms) => {
+    timer = setTimeout(async () => {
+      await catchUpMissedSync().catch((err) => console.error("Catch-up profile sync failed:", err));
+      checkIn(CATCH_UP_EVERY_MS);
+    }, ms);
+    timer.unref();
+  };
+  checkIn(delayMs);
   return { stop: () => clearTimeout(timer) };
 };

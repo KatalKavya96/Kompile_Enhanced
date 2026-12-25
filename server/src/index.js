@@ -24,6 +24,10 @@ async function start() {
   // Slow clients can't hold connections open forever.
   server.requestTimeout = 30_000;
   server.headersTimeout = 35_000;
+  // Longer than the host's proxy keeps an idle connection. With Node's default of
+  // 5 seconds the proxy sometimes picks one we are just closing, and that
+  // student gets an error page.
+  server.keepAliveTimeout = 120_000;
 
   fetchAndStoreContests().catch((err) => console.error("Initial contest sync failed:", err));
   tasks.push(scheduleContestSync(), scheduleNightlyProfileSync(), scheduleSyncCatchUp());

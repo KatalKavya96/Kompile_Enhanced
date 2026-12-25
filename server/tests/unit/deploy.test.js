@@ -61,6 +61,11 @@ describe("serving the site", () => {
   it("caches hashed files for good, and never answers a missing file with a page", async () => {
     expect((await request(app).get("/assets/index-AbC12_x9.js")).headers["cache-control"]).toMatch(/immutable/);
     expect((await request(app).get("/assets/index-OLDhash1.js")).status).toBe(404);
+    const zipped = await request(app).get("/assets/index-AbC12_x9.js").set("Accept-Encoding", "gzip");
+    expect(zipped.headers).toMatchObject({ "content-encoding": "gzip", "content-type": expect.stringMatching(/javascript/) });
+    expect(zipped.text ?? String(zipped.body)).toBe("1");
+    const plain = await request(app).get("/assets/index-AbC12_x9.js").set("Accept-Encoding", "identity");
+    expect(plain.headers["content-encoding"]).toBeUndefined();
   });
 
   it("leaves the API alone", async () => {
