@@ -52,11 +52,11 @@ function StriversA2ZSheet() {
   return (
     <>
       <SheetBack to="/workspace/sheets">Back to My Sheets</SheetBack>
-      <section className="mb-3">
+      <section className="mb-6">
         <div
-          className={`relative bg-card border border-border  hover:border-t-brand rounded-xl p-4 cursor-pointer group transition-all duration-300 shadow-lg hover:shadow-xl overflow-hidden  w-full`}
+          className="panel"
         >
-          <h1 className="text-3xl font-bold text-foreground mb-2">
+          <h1 className="mb-2 text-3xl font-extrabold tracking-tight max-sm:text-2xl">
             Strivers A2Z DSA Sheet
           </h1>
           <p className="text-muted-foreground">

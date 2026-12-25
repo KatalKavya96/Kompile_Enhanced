@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { CheckCircle2, Circle, Lock, Award, Clock, AlertTriangle } from "lucide-react";
 import { getMyMilestones, submitMilestone } from "../../api/milestones.api.js";
+import PageHeader from "../../components/PageHeader";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
 import { milestoneColor } from "../../lib/milestoneColor";
 
@@ -16,7 +17,7 @@ function formatValue(c) {
 function Criterion({ c }) {
   const Icon = c.met ? CheckCircle2 : Circle;
   return (
-    <li className="flex items-center justify-between gap-3 py-2 border-b border-border last:border-none">
+    <li className="flex items-center justify-between gap-4 py-3.5 border-b border-border last:border-none">
       <span className="flex items-center gap-2.5 min-w-0">
         <Icon size={16} className={c.met ? "text-success shrink-0" : "text-subtle-foreground shrink-0"} />
         <span className="text-sm text-foreground">{c.label}</span>
@@ -32,8 +33,8 @@ function Criterion({ c }) {
 function LevelCard({ level, state, pending, onSubmit, canSubmit, submitting }) {
   const border = state === "awarded" ? milestoneColor(level.level) : "var(--border)";
   return (
-    <div className="bg-card rounded-2xl border p-5 text-foreground" style={{ borderColor: border }}>
-      <div className="flex items-center justify-between mb-3">
+    <div className="panel" style={{ borderColor: border }}>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="text-lg font-bold flex items-center gap-3">
           <MilestoneBadge level={level.level} label={level.name} size={72} className="max-sm:size-12" locked={state !== "awarded"} />
           {level.name}
@@ -56,7 +57,7 @@ function LevelCard({ level, state, pending, onSubmit, canSubmit, submitting }) {
         <p className="text-sm text-muted-foreground">An admin approves this level once the pod's requirements are done.</p>
       )}
       {state === "next" && (
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-3">
           <button
             onClick={onSubmit}
             disabled={!canSubmit || submitting || pending}
@@ -97,20 +98,17 @@ function Milestones() {
     }
   };
 
-  if (!data) return <div className="p-8 text-muted-foreground">Loading milestones...</div>;
+  if (!data) return <div className="text-muted-foreground">Loading milestones...</div>;
 
   const pendingLevels = new Set(data.submissions.filter((s) => s.status === "pending").map((s) => s.level));
   const lastRejected = data.submissions.find((s) => s.status === "rejected" && s.level === data.nextLevel);
 
   return (
-    <div className="max-w-4xl mx-auto w-full p-4 sm:p-6 flex flex-col gap-4">
-      <header className="flex flex-wrap items-end justify-between gap-3 text-foreground">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight">Milestones</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Your progress is read from your verified LeetCode account and Newton scores. An admin approves each level.
-          </p>
-        </div>
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="Milestones"
+        text="Your progress is read from your verified LeetCode account and Newton scores. An admin approves each level."
+      >
         <div className="flex gap-6 text-center">
           <div>
             <p className="text-xs uppercase tracking-wide text-subtle-foreground">Achieved</p>
@@ -124,10 +122,10 @@ function Milestones() {
             <p className="text-2xl font-bold text-brand">{data.predicted ? `M${data.predicted}` : "-"}</p>
           </div>
         </div>
-      </header>
+      </PageHeader>
 
       {!data.leetcode.verified && (
-        <div className="flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm text-warning">
+        <div className="flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/10 px-6 py-5 text-sm text-warning">
           <AlertTriangle size={18} className="shrink-0" />
           <span>
             Your LeetCode account isn't verified yet, so it doesn't count.{" "}
@@ -136,7 +134,7 @@ function Milestones() {
         </div>
       )}
       {lastRejected?.note && (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
+        <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-6 py-5 text-sm text-destructive">
           Your last request for Milestone {lastRejected.level} was declined: {lastRejected.note}
         </div>
       )}

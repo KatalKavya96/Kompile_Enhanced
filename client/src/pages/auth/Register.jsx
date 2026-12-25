@@ -174,7 +174,7 @@ function Register() {
   ];
 
   const inputCls =
-    "w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors";
+    "w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors";
 
   return (
     <PageShell>
@@ -331,7 +331,7 @@ function Register() {
                   id="register-submit"
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold text-base rounded-xl py-2.5 mt-1 cursor-pointer border-none transition-all duration-200 shadow-lg"
+                  className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold text-base rounded-lg py-2.5 mt-1 cursor-pointer border-none transition-all duration-200 shadow-lg"
                 >
                   {loading ? "Creating account..." : "Create account"}
                 </button>
@@ -352,7 +352,7 @@ function Register() {
                 <a
                   id="google-signup"
                   href={`${import.meta.env.VITE_API_BASE_URL?.replace("/api/v1", "") ?? "http://localhost:8000"}/api/v1/auth/google`}
-                  className="w-full flex items-center justify-center gap-3 bg-muted hover:bg-accent border border-border hover:border-input text-foreground font-medium text-sm rounded-xl py-2.5 transition-all duration-200 cursor-pointer no-underline"
+                  className="w-full flex items-center justify-center gap-3 bg-muted hover:bg-accent border border-border hover:border-input text-foreground font-medium text-sm rounded-lg py-2.5 transition-all duration-200 cursor-pointer no-underline"
                 >
                   <svg width="18" height="18" viewBox="0 0 48 48">
                     <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
@@ -399,11 +399,11 @@ function Register() {
               Get tracked for your DSA milestones for placement.
             </p>
 
-            <div className="flex flex-col gap-2.5 w-full max-w-[400px] relative z-10">
+            <div className="flex flex-col gap-4 w-full max-w-[420px] relative z-10">
               {features.map((f, i) => (
                 <div
                   key={i}
-                  className="bg-muted border border-border rounded-xl py-2.5 px-3.5 flex items-start gap-3.5"
+                  className="panel flex items-start gap-4 p-5"
                 >
                   <div className="bg-brand/10 rounded-lg w-10 h-10 shrink-0 flex items-center justify-center">
                     {f.icon}

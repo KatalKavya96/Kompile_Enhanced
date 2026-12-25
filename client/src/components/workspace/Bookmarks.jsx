@@ -1,13 +1,16 @@
 import { useBookmarks } from "../hooks/useBookmarks";
+import PageHeader from "../PageHeader";
 import BookmarkList from "./BookmarkList";
 
 export default function Bookmarks() {
   const bookmarkState = useBookmarks();
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5">
-      <h1 className="mb-4 text-lg font-semibold text-foreground">Bookmarks</h1>
-      <BookmarkList {...bookmarkState} onCompletionChange={bookmarkState.updateCompletion} />
-    </section>
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Bookmarks" text="Questions you saved for later." />
+      <section className="panel">
+        <BookmarkList {...bookmarkState} onCompletionChange={bookmarkState.updateCompletion} />
+      </section>
+    </div>
   );
 }

@@ -76,7 +76,7 @@ export default function QuestionRow({ data }) {
       href={data.links.primary}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex items-center gap-4 bg-card border border-border hover:border-brand/60 rounded-xl px-4 py-3 cursor-pointer transition-all duration-200 hover:bg-card no-underline"
+      className="group flex items-center gap-4 bg-card border border-border hover:border-brand/60 rounded-xl px-5 py-4 cursor-pointer transition-all duration-200 hover:bg-card no-underline"
     >
       <QuestionCompletionCheckbox
         title={data.title}

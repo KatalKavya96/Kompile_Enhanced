@@ -42,7 +42,7 @@ function StudentDetail({ id, onClose, onChanged }) {
   const lc = data?.user.connectedPlatforms?.find((p) => p.platform === "leetcode");
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex justify-end" onClick={onClose}>
-      <div className="w-full max-w-xl h-full overflow-y-auto bg-background border-l border-border p-5 text-foreground flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-xl h-full overflow-y-auto bg-background border-l border-border p-8 max-sm:p-5 text-foreground flex flex-col gap-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-start">
           <div>
             <h2 className="text-xl font-bold"><StudentName name={data?.user.fullname || data?.user.username || "..."} level={data?.evaluation.actual} /></h2>
@@ -136,7 +136,7 @@ function Students({ onRosterChanged }) {
   const pages = data ? Math.max(1, Math.ceil(data.total / data.limit)) : 1;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap gap-2">
         <input name="q" value={filters.q} onChange={set} placeholder="Search name, email, username or LeetCode" className={`${input} flex-1 min-w-56`} />
         <select name="verified" value={filters.verified} onChange={set} className={input}>
@@ -155,31 +155,31 @@ function Students({ onRosterChanged }) {
             <thead className="text-xs uppercase text-subtle-foreground text-left">
               <tr>
                 {["Student", "Group", "Year", "LeetCode", "Questions", "Peak", "Predicted", "Achieved", "Last active", "Last sync"].map((h) => (
-                  <th key={h} className="px-4 py-3 font-medium">{h}</th>
+                  <th key={h} className="px-5 py-4 font-medium">{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {data.students.map((s) => (
                 <tr key={s._id} onClick={() => setSelected(s._id)} className="border-t border-border hover:bg-foreground/[0.03] cursor-pointer">
-                  <td className="px-4 py-2.5">
+                  <td className="px-5 py-4">
                     <p className="font-medium whitespace-nowrap"><StudentName name={s.fullname || s.username} level={s.actual} /></p>
                     <p className="text-xs text-subtle-foreground">{s.email}</p>
                   </td>
-                  <td className="px-4 whitespace-nowrap">{s.group || "-"}</td>
-                  <td className="px-4">{s.graduationYear ?? "-"}</td>
-                  <td className="px-4">
+                  <td className="px-5 whitespace-nowrap">{s.group || "-"}</td>
+                  <td className="px-5">{s.graduationYear ?? "-"}</td>
+                  <td className="px-5">
                     <span className="inline-flex whitespace-nowrap items-center gap-1">
                       {s.leetcode?.handle || "-"}
                       {s.leetcode?.verified && <BadgeCheck size={14} className="shrink-0 text-success" />}
                     </span>
                   </td>
-                  <td className="px-4">{s.totalQuestions ?? "-"}</td>
-                  <td className="px-4">{s.peakRating ?? "-"}</td>
-                  <td className="px-4">{s.predicted ? `M${s.predicted}` : "-"}</td>
-                  <td className="px-4">{s.actual ? `M${s.actual}` : "-"}</td>
-                  <td className="px-4 text-xs text-subtle-foreground">{fmtDay(s.lastActiveAt)}</td>
-                  <td className="px-4 text-xs text-subtle-foreground">{fmtDay(s.lastSyncedAt)}</td>
+                  <td className="px-5">{s.totalQuestions ?? "-"}</td>
+                  <td className="px-5">{s.peakRating ?? "-"}</td>
+                  <td className="px-5">{s.predicted ? `M${s.predicted}` : "-"}</td>
+                  <td className="px-5">{s.actual ? `M${s.actual}` : "-"}</td>
+                  <td className="px-5 text-xs text-subtle-foreground">{fmtDay(s.lastActiveAt)}</td>
+                  <td className="px-5 text-xs text-subtle-foreground">{fmtDay(s.lastSyncedAt)}</td>
                 </tr>
               ))}
             </tbody>

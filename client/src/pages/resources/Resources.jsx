@@ -2,6 +2,7 @@ import { useContext, useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { ExternalLink, FileText, Briefcase, Trash2, ClipboardList, Globe } from "lucide-react";
+import PageHeader from "../../components/PageHeader";
 import { UserContext } from "../../context/UserContext";
 import { listResources, createResource, deleteResource } from "../../api/resources.api.js";
 
@@ -17,7 +18,7 @@ const input =
 
 function Shortcut({ to, title, text }) {
   return (
-    <Link to={to} className="block bg-card border border-border rounded-2xl p-6 hover:border-brand/40 transition-colors">
+    <Link to={to} className="block panel hover:border-brand/60 transition-colors">
       <p className="text-lg font-semibold text-foreground">{title}</p>
       <p className="text-sm text-muted-foreground mt-1">{text}</p>
     </Link>
@@ -43,7 +44,7 @@ function AddResource({ category, onAdded }) {
     }
   };
   return (
-    <form onSubmit={submit} className="bg-card border border-dashed border-border rounded-2xl p-4 grid gap-2 sm:grid-cols-2">
+    <form onSubmit={submit} className="panel border-dashed grid gap-4 sm:grid-cols-2">
       <p className="sm:col-span-2 text-sm font-semibold text-foreground">Add a link (admins only)</p>
       <input name="title" required maxLength={120} placeholder="Title" value={form.title} onChange={set} className={input} />
       <input name="url" required type="url" maxLength={500} placeholder="https://..." value={form.url} onChange={set} className={input} />
@@ -85,7 +86,7 @@ function LinkList({ category, isAdmin }) {
   );
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search title, company or tag" className={`${input} max-w-md`} />
       {isAdmin && <AddResource category={category} onAdded={load} />}
       {!items ? (
@@ -93,9 +94,9 @@ function LinkList({ category, isAdmin }) {
       ) : !shown.length ? (
         <p className="text-sm text-subtle-foreground">Nothing here yet.</p>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid gap-6 sm:grid-cols-2">
           {shown.map((r) => (
-            <li key={r._id} className="bg-card border border-border rounded-2xl p-4 flex flex-col gap-2">
+            <li key={r._id} className="panel flex flex-col gap-3">
               <div className="flex items-start justify-between gap-2">
                 <a href={r.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-foreground hover:text-brand inline-flex items-center gap-1.5">
                   {r.title} <ExternalLink size={13} />
@@ -127,8 +128,8 @@ function Resources() {
   const isAdmin = user?.role === "admin";
 
   return (
-    <div className="max-w-5xl mx-auto w-full p-4 sm:p-6 flex flex-col gap-4 text-foreground">
-      <h1 className="text-2xl font-extrabold tracking-tight">Resources</h1>
+    <div className="flex flex-col gap-6 text-foreground">
+      <PageHeader title="Resources" text="Sheets, company questions and links picked by the pod." />
       <nav className="flex flex-wrap gap-2" aria-label="Resource types">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
@@ -144,7 +145,7 @@ function Resources() {
         ))}
       </nav>
       {tab === "sheets" && (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-6 sm:grid-cols-2">
           <Shortcut to="/workspace/sheets" title="DSA sheets" text="Striver A2Z, Love Babbar 450 and the other practice sheets, with your progress." />
           <Shortcut to="/workspace/bookmarks" title="Your bookmarks" text="Questions you saved for later." />
         </div>

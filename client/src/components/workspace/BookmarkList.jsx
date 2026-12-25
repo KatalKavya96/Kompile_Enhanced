@@ -25,7 +25,7 @@ function CompletionCheckbox({ sheetId, questionId, title, completed, onCompletio
       checked={completed ?? false}
       disabled={saving}
       onChange={toggleCompletion}
-      className="h-4 w-4 shrink-0 cursor-pointer accent-success focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400 disabled:cursor-wait"
+      className="h-4 w-4 shrink-0 cursor-pointer accent-success focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand disabled:cursor-wait"
     />
   );
 }
@@ -46,7 +46,7 @@ export default function BookmarkList({ bookmarks, loading, error, onCompletionCh
                 links?.primary || links?.leetcode || links?.gfg || links?.article ||
                 links?.video || links?.[0]?.url;
               const className =
-                "block rounded px-2 py-2 break-words text-foreground hover:bg-foreground/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400";
+                "block rounded px-2 py-2 break-words text-foreground hover:bg-foreground/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand";
 
               return (
                 <li key={questionId} className="flex items-center gap-2">

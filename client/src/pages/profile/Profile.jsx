@@ -1,10 +1,9 @@
-import { useState, useContext, useEffect } from "react";
+import { useState, useContext, useEffect, useRef } from "react";
 import { UserContext } from "../../context/UserContext";
-import { UserCog, RefreshCw } from "lucide-react";
-import { NavLink, useParams } from "react-router-dom";
-import LeetcodeData from "../../components/Profile/subprofiles/LeetcodeData.jsx";
-import CodeforcesData from "../../components/Profile/subprofiles/Codeforces.jsx";
-import UserStats from "../../components/Profile/subprofiles/UserStats.jsx";
+import { Link, useParams } from "react-router-dom";
+import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard.jsx";
+import ProfileStats from "../../components/Profile/stats/ProfileStats.jsx";
+import { PLATFORMS, buildView } from "../../components/Profile/stats/platforms.js";
 import ProfileSidebar from "./ProfileSidebar";
 import { getBasicInfo } from "../../api/auth.api.js";
 import { getUserMilestones } from "../../api/milestones.api.js";
@@ -36,7 +35,8 @@ function saveAutoSyncDay(key, day) {
 
 function Profile() {
   const { username } = useParams();
-  const [activeTab, setActiveTab] = useState("userStats");
+  const [selected, setSelected] = useState("all"); // "all" or a platform
+  const statsRef = useRef(null);
   const { user, isAuthLoading } = useContext(UserContext);
   const [isSyncing, setIsSyncing] = useState(false);
   const [leetcodeData, setLeetCodeData] = useState();
@@ -145,8 +145,8 @@ function Profile() {
         username: userObj.username || "",
         profileImage: userObj.avatar?.url || "",
         bio: userObj.bio || "",
-        location: userObj.country || "Not set",
-        university: userObj.education?.institution || "Not set",
+        location: userObj.country || "",
+        university: userObj.education?.institution || "",
         socialLinks: {
           email: userObj.email || "",
         },
@@ -174,6 +174,7 @@ function Profile() {
     let current = true;
     const isCurrent = () => current;
     setNotFound(false);
+    setSelected("all");
 
     async function loadStats() {
       setIsStatsLoading(true);
@@ -215,118 +216,79 @@ function Profile() {
     );
   }
 
+  const linked = userData.leetcodeUsername || userData.codeforcesUsername;
+  const hasData = selected === "all"
+    ? allStats && (leetcodeData || codeforcesData)
+    : selected === "leetcode" ? leetcodeData : codeforcesData;
+
+  // On a phone the stats are below the card, so bring them into view.
+  const selectPlatform = (platform) => {
+    setSelected(platform);
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      statsRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
-    <div className="w-full pb-6 max-w-[1600px] mx-auto">
-      <section className="flex flex-col lg:flex-row justify-between items-start gap-6 min-h-[calc(100vh-120px)]">
-        {/* left */}
-        <ProfileSidebar
-          userData={userData}
-          milestone={milestone}
-          isOwner={isOwner}
-        />
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col items-start gap-5 lg:flex-row">
+      <ProfileSidebar
+        userData={userData}
+        milestone={milestone}
+        isOwner={isOwner}
+        isSignedIn={Boolean(user?.username)}
+        selected={selected}
+        onSelect={selectPlatform}
+        isSyncing={isSyncing}
+        onSync={handleSyncAll}
+      />
 
-        {/* right */}
-        {(
-          <div className="flex-1 min-w-0 w-full bg-card rounded-2xl h-full border border-border p-6 text-foreground flex flex-col shadow-xl">
-            <div className="flex justify-between items-center mb-4 max-sm:flex-wrap max-sm:gap-2">
-              <div>
-                <p className="text-2xl">Profile</p>
-              </div>
-              {isOwner && (
-                <div className="flex gap-2 items-center">
-                  <button
-                    onClick={handleSyncAll}
-                    disabled={isSyncing}
-                    title="Sync all profiles"
-                    aria-label="Sync all profiles"
-                    className="flex items-center gap-2 px-3 py-2 rounded-md hover:bg-border transition-colors disabled:opacity-50 cursor-pointer"
-                  >
-                    <RefreshCw
-                      size={22}
-                      className={`${isSyncing ? "animate-spin text-brand" : "text-muted-foreground hover:text-foreground"}`}
-                    />
-                  </button>
-                  <div>
-                    <NavLink to="/user_data" aria-label="Edit profile">
-                      <UserCog size={24} />
-                    </NavLink>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex gap-1 max-sm:flex-wrap border-b border-border mb-6">
-              <button
-                onClick={() => setActiveTab("userStats")}
-                className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
-                  activeTab === "userStats"
-                    ? "border-brand text-brand"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                All Stats
-              </button>
-              <button
-                onClick={() => setActiveTab("leetcode")}
-                className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
-                  activeTab === "leetcode"
-                    ? "border-brand text-brand"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                LeetCode
-              </button>
-              <button
-                onClick={() => setActiveTab("codeforces")}
-                className={`px-5 py-2 text-sm font-medium transition-all duration-200 border-b-2 -mb-px ${
-                  activeTab === "codeforces"
-                    ? "border-brand text-brand"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                Codeforces
-              </button>
-            </div>
-
-            <div className="flex-1">
-              {isStatsLoading ? (
-                <div className="flex items-center justify-center h-48">
-                  <div className="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-brand" />
-                </div>
-              ) : (
-                <>
-                  {activeTab === "userStats" && (
-                    <UserStats
-                      isOwner={isOwner}
-                      allStats={allStats}
-                      noPlatformsLinked={
-                        !userData.leetcodeUsername &&
-                        !userData.codeforcesUsername
-                      }
-                    />
-                  )}
-                  {activeTab === "leetcode" && (
-                    <LeetcodeData
-                      isOwner={isOwner}
-                      LeetcodeData={leetcodeData}
-                      userName={userData.leetcodeUsername}
-                      isVerified={userData.leetcodeVerified}
-                      onVerified={() => fetchBasicInfo(targetUsername, () => true)}
-                    />
-                  )}
-                  {activeTab === "codeforces" && (
-                    <CodeforcesData
-                      isOwner={isOwner}
-                      CodeforcesData={codeforcesData}
-                      userName={userData.codeforcesUsername}
-                    />
-                  )}
-                </>
-              )}
-            </div>
+      <div ref={statsRef} className="w-full min-w-0 flex-1 scroll-mt-20">
+        {isStatsLoading ? (
+          <div role="status" aria-label="Loading stats" className="flex h-48 items-center justify-center">
+            <div className="h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-brand" />
           </div>
+        ) : (
+          <>
+            {isOwner && userData.leetcodeUsername && !userData.leetcodeVerified && selected !== "codeforces" && (
+              <LeetcodeVerifyCard
+                handle={userData.leetcodeUsername}
+                onVerified={() => fetchBasicInfo(targetUsername, () => true)}
+              />
+            )}
+            {selected !== "all" && (
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 className="text-lg font-bold text-foreground">{PLATFORMS[selected].name} stats</h2>
+                <button onClick={() => setSelected("all")} className="cursor-pointer text-sm font-semibold text-brand">
+                  Show all platforms
+                </button>
+              </div>
+            )}
+            {hasData ? (
+              <ProfileStats
+                key={`${targetUsername}-${selected}`}
+                view={buildView({
+                  selected,
+                  allStats,
+                  profiles: { leetcode: leetcodeData, codeforces: codeforcesData },
+                })}
+              />
+            ) : (
+              <div className="panel py-16 text-center">
+                <h2 className="mb-2 text-lg font-bold text-foreground">
+                  {linked ? "No stats yet" : "No platforms linked"}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {!isOwner && "Stats show up here once this student's accounts have synced."}
+                  {isOwner && linked && "Use the sync button on your card to fetch them."}
+                  {isOwner && !linked && (
+                    <Link to="/user_data?tab=platforms" className="font-semibold text-brand">Link LeetCode or Codeforces</Link>
+                  )}
+                </p>
+              </div>
+            )}
+          </>
         )}
-      </section>
+      </div>
     </div>
   );
 }

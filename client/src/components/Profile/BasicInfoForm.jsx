@@ -8,7 +8,7 @@ function BasicInfoForm({ formData, onChange, onSave }) {
   return (
     <div className="w-full text-foreground">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Basic Info</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight mb-2 max-sm:text-2xl">Basic Info</h1>
         <p className="text-muted-foreground">You can manage your details here.</p>
       </div>
 
@@ -17,7 +17,7 @@ function BasicInfoForm({ formData, onChange, onSave }) {
           <h2 className="text-xl font-semibold mb-6 text-foreground">
             Basic Details
           </h2>
-          <div className="bg-card border border-border rounded-xl p-6 space-y-6">
+          <div className="panel p-8 space-y-6 max-sm:p-5">
             <div className="flex items-center gap-6">
               <div className="relative">
                 {user.avatar && !user.avatar.includes("placehold") ? (
@@ -136,7 +136,7 @@ function BasicInfoForm({ formData, onChange, onSave }) {
           <h2 className="text-xl font-semibold mb-6 text-foreground">
             Educational Details
           </h2>
-          <div className="bg-card border border-border rounded-xl p-6 space-y-6">
+          <div className="panel p-8 space-y-6 max-sm:p-5">
             <div>
               <label htmlFor="info-college" className="block text-sm font-medium mb-2">
                 School / College / University{" "}

@@ -532,7 +532,7 @@ export default function Forgotpassword() {
           <div className="fp-card w-full max-w-md relative">
 
             {/* Card */}
-            <div className="relative z-10 bg-card border border-border rounded-2xl p-8 flex flex-col items-center gap-6 shadow-2xl">
+            <div className="relative z-10 bg-card border border-border rounded-xl p-10 max-sm:p-6 flex flex-col items-center gap-6 shadow-2xl">
               {/* Icon */}
               <div
                 className="w-20 h-20 rounded-2xl flex items-center justify-center transition-colors duration-300"

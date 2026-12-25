@@ -48,8 +48,8 @@ export function QuestionsTable({
   return (
     <div className="space-y-6">
       {/* Filters bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-background border border-border p-4 rounded-2xl">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="relative group">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle-foreground group-focus-within:text-brand transition-colors" />
             <input
@@ -58,7 +58,7 @@ export function QuestionsTable({
               aria-label="Search questions by title"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="bg-muted border border-border rounded-xl py-2 pl-10 pr-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 w-64"
+              className="bg-card border border-border rounded-lg py-2.5 pl-10 pr-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 w-64"
             />
           </div>
 
@@ -66,7 +66,7 @@ export function QuestionsTable({
             aria-label="Difficulty"
             value={difficulty}
             onChange={(e) => onDifficultyChange(e.target.value)}
-            className="bg-muted border border-border rounded-xl py-2 px-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 appearance-none cursor-pointer"
+            className="bg-card border border-border rounded-lg py-2.5 px-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 appearance-none cursor-pointer"
           >
             <option value="">All Difficulty</option>
             <option value="Easy">Easy</option>
@@ -78,7 +78,7 @@ export function QuestionsTable({
             aria-label="Sort by"
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value)}
-            className="bg-muted border border-border rounded-xl py-2 px-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 appearance-none cursor-pointer"
+            className="bg-card border border-border rounded-lg py-2.5 px-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 appearance-none cursor-pointer"
           >
             <option value="frequency">Sort: Frequency</option>
             <option value="acceptanceRate">Sort: Acceptance Rate</option>
@@ -94,11 +94,11 @@ export function QuestionsTable({
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden bg-background border border-border rounded-3xl shadow-2xl">
+      <div className="panel p-0 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-border bg-muted/50">
+              <tr className="border-b border-border">
                 <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider">
                   Question
                 </th>

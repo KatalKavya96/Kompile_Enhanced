@@ -20,10 +20,10 @@ export default function LoveBabbarTopicCard({
   return (
     <div
       onClick={handleClick}
-      className="relative bg-card border border-border hover:border-brand rounded-xl px-5 py-4 cursor-pointer transition-all duration-300 shadow-lg hover:shadow-xl w-full flex justify-between items-center"
+      className="panel flex cursor-pointer items-center justify-between gap-4 transition-colors hover:border-brand/60"
     >
-      <div className="flex flex-row gap-3">
-        <h2 className="text-xl font-bold text-foreground">{topic}</h2>
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        <h2 className="text-lg font-bold text-foreground">{topic}</h2>
         <p className="text-muted-foreground text-sm mt-1">
           Total Questions: {totalQuestions}
         </p>

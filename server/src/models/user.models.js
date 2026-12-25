@@ -310,7 +310,7 @@ const platformProfileSchema = new Schema(
     // Highest contest rating ever seen for this handle. Only goes up, so a
     // bad contest never takes away a milestone the student already reached.
     peakRating: { type: Number, default: null },
-    contestBadge: { type: String, default: null }, // Knight, Guardian
+    contestBadge: { type: String, default: null }, // LeetCode: Knight, Guardian. Codeforces: Pupil, Expert...
     badges: [
       { id: String, name: String, icon: String, earnedAt: Date },
     ],

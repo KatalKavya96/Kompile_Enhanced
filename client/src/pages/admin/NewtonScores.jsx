@@ -27,7 +27,7 @@ function NewEventForm({ levels, onCreated }) {
     }
   };
   return (
-    <form onSubmit={submit} className={`${card} grid gap-3 sm:grid-cols-6`}>
+    <form onSubmit={submit} className={`${card} grid gap-5 sm:grid-cols-6`}>
       <h3 className="sm:col-span-6 font-semibold">New Newton contest or mock</h3>
       <select name="level" value={form.level} onChange={set} className={input}>
         {levels.map((l) => <option key={l.level} value={l.level}>{l.name}</option>)}
@@ -132,7 +132,7 @@ function NewtonScores() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       {levels.length > 0 && <NewEventForm levels={levels} onCreated={load} />}
       {!events ? <Empty>Loading...</Empty> : !events.length ? <Empty>No events yet.</Empty> : events.map((ev) => (
         <div key={ev._id} className={card}>

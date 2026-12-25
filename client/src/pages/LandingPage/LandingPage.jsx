@@ -18,7 +18,7 @@ const FEATURES = [
 
 // The same picture in both modes; CSS shows the one that matches.
 function Screenshot({ name, alt, eager }) {
-  const cls = "w-full rounded-2xl border border-border shadow-xl";
+  const cls = "w-full rounded-xl border border-border";
   const loading = eager ? "eager" : "lazy";
   const src = (mode) => `/assets/landingPage/${name}-${mode}.webp`;
   return (
@@ -43,19 +43,19 @@ function MilestoneLadder() {
 
   if (!levels.length) return null;
   return (
-    <section className="mx-auto max-w-7xl px-6 py-16">
+    <section className="mx-auto max-w-7xl px-6 py-20">
       <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">Your path to placement</h2>
       <p className="mt-3 max-w-2xl text-lg text-muted-foreground">
         Your LeetCode progress is checked for you. The pod confirms each level, and the badge stays yours.
       </p>
-      <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
         {levels.map(({ level, name, criteria }) => (
           <li
             key={level}
-            className="rounded-2xl border border-t-4 border-border bg-card p-5"
+            className="panel border-t-4"
             style={{ borderTopColor: milestoneColor(level) }}
           >
-            <MilestoneBadge level={level} label={name} size={112} className="mx-auto mb-4" />
+            <div className="mb-4 flex justify-center"><MilestoneBadge level={level} label={name} size={112} /></div>
             <h3 className="font-bold" style={{ color: milestoneColor(level) }}>{name}</h3>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               {criteria.length
@@ -106,12 +106,12 @@ export default function LandingPage() {
 
         <MilestoneLadder />
 
-        <section className="mx-auto max-w-7xl px-6 py-16">
+        <section className="mx-auto max-w-7xl px-6 py-20">
           <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">Everything in one place</h2>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURES.map(({ icon: Icon, title, text, to }) => (
-              <Link key={to} to={to} className="group rounded-2xl border border-border bg-card p-6 transition-colors hover:border-brand">
-                <span className="flex size-11 items-center justify-center rounded-xl bg-brand/10 text-brand">
+              <Link key={to} to={to} className="group panel transition-colors hover:border-brand">
+                <span className="flex size-11 items-center justify-center rounded-lg bg-brand/10 text-brand">
                   <Icon size={22} aria-hidden="true" />
                 </span>
                 <h3 className="mt-5 text-lg font-bold">{title}</h3>
@@ -124,10 +124,10 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="py-16 text-center">
+        <section className="py-20 text-center">
           <h2 className="px-6 text-3xl font-extrabold tracking-tight md:text-4xl">Company-wise questions</h2>
           <p className="mt-3 px-6 text-lg text-muted-foreground">Practise what each company has asked before.</p>
-          <CompanySheets show={false} />
+          <CompanySheets />
         </section>
       </main>
 

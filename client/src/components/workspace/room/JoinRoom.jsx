@@ -39,7 +39,7 @@ function JoinRoom({ open, setOpen, onSuccess }) {
       onClick={() => setOpen(false)}
     >
       <div
-        className="relative w-full max-w-md bg-card border border-border rounded-2xl p-8 shadow-2xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:p-5"
+        className="relative w-full max-w-md bg-card border border-border rounded-xl p-8 shadow-2xl max-sm:max-h-[90dvh] max-sm:overflow-y-auto max-sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -62,7 +62,7 @@ function JoinRoom({ open, setOpen, onSuccess }) {
               value={inviteCode}
               onChange={(e) => setInviteCode(e.target.value)}
               placeholder="e.g. ABC123"
-              className="w-full px-4 py-2.5 bg-muted border border-input rounded-xl text-foreground placeholder-subtle-foreground outline-none focus:border-brand transition-colors"
+              className="w-full px-4 py-2.5 bg-muted border border-input rounded-lg text-foreground placeholder-subtle-foreground outline-none focus:border-brand transition-colors"
               autoFocus
             />
           </div>

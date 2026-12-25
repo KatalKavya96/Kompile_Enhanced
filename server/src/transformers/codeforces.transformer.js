@@ -22,12 +22,12 @@ export const transformCodeforcesResponse = (raw) => {
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([date, count]) => ({ date: new Date(date), count }));
 
-  const ratingHistory = (contestSummary?.ratingPoints || []).map((p) => ({
-    contestName: p.contestName,
-    rank: p.rank,
-    oldRating: p.oldRating,
-    newRating: p.newRating,
-    date: p.date,
+  // Same shape as LeetCode's, so the profile page can draw either one.
+  const contestHistory = (contestSummary?.ratingPoints || []).map((p) => ({
+    title: p.contestName,
+    startTime: p.date,
+    rating: p.newRating,
+    ranking: p.rank,
   }));
 
   const difficultyCounts = { Easy: 0, Medium: 0, Hard: 0 };
@@ -65,7 +65,9 @@ export const transformCodeforcesResponse = (raw) => {
     })),
     ratingWise: ratingWise || [],
     difficultyWise,
-    ratingHistory,
+    contestHistory,
+    peakRating: contestSummary?.maxRating ?? null,
+    contestBadge: contestSummary?.rankTitle ?? null,
     heatmap,
   };
 };
