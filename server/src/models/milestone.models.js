@@ -67,6 +67,21 @@ eventScoreSchema.index({ eventId: 1, userId: 1 }, { unique: true });
 eventScoreSchema.index({ userId: 1, level: 1, kind: 1, percent: -1 });
 export const EventScore = mongoose.model("EventScore", eventScoreSchema);
 
+// A score for someone who has no account yet, kept by college email. It turns
+// into an EventScore when that student signs in.
+const heldScoreSchema = new Schema(
+  {
+    eventId: { type: Schema.Types.ObjectId, ref: "MilestoneEvent", required: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    score: { type: Number, required: true, min: 0 },
+    enteredBy: { type: Schema.Types.ObjectId, ref: "User" },
+  },
+  { timestamps: true },
+);
+heldScoreSchema.index({ eventId: 1, email: 1 }, { unique: true });
+heldScoreSchema.index({ email: 1 });
+export const HeldScore = mongoose.model("HeldScore", heldScoreSchema);
+
 // ---- Submissions and awards --------------------------------------------
 const milestoneSubmissionSchema = new Schema(
   {

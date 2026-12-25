@@ -1,0 +1,42 @@
+import { EventScore, HeldScore, MilestoneEvent } from "../models/milestone.models.js";
+import { User } from "../models/user.models.js";
+import { scorePercent } from "./heldScore.service.js";
+
+// Highest and average percentage for each key, one entry per attempt.
+function summarise(attempts) {
+  const byKey = Map.groupBy(attempts, (a) => a.key);
+  return (key) => {
+    const percents = byKey.get(key).map((a) => a.percent);
+    const average = percents.reduce((sum, p) => sum + p, 0) / percents.length;
+    return { highest: Math.max(...percents), average: Math.round(average * 100) / 100, attempts: percents.length };
+  };
+}
+
+// Everyone with a score on this event, best first. Highest and average cover
+// every attempt at the same level and kind, since that is what counts. Students
+// who haven't joined come from the held scores.
+export async function eventResults({ _id, level, kind }) {
+  const events = await MilestoneEvent.find({ level, kind }).select("maxScore").lean();
+  const maxOf = new Map(events.map((e) => [String(e._id), e.maxScore]));
+  const [scores, held] = await Promise.all([
+    EventScore.find({ eventId: _id }).select("userId score").lean(),
+    HeldScore.find({ eventId: _id }).select("email score").lean(),
+  ]);
+  const userIds = scores.map((s) => s.userId);
+  const [users, allScores, allHeld] = await Promise.all([
+    User.find({ _id: { $in: userIds } }).select("username fullname email").lean(),
+    EventScore.find({ userId: { $in: userIds }, level, kind }).select("userId percent").lean(),
+    HeldScore.find({ email: { $in: held.map((h) => h.email) }, eventId: { $in: events.map((e) => e._id) } }).lean(),
+  ]);
+  const userOf = new Map(users.map((u) => [String(u._id), u]));
+  const ofUser = summarise(allScores.map((s) => ({ key: String(s.userId), percent: s.percent })));
+  const ofEmail = summarise(allHeld.map((h) => ({ key: h.email, percent: scorePercent(h.score, maxOf.get(String(h.eventId))) })));
+
+  return [
+    ...scores.filter((s) => userOf.has(String(s.userId))).map((s) => {
+      const { username, fullname, email } = userOf.get(String(s.userId));
+      return { email, name: fullname || username, joined: true, score: s.score, ...ofUser(String(s.userId)) };
+    }),
+    ...held.map((h) => ({ email: h.email, name: "", joined: false, score: h.score, ...ofEmail(h.email) })),
+  ].sort((a, b) => b.highest - a.highest || a.email.localeCompare(b.email));
+}

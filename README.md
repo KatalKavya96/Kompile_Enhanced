@@ -130,7 +130,7 @@ Every night at 03:00 India time, the server re-syncs every onboarded student who
 
 ## Milestones
 
-Each level has two kinds of requirements. LeetCode requirements (question count, peak rating, the Top Interview 150 sheet) come from the student's verified account and decide their predicted milestone. Newton requirements are contest or mock scores that admins enter; the best attempt counts and the pass mark is 70%. M1 needs a contest, M2 an AI mock, M3 a contest and an AI mock, M4 a mock. When everything for the next level is met, the student sends it for review, and an admin approves or declines it with a note. Admins can't review their own request, so a second admin is needed for that.
+Each level has two kinds of requirements. LeetCode requirements (question count, peak rating, the Top Interview 150 sheet) come from the student's verified account and decide their predicted milestone. Newton requirements are contest or mock scores that admins enter; the best attempt counts. The pass mark is 70% of test cases for the M1 contest, 85% for the M2 AI mock and 70% for the rest, and admins can change each one under **Newton scores**. The student and admins see the pass mark, the highest score (green when it passes, red when it doesn't) and the average. M1 needs a contest, M2 an AI mock, M3 a contest and an AI mock, M4 a mock. When everything for the next level is met, the student sends it for review, and an admin approves or declines it with a note. Admins can't review their own request, so a second admin is needed for that.
 
 Awards are permanent and can't be edited or deleted. After a student's first award, their LeetCode account is locked. Everyone can see a student's achieved milestone; only the student and admins see the predicted one. Default levels live in `server/src/config/milestoneDefaults.js` and are copied to the database the first time they're needed.
 
@@ -147,7 +147,7 @@ The problems live in `server/src/config/assignments.js`. To add a session, edit 
 
 Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has six sections:
 - **Reviews:** approve milestone requests, or decline them with a note.
-- **Newton scores:** create contests and mocks, then upload a CSV with `email` (or `username`) and `score` columns.
+- **Newton scores:** create contests and mocks, correct their title or date, delete one entered by mistake (awards stay), and upload a CSV with `email` (or `username`) and `score` columns. Scores for college emails without an account are kept and added when that student first signs in; **Results** on each event lists everyone with their highest and average, and marks who hasn't joined.
 - **Students:** search and filter, see each student's progress and history, and change a locked LeetCode account with a reason. Upload the official student list (`email`, and optionally `name`, `group`, `batch`, such as 2024-28) to see who hasn't joined, and download everyone's progress as a CSV.
 - **Assignments:** how many assignment problems each student has solved, and how many LeetCode confirmed.
 - **Audit log:** a read-only list of every sensitive change.
