@@ -1,11 +1,11 @@
-import "dotenv/config";
+import "./config/load-env.js";
 import mongoose from "mongoose";
 import app from "./app.js";
 import connectDB from "./db/index.js";
 import { checkEnv } from "./config/env.js";
 import { fetchAndStoreContests } from "./services/contestEvent.service.js";
 import { scheduleContestSync } from "./jobs/contestSync.job.js";
-import { scheduleNightlyProfileSync } from "./jobs/profileSync.job.js";
+import { scheduleNightlyProfileSync, scheduleSyncCatchUp } from "./jobs/profileSync.job.js";
 
 const PORT = process.env.PORT || 8000;
 
@@ -26,7 +26,7 @@ async function start() {
   server.headersTimeout = 35_000;
 
   fetchAndStoreContests().catch((err) => console.error("Initial contest sync failed:", err));
-  tasks.push(scheduleContestSync(), scheduleNightlyProfileSync());
+  tasks.push(scheduleContestSync(), scheduleNightlyProfileSync(), scheduleSyncCatchUp());
 }
 
 // On deploy or restart the platform sends SIGTERM: stop taking requests,

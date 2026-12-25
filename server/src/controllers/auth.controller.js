@@ -4,24 +4,30 @@ import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { PRIVATE_FIELDS, User, hashToken } from "../models/user.models.js";
 import {
-  emailVerificationMailgenContent,
-  forgotPasswordMailgenContent,
+  isEmailConfigured,
+  passwordResetEmail,
   sendEmail,
+  verificationEmail,
 } from "../utils/mail.js";
 import jwt from "jsonwebtoken";
+import { servesClient } from "../config/site.js";
 
-// In production the site and the API are on different domains, so the cookies
-// must be allowed cross-site; CORS and the JSON-only API stop other sites from
-// using them.
+// When this server also serves the site, the cookies are first-party and stay
+// "lax". On two different domains they must be allowed cross-site; CORS and the
+// JSON-only API then stop other sites from using them.
 const cookieOptions = () => {
   const production = process.env.NODE_ENV === "production";
-  return { httpOnly: true, secure: production, sameSite: production ? "none" : "lax" };
+  return { httpOnly: true, secure: production, sameSite: production && !servesClient() ? "none" : "lax" };
 };
 
-const setSessionCookies = (res, { accessToken, refreshToken }) =>
-  res
-    .cookie("accessToken", accessToken, cookieOptions())
-    .cookie("refreshToken", refreshToken, cookieOptions());
+// Each cookie lives as long as its token. Without a date the browser drops it
+// when it closes, and phones close browsers all the time.
+const setSessionCookies = (res, tokens) => {
+  for (const [name, token] of Object.entries(tokens)) {
+    res.cookie(name, token, { ...cookieOptions(), expires: new Date(jwt.decode(token).exp * 1000) });
+  }
+  return res;
+};
 
 const clientUrl = () => (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "");
 
@@ -33,7 +39,7 @@ async function sendVerificationEmail(user) {
   await sendEmail({
     email: user.email,
     subject: "Verify Email",
-    mailgenContent: emailVerificationMailgenContent(
+    content: verificationEmail(
       user.username,
       `${clientUrl()}/verify-email/${unHashedToken}`,
     ),
@@ -48,6 +54,9 @@ const registerUser = asyncHandler(async (req, res) => {
     confirmPassword,
   } = req.body;
 
+  if (!isEmailConfigured()) {
+    throw new ApiError(503, "Email sign-up isn't available. Continue with Google instead.");
+  }
   if (!isAllowedEmail(email)) {
     throw new ApiError(403, "Kompile is open to university email addresses only.");
   }
@@ -224,7 +233,7 @@ const forgotPasswordRequest = asyncHandler(async (req, res) => {
     await sendEmail({
       email: user.email,
       subject: "Password reset request",
-      mailgenContent: forgotPasswordMailgenContent(
+      content: passwordResetEmail(
         user.username,
         `${redirectBase.replace(/\/$/, "")}/${unHashedToken}`,
       ),

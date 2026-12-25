@@ -1,0 +1,130 @@
+import { PlatformProfile, User } from "../models/user.models.js";
+import { RosterEntry } from "../models/roster.models.js";
+import { evaluateManyMilestones, getMilestoneLevels } from "./milestone.service.js";
+import { toCsv } from "../utils/csv.js";
+
+const PROGRESS_FIELDS =
+  "username fullname email education.graduationYear connectedPlatforms onboardingCompletedAt";
+
+// LeetCode numbers per student, plus the last day with a submission.
+async function leetcodeStats(userIds) {
+  const rows = await PlatformProfile.aggregate([
+    { $match: { userId: { $in: userIds }, platform: "leetcode" } },
+    {
+      $project: {
+        userId: 1,
+        stats: 1,
+        peakRating: 1,
+        lastSyncedAt: 1,
+        lastActiveAt: {
+          $max: {
+            $map: {
+              input: { $filter: { input: { $ifNull: ["$heatmap", []] }, cond: { $gt: ["$$this.count", 0] } } },
+              in: "$$this.date",
+            },
+          },
+        },
+      },
+    },
+  ]);
+  return new Map(rows.map((r) => [String(r.userId), r]));
+}
+
+function statusOf(user, leetcode) {
+  if (!user.onboardingCompletedAt) return "Signed up";
+  return leetcode?.isVerified ? "Verified" : "Onboarded";
+}
+
+// One progress row per user document, in the same order.
+export async function progressRows(users) {
+  const [evaluations, stats, roster] = await Promise.all([
+    evaluateManyMilestones(users),
+    leetcodeStats(users.map((u) => u._id)),
+    RosterEntry.find({ email: { $in: users.map((u) => u.email) } }).lean(),
+  ]);
+  const rosterOf = new Map(roster.map((r) => [r.email, r]));
+
+  return users.map((user) => {
+    const id = String(user._id);
+    const evaluation = evaluations.get(id);
+    const lc = stats.get(id);
+    const onRoster = rosterOf.get(user.email);
+    const handle = user.connectedPlatforms?.find((p) => p.platform === "leetcode");
+    return {
+      _id: user._id,
+      username: user.username,
+      fullname: user.fullname || onRoster?.fullname || "",
+      email: user.email,
+      group: onRoster?.group || "",
+      graduationYear: user.education?.graduationYear ?? onRoster?.graduationYear ?? null,
+      status: statusOf(user, handle),
+      onboarded: Boolean(user.onboardingCompletedAt),
+      leetcode: handle ? { handle: handle.username, verified: Boolean(handle.isVerified) } : null,
+      totalQuestions: lc?.stats?.totalQuestions ?? null,
+      easy: lc?.stats?.easySolved ?? null,
+      medium: lc?.stats?.mediumSolved ?? null,
+      hard: lc?.stats?.hardSolved ?? null,
+      currentRating: lc?.stats?.contestRating ?? null,
+      peakRating: lc?.peakRating ?? null,
+      predicted: evaluation.predicted,
+      actual: evaluation.actual,
+      bestEventPercent: evaluation.bestEventPercent,
+      lastActiveAt: lc?.lastActiveAt ?? null,
+      lastSyncedAt: lc?.lastSyncedAt ?? null,
+    };
+  });
+}
+
+export async function findStudents(match, { skip = 0, limit = 0 } = {}) {
+  return User.find(match).select(PROGRESS_FIELDS).sort({ createdAt: -1, _id: -1 }).skip(skip).limit(limit).lean();
+}
+
+// Students on the uploaded list who have no account yet.
+export async function notJoined() {
+  return RosterEntry.aggregate([
+    { $lookup: { from: User.collection.name, localField: "email", foreignField: "email", as: "account" } },
+    { $match: { account: { $size: 0 } } },
+    { $sort: { group: 1, email: 1 } },
+    { $project: { _id: 0, email: 1, fullname: 1, group: 1, graduationYear: 1 } },
+  ]);
+}
+
+const day = (date) => (date ? new Date(date).toISOString().slice(0, 10) : "");
+
+// Everyone in one file: students with an account, then those still to join.
+export async function progressCsv() {
+  const [levels, rows, missing] = await Promise.all([
+    getMilestoneLevels(),
+    findStudents({ role: "student" }).then(progressRows),
+    notJoined(),
+  ]);
+  const scores = levels.flatMap((l) =>
+    l.criteria
+      .filter((c) => c.type === "event_score")
+      .map((c) => ({ title: `M${l.level} ${c.eventKind} %`, key: `${l.level}:${c.eventKind}` })),
+  );
+  const columns = [
+    ["Name", (r) => r.fullname],
+    ["Email", (r) => r.email],
+    ["Group", (r) => r.group],
+    ["Graduation year", (r) => r.graduationYear],
+    ["Status", (r) => r.status],
+    ["LeetCode", (r) => r.leetcode?.handle],
+    ["Questions", (r) => r.totalQuestions],
+    ["Easy", (r) => r.easy],
+    ["Medium", (r) => r.medium],
+    ["Hard", (r) => r.hard],
+    ["Current rating", (r) => r.currentRating],
+    ["Peak rating", (r) => r.peakRating],
+    ["Predicted milestone", (r) => r.predicted],
+    ["Achieved milestone", (r) => r.actual],
+    ...scores.map(({ title, key }) => [title, (r) => r.bestEventPercent?.[key]]),
+    ["Last active on LeetCode", (r) => day(r.lastActiveAt)],
+    ["Last synced", (r) => day(r.lastSyncedAt)],
+  ];
+  const all = [...rows, ...missing.map((m) => ({ ...m, status: "Not joined" }))];
+  return {
+    count: all.length,
+    csv: toCsv(columns.map(([title]) => title), all.map((r) => columns.map(([, read]) => read(r)))),
+  };
+}

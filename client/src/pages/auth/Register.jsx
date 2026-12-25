@@ -236,6 +236,8 @@ function Register() {
               </p>
 
               <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+                {providers.email && (
+                  <>
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="name" className="text-gray-300 text-sm flex items-center gap-1">
                     Username
@@ -345,15 +347,18 @@ function Register() {
                 >
                   {loading ? "Creating account..." : "Create account"}
                 </button>
+                  </>
+                )}
 
-               
                 {providers.google && (
                   <>
+                {providers.email && (
                 <div className="flex items-center gap-3 my-1">
                   <div className="flex-1 h-px bg-[#2e2e2e]" />
                   <span className="text-zinc-500 text-xs">or</span>
                   <div className="flex-1 h-px bg-[#2e2e2e]" />
                 </div>
+                )}
 
               
                 <a

@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { asyncHandler } from "../utils/async-handler.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
-import { User, PlatformProfile } from "../models/user.models.js";
+import { User } from "../models/user.models.js";
 import { AuditLog } from "../models/auditLog.models.js";
 import { HandleClaim } from "../models/handleClaim.models.js";
 import { MilestoneAward, MilestoneSubmission, EventScore } from "../models/milestone.models.js";
@@ -10,6 +10,10 @@ import { evaluateUserMilestones } from "../services/milestone.service.js";
 import { recordAudit } from "../utils/audit.js";
 import { applyHandle, assertHandleAvailable, normalizeHandle } from "../utils/handles.js";
 import { escapeRegex } from "../utils/regex.js";
+import { isAllowedEmail } from "../utils/email-domain.js";
+import { RosterEntry } from "../models/roster.models.js";
+import { findStudents, notJoined, progressCsv, progressRows } from "../services/studentProgress.service.js";
+import { systemChecks } from "../services/systemCheck.service.js";
 
 const toId = (v) => {
   if (typeof v !== "string" || !mongoose.isValidObjectId(v)) throw new ApiError(400, "Invalid id");
@@ -17,12 +21,13 @@ const toId = (v) => {
 };
 
 export const getOverview = asyncHandler(async (req, res) => {
-  const [students, onboarded, verified, pending, awardsByLevel] = await Promise.all([
+  const [students, onboarded, verified, pending, awardsByLevel, missing] = await Promise.all([
     User.countDocuments({ role: "student" }),
     User.countDocuments({ role: "student", onboardingCompletedAt: { $ne: null } }),
     User.countDocuments({ role: "student", connectedPlatforms: { $elemMatch: { platform: "leetcode", isVerified: true } } }),
     MilestoneSubmission.countDocuments({ status: "pending" }),
     MilestoneAward.aggregate([{ $group: { _id: "$level", count: { $sum: 1 } } }, { $sort: { _id: 1 } }]),
+    notJoined(),
   ]);
   return res.status(200).json(
     new ApiResponse(200, {
@@ -30,13 +35,13 @@ export const getOverview = asyncHandler(async (req, res) => {
       onboarded,
       verified,
       pendingReviews: pending,
+      notJoined: missing.length,
       awardsByLevel: awardsByLevel.map((a) => ({ level: a._id, count: a.count })),
     }, "Overview"),
   );
 });
 
-// Paginated student table. Achieved milestone = number of awards, since
-// awards can only be earned in order.
+// Paginated student table.
 export const listStudents = asyncHandler(async (req, res) => {
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 50));
@@ -51,65 +56,78 @@ export const listStudents = asyncHandler(async (req, res) => {
   const year = Number.parseInt(req.query.year, 10);
   if (Number.isInteger(year)) match["education.graduationYear"] = year;
 
-  const [total, rows] = await Promise.all([
+  const [total, users] = await Promise.all([
     User.countDocuments(match),
-    User.aggregate([
-      { $match: match },
-      { $sort: { createdAt: -1 } },
-      { $skip: (page - 1) * limit },
-      { $limit: limit },
-      {
-        $lookup: {
-          from: PlatformProfile.collection.name,
-          let: { uid: "$_id" },
-          pipeline: [
-            { $match: { $expr: { $and: [{ $eq: ["$userId", "$$uid"] }, { $eq: ["$platform", "leetcode"] }] } } },
-            { $project: { handle: 1, peakRating: 1, "stats.totalQuestions": 1, lastSyncedAt: 1 } },
-          ],
-          as: "lc",
-        },
-      },
-      {
-        $lookup: {
-          from: MilestoneAward.collection.name,
-          localField: "_id",
-          foreignField: "userId",
-          as: "awards",
-        },
-      },
-      {
-        $project: {
-          username: 1,
-          fullname: 1,
-          email: 1,
-          graduationYear: "$education.graduationYear",
-          onboarded: { $ne: [{ $ifNull: ["$onboardingCompletedAt", null] }, null] },
-          leetcode: {
-            $first: {
-              $filter: { input: { $ifNull: ["$connectedPlatforms", []] }, cond: { $eq: ["$$this.platform", "leetcode"] } },
-            },
-          },
-          stats: { $first: "$lc" },
-          actual: { $size: "$awards" },
-        },
-      },
-    ]),
+    findStudents(match, { skip: (page - 1) * limit, limit }),
   ]);
-
-  const students = rows.map((r) => ({
-    _id: r._id,
-    username: r.username,
-    fullname: r.fullname || "",
-    email: r.email,
-    graduationYear: r.graduationYear ?? null,
-    onboarded: r.onboarded,
-    leetcode: r.leetcode ? { handle: r.leetcode.username, verified: Boolean(r.leetcode.isVerified) } : null,
-    totalQuestions: r.stats?.stats?.totalQuestions ?? null,
-    peakRating: r.stats?.peakRating ?? null,
-    lastSyncedAt: r.stats?.lastSyncedAt ?? null,
-    actual: r.actual,
-  }));
+  const students = await progressRows(users);
   return res.status(200).json(new ApiResponse(200, { students, total, page, limit }, "Students"));
+});
+
+export const exportStudents = asyncHandler(async (req, res) => {
+  const { csv, count } = await progressCsv();
+  await recordAudit({ req, action: "students.export", targetType: "user", after: { students: count } });
+  const day = new Date().toISOString().slice(0, 10);
+  res.attachment(`kompile-progress-${day}.csv`).type("text/csv").send(csv);
+});
+
+export const listNotJoined = asyncHandler(async (req, res) => {
+  return res.status(200).json(new ApiResponse(200, { students: await notJoined() }, "Not joined yet"));
+});
+
+const MAX_ROSTER_ROWS = 100;
+const rosterText = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+// Body: { students: [{ email, name?, group?, graduationYear? }] }. Adds or
+// updates people by email. A column left out of the file keeps its old value.
+export const uploadRoster = asyncHandler(async (req, res) => {
+  const rows = req.body?.students;
+  if (!Array.isArray(rows) || !rows.length) throw new ApiError(400, "students must be a non-empty list");
+  if (rows.length > MAX_ROSTER_ROWS) throw new ApiError(400, `Send at most ${MAX_ROSTER_ROWS} students per request`);
+
+  const invalid = [];
+  const updates = new Map();
+  for (const row of rows) {
+    const email = rosterText(row?.email, 254).toLowerCase();
+    if (!isAllowedEmail(email) || /\s/.test(email)) {
+      invalid.push(email || "(no email)");
+      continue;
+    }
+    const set = {};
+    const fullname = rosterText(row.name, 100);
+    const group = rosterText(row.group, 60);
+    const year = Number(row.graduationYear);
+    if (fullname) set.fullname = fullname;
+    if (group) set.group = group;
+    if (Number.isInteger(year) && year >= 2000 && year <= 2100) set.graduationYear = year;
+    updates.set(email, set);
+  }
+  let added = 0;
+  if (updates.size) {
+    const result = await RosterEntry.bulkWrite(
+      [...updates].map(([email, set]) => ({
+        updateOne: { filter: { email }, update: { $set: { email, ...set } }, upsert: true },
+      })),
+    );
+    added = result.upsertedCount;
+    await recordAudit({ req, action: "roster.upload", targetType: "roster", after: { added, received: updates.size } });
+  }
+  return res.status(200).json(
+    new ApiResponse(200, { added, updated: updates.size - added, invalid }, "Student list saved"),
+  );
+});
+
+// For someone uploaded by mistake or who has left. Never touches an account.
+export const removeFromRoster = asyncHandler(async (req, res) => {
+  const email = String(req.params.email).toLowerCase();
+  const removed = await RosterEntry.findOneAndDelete({ email }).lean();
+  if (!removed) throw new ApiError(404, "That email isn't on the student list");
+  await recordAudit({ req, action: "roster.remove", targetType: "roster", before: { email } });
+  return res.status(200).json(new ApiResponse(200, {}, "Removed from the student list"));
+});
+
+export const getSystemChecks = asyncHandler(async (req, res) => {
+  return res.status(200).json(new ApiResponse(200, { checks: await systemChecks({ req }) }, "Setup"));
 });
 
 export const getStudent = asyncHandler(async (req, res) => {

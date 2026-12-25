@@ -9,6 +9,7 @@ import {
   MilestoneAward,
 } from "../models/milestone.models.js";
 import { DEFAULT_MILESTONE_LEVELS } from "../config/milestoneDefaults.js";
+import { sameHandle } from "../utils/handles.js";
 import { evaluateMilestones } from "./milestone.evaluator.js";
 
 // Fills the levels collection on first use; never overwrites admin edits.
@@ -26,38 +27,44 @@ export async function getMilestoneLevels() {
   return MilestoneLevel.find().sort({ level: 1 }).lean();
 }
 
-async function sheetProgress(userId, slugs) {
-  const out = {};
-  if (!slugs.length) return out;
+// { userId: { slug: { done, total } } } for the sheets some level asks for.
+async function sheetProgress(userIds, slugs) {
+  if (!slugs.length) return () => ({});
   const sheets = await Sheet.find({ slug: { $in: slugs } }).select("_id slug").lean();
-  for (const s of sheets) {
-    const [total, done] = await Promise.all([
-      SheetQuestion.countDocuments({ sheetId: s._id }),
-      UserSheetProgress.countDocuments({ userId, sheetId: s._id, completed: true }),
-    ]);
-    out[s.slug] = { done, total };
-  }
-  return out;
+  const [totals, done] = await Promise.all([
+    Promise.all(sheets.map((s) => SheetQuestion.countDocuments({ sheetId: s._id }))),
+    UserSheetProgress.aggregate([
+      { $match: { userId: { $in: userIds }, sheetId: { $in: sheets.map((s) => s._id) }, completed: true } },
+      { $group: { _id: { userId: "$userId", sheetId: "$sheetId" }, count: { $sum: 1 } } },
+    ]),
+  ]);
+  const counts = new Map(done.map((d) => [`${d._id.userId}:${d._id.sheetId}`, d.count]));
+  return (userId) =>
+    Object.fromEntries(
+      sheets.map((s, i) => [s.slug, { done: counts.get(`${userId}:${s._id}`) || 0, total: totals[i] }]),
+    );
 }
 
 // Best percentage per (level, kind) across all events: retests count the best.
-async function bestEventPercents(userId) {
+async function bestEventPercents(userIds) {
   const rows = await EventScore.aggregate([
-    { $match: { userId: new mongoose.Types.ObjectId(String(userId)) } },
-    { $group: { _id: { level: "$level", kind: "$kind" }, best: { $max: "$percent" } } },
+    { $match: { userId: { $in: userIds } } },
+    { $group: { _id: { userId: "$userId", level: "$level", kind: "$kind" }, best: { $max: "$percent" } } },
   ]);
-  return Object.fromEntries(rows.map((r) => [`${r._id.level}:${r._id.kind}`, r.best]));
+  const byUser = new Map();
+  for (const { _id, best } of rows) {
+    const key = String(_id.userId);
+    byUser.set(key, { ...byUser.get(key), [`${_id.level}:${_id.kind}`]: best });
+  }
+  return byUser;
 }
 
 // Only a verified LeetCode account whose stored profile matches the current
 // handle counts, so stats from an old or unverified handle are ignored.
-async function leetcodeFacts(user) {
+function leetcodeFacts(user, profile) {
   const entry = user.connectedPlatforms?.find((p) => p.platform === "leetcode");
   if (!entry?.isVerified) return { verified: false, handle: entry?.username || null };
-  const profile = await PlatformProfile.findOne({ userId: user._id, platform: "leetcode" })
-    .select("handle stats.totalQuestions peakRating lastSyncedAt")
-    .lean();
-  const matches = profile && profile.handle?.toLowerCase() === entry.username.toLowerCase();
+  const matches = sameHandle(profile?.handle, entry.username);
   return {
     verified: true,
     handle: entry.username,
@@ -67,30 +74,48 @@ async function leetcodeFacts(user) {
   };
 }
 
+// Evaluates many students with a fixed number of queries. `users` need _id and
+// connectedPlatforms. Returns a Map from user id to the evaluation.
+export async function evaluateManyMilestones(users) {
+  const ids = users.map((u) => new mongoose.Types.ObjectId(String(u._id)));
+  const levels = await getMilestoneLevels();
+  const slugs = [
+    ...new Set(levels.flatMap((l) => l.criteria.filter((c) => c.sheetSlug).map((c) => c.sheetSlug))),
+  ];
+  const [profiles, sheetsOf, percents, awardRows] = await Promise.all([
+    PlatformProfile.find({ userId: { $in: ids }, platform: "leetcode" })
+      .select("userId handle stats.totalQuestions peakRating lastSyncedAt")
+      .lean(),
+    sheetProgress(ids, slugs),
+    bestEventPercents(ids),
+    MilestoneAward.find({ userId: { $in: ids } }).select("userId level awardedAt").sort({ level: 1 }).lean(),
+  ]);
+  const profileOf = new Map(profiles.map((p) => [String(p.userId), p]));
+  const awardsOf = Map.groupBy(awardRows, (a) => String(a.userId));
+
+  return new Map(users.map((user) => {
+    const id = String(user._id);
+    const leetcode = leetcodeFacts(user, profileOf.get(id));
+    const awards = (awardsOf.get(id) || []).map(({ _id, level, awardedAt }) => ({ _id, level, awardedAt }));
+    const bestEventPercent = percents.get(id) || {};
+    const result = evaluateMilestones({
+      levels,
+      leetcode,
+      sheets: sheetsOf(id),
+      bestEventPercent,
+      awardedLevels: awards.map((a) => a.level),
+    });
+    return [id, { ...result, leetcode, awards, bestEventPercent }];
+  }));
+}
+
 export async function evaluateUserMilestones(userOrId) {
   const user =
     userOrId?.connectedPlatforms !== undefined
       ? userOrId
       : await User.findById(userOrId).select("connectedPlatforms").lean();
   if (!user) return null;
-  const levels = await getMilestoneLevels();
-  const slugs = [
-    ...new Set(levels.flatMap((l) => l.criteria.filter((c) => c.sheetSlug).map((c) => c.sheetSlug))),
-  ];
-  const [leetcode, sheets, bestEventPercent, awards] = await Promise.all([
-    leetcodeFacts(user),
-    sheetProgress(user._id, slugs),
-    bestEventPercents(user._id),
-    MilestoneAward.find({ userId: user._id }).select("level awardedAt").lean(),
-  ]);
-  const result = evaluateMilestones({
-    levels,
-    leetcode,
-    sheets,
-    bestEventPercent,
-    awardedLevels: awards.map((a) => a.level),
-  });
-  return { ...result, leetcode, awards };
+  return (await evaluateManyMilestones([user])).get(String(user._id));
 }
 
 export async function hasAnyAward(userId) {

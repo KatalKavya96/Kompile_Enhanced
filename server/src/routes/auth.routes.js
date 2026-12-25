@@ -14,6 +14,7 @@ import {
   resetForgotPassword,
   verifyEmail,
 } from "../controllers/auth.controller.js";
+import { isEmailConfigured } from "../utils/mail.js";
 import { validate } from "../middlewares/validator.middleware.js";
 import {
   userChangeCurrentPasswordValidator,
@@ -38,7 +39,7 @@ router.route("/resend-email-verification").post(authLimiter, userForgotPasswordV
 
 // Which sign-in methods the client should offer.
 router.route("/providers").get((req, res) => {
-  res.json({ success: true, data: { google: isGoogleAuthConfigured(), email: true } });
+  res.json({ success: true, data: { google: isGoogleAuthConfigured(), email: isEmailConfigured() } });
 });
 
 const requireGoogle = (req, res, next) => {

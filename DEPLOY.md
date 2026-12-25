@@ -1,0 +1,62 @@
+# Deploying Kompile
+
+Kompile runs as one web service on Render with a MongoDB Atlas database. It is separate from the original Kompile: use a new Atlas project, a new Google client and new keys, never the original's.
+
+The service serves the site and the API from one address. On two addresses, the sign-in cookies count as third-party and Safari blocks them, so students on iPhones couldn't stay signed in.
+
+## 1. Database
+
+1. In [MongoDB Atlas](https://cloud.mongodb.com), create a project and a free cluster, near Singapore if you keep the region in `render.yaml`.
+2. Add a database user with a long random password and the "Read and write to any database" role.
+3. Under Network Access, allow `0.0.0.0/0`. Render's free servers have no fixed address, so the password is what protects the data.
+4. Copy the connection string and put a database name before the `?`, for example `...mongodb.net/kompile-pod?retryWrites=true`. This is `MONGO_URL`.
+
+## 2. Google sign-in
+
+1. In [Google Cloud](https://console.cloud.google.com), create a project and set up the OAuth consent screen. If you're using a university account, choose **Internal**; otherwise choose **External** and publish the app. Kompile only asks for name, email and picture.
+2. Create an OAuth client of type "Web application". Its redirect URI is `https://YOUR-SERVICE.onrender.com/api/v1/auth/google/callback`. You learn the exact address in step 3, so come back and fill it in.
+3. Keep the client ID and secret for step 3.
+
+Email sign-up is optional. It needs a domain you own that is verified in Resend, because Resend's shared address only delivers to your own inbox. Its free plan sends 100 emails a day. Without `RESEND_API_KEY`, students see only the Google button.
+
+## 3. Render
+
+1. In [Render](https://dashboard.render.com), choose New, then Blueprint, and pick this repository. It reads `render.yaml`.
+2. Fill in `MONGO_URL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Get `CLIST_USERNAME` and `CLIST_API_KEY` from [clist.by](https://clist.by) for the contest calendar. The token secrets are generated for you.
+3. Deploy, copy the service's address, and finish the redirect URI in Google.
+
+With a custom domain, also set `PUBLIC_URL` to it and add its redirect URI in Google.
+
+The `free` plan sleeps after 15 minutes without visitors, and the next visit waits about a minute. The nightly LeetCode sync then runs when the server wakes. For the whole batch, change `plan` to `0.5c-512mb` so it stays awake.
+
+## 4. First-time data
+
+On your laptop, with Node 22, put the production `MONGO_URL` in `server/.env`, then:
+
+```bash
+cd server
+npm ci
+npm run seed                                        # practice sheets and company questions
+npm run set-role -- you@nst.rishihood.edu.in admin  # after you have signed in once
+npm run set-role -- second.admin@nst.rishihood.edu.in admin
+```
+
+Remove the production `MONGO_URL` from your laptop afterwards. Love Babbar and Striver A2Z aren't bundled, so those two sheets don't appear on a new database.
+
+## 5. Check it
+
+Open **Admin**, then **Setup**. Every line should be green. The last line shows your own IP address as the server sees it. If it differs from what a "what is my IP" site shows, change `TRUST_PROXY_HOPS`; otherwise everyone shares one rate limit.
+
+Then sign in on an iPhone, verify a real LeetCode account, and take one student from sign-up to an approved milestone.
+
+## 6. Bring students in
+
+1. **Admin**, then **Students**, then **Upload student list**.
+2. Start with one group of 10 to 15 for a few days, then invite everyone.
+3. **Copy emails** under "Not joined yet" gives you who to remind.
+
+## Keeping it running
+
+- **Backups:** free Atlas clusters aren't backed up by default. Once a week, run `mongodump --uri "$MONGO_URL"` and keep the file private. Awards and scores exist nowhere else.
+- **Updates:** a merge to `main` deploys by itself once CI passes. If a deploy misbehaves, roll back from the service's Events page in Render.
+- **Existing database:** if it was seeded before 22 December 2026, run `npm run migrate:milestone-mocks -- --apply` once.
