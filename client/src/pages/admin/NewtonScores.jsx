@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import { Upload } from "lucide-react";
-import { listEvents, createEvent, recordScores, getLevels } from "../../api/admin.api.js";
+import { listEvents, createEvent, listHeldScores, recordScores, getLevels } from "../../api/admin.api.js";
 import { parseCsv, toScoreRows } from "../../lib/csv.js";
 import { card, input, primary, ghost, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
@@ -62,17 +62,18 @@ function UploadScores({ event, onDone }) {
 
   const upload = async () => {
     setUploading(true);
-    const total = { saved: 0, unchanged: 0, unknown: [], invalid: [] };
+    const total = { saved: 0, unchanged: 0, held: 0, unknown: [], invalid: [] };
     try {
       for (let i = 0; i < parsed.ok.length; i += BATCH) {
         const { data } = await recordScores(event._id, parsed.ok.slice(i, i + BATCH));
         total.saved += data.saved;
         total.unchanged += data.unchanged;
+        total.held += data.held;
         total.unknown.push(...data.unknown);
         total.invalid.push(...data.invalid);
       }
       setResult(total);
-      toast.success(`${total.saved} scores saved`);
+      toast.success(`${total.saved + total.held} scores saved`);
       onDone?.();
     } catch (e) {
       toast.error(errMsg(e, "Upload stopped part-way; uploading again is safe"));
@@ -107,7 +108,8 @@ function UploadScores({ event, onDone }) {
       {result && (
         <div className="text-sm rounded-lg bg-foreground/5 p-3">
           <p>Saved {result.saved}, unchanged {result.unchanged}.</p>
-          {result.unknown.length > 0 && <p className="text-warning">No student found for: {result.unknown.join(", ")}</p>}
+          {result.held > 0 && <p>Kept for {result.held} students who haven&apos;t joined yet. Each score is added when the student signs in.</p>}
+          {result.unknown.length > 0 && <p className="text-warning">Not saved, no student or college email matches: {result.unknown.join(", ")}</p>}
           {result.invalid.length > 0 && <p className="text-destructive">Invalid rows (score above {event.maxScore} or missing): {result.invalid.length}</p>}
         </div>
       )}
@@ -115,10 +117,34 @@ function UploadScores({ event, onDone }) {
   );
 }
 
+function HeldScores({ event }) {
+  const [scores, setScores] = useState(null);
+  useEffect(() => {
+    listHeldScores(event._id)
+      .then((d) => setScores(d.scores))
+      .catch((e) => toast.error(errMsg(e, "Couldn't load waiting scores")));
+  }, [event]);
+  if (!scores) return <p className="mt-3 text-sm text-subtle-foreground">Loading...</p>;
+  return (
+    <div className="mt-3 text-sm">
+      <p className="text-subtle-foreground">Check for misspelled emails. To correct a score, upload that email again.</p>
+      <ul className="mt-2 max-h-72 overflow-y-auto">
+        {scores.map((s) => (
+          <li key={s.email} className="flex justify-between gap-4 border-b border-border py-1.5">
+            <span className="break-all">{s.email}</span>
+            <span className="shrink-0">{s.score} / {event.maxScore}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function NewtonScores() {
   const [levels, setLevels] = useState([]);
   const [events, setEvents] = useState(null);
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(null); // { id, view: "upload" | "held" }
+  const toggle = (id, view) => setOpen(open?.id === id && open.view === view ? null : { id, view });
 
   const load = useCallback(async () => {
     try {
@@ -141,11 +167,19 @@ function NewtonScores() {
               <p className="font-semibold">{ev.title}</p>
               <p className="text-xs text-subtle-foreground">Milestone {ev.level} · {ev.kind} · {new Date(ev.heldAt).toLocaleDateString()} · out of {ev.maxScore}</p>
             </div>
-            <button onClick={() => setOpen(open === ev._id ? null : ev._id)} className={ghost}>
-              {open === ev._id ? "Close" : "Upload scores"}
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {ev.heldCount > 0 && (
+                <button onClick={() => toggle(ev._id, "held")} className={ghost}>
+                  {open?.id === ev._id && open.view === "held" ? "Close" : `${ev.heldCount} waiting to join`}
+                </button>
+              )}
+              <button onClick={() => toggle(ev._id, "upload")} className={ghost}>
+                {open?.id === ev._id && open.view === "upload" ? "Close" : "Upload scores"}
+              </button>
+            </div>
           </div>
-          {open === ev._id && <UploadScores event={ev} />}
+          {open?.id === ev._id && open.view === "upload" && <UploadScores event={ev} onDone={load} />}
+          {open?.id === ev._id && open.view === "held" && <HeldScores event={ev} />}
         </div>
       ))}
       <p className="text-xs text-subtle-foreground">A retest is a new event for the same level. Each student's best attempt counts.</p>

@@ -19,6 +19,7 @@ export const listAudit = (params) => get("admin/audit", params);
 export const listEvents = () => get("admin/milestones/events");
 export const createEvent = (body) => post("admin/milestones/events", body);
 export const recordScores = (eventId, scores) => post(`admin/milestones/events/${eventId}/scores`, { scores });
+export const listHeldScores = (eventId) => get(`admin/milestones/events/${eventId}/held`);
 export const listSubmissions = (status = "pending") => get("admin/milestones/submissions", { status });
 export const approveSubmission = (id, note) => post(`admin/milestones/submissions/${id}/approve`, { note });
 export const rejectSubmission = (id, note) => post(`admin/milestones/submissions/${id}/reject`, { note });

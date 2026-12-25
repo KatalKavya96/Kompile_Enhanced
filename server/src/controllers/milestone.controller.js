@@ -6,10 +6,13 @@ import { User } from "../models/user.models.js";
 import {
   MilestoneEvent,
   EventScore,
+  HeldScore,
   MilestoneSubmission,
   MilestoneAward,
 } from "../models/milestone.models.js";
 import { earnedLevels, evaluateUserMilestones, getMilestoneLevels } from "../services/milestone.service.js";
+import { applyHeldScores, scorePercent } from "../services/heldScore.service.js";
+import { isAllowedEmail } from "../utils/email-domain.js";
 import { recordAudit } from "../utils/audit.js";
 import { clearRankingsCache } from "../services/rankings.service.js";
 
@@ -25,6 +28,7 @@ export const listLevels = asyncHandler(async (req, res) => {
 });
 
 export const getMyMilestones = asyncHandler(async (req, res) => {
+  await applyHeldScores(req.user);
   const evaluation = await evaluateUserMilestones(req.user._id);
   const submissions = await MilestoneSubmission.find({ userId: req.user._id })
     .select("level status note createdAt reviewedAt")
@@ -115,8 +119,23 @@ export const createEvent = asyncHandler(async (req, res) => {
 });
 
 export const listEvents = asyncHandler(async (req, res) => {
-  const events = await MilestoneEvent.find().sort({ heldAt: -1 }).limit(200).lean();
+  const [events, held] = await Promise.all([
+    MilestoneEvent.find().sort({ heldAt: -1 }).limit(200).lean(),
+    HeldScore.aggregate([{ $group: { _id: "$eventId", count: { $sum: 1 } } }]),
+  ]);
+  const heldOf = new Map(held.map((h) => [String(h._id), h.count]));
+  for (const event of events) event.heldCount = heldOf.get(String(event._id)) ?? 0;
   return res.status(200).json(new ApiResponse(200, { events }, "Events"));
+});
+
+// Scores waiting for students who have no account yet.
+export const listHeldScores = asyncHandler(async (req, res) => {
+  if (!isId(req.params.eventId)) throw new ApiError(400, "Invalid event id");
+  const scores = await HeldScore.find({ eventId: req.params.eventId })
+    .select("-_id email score")
+    .sort({ email: 1 })
+    .lean();
+  return res.status(200).json(new ApiResponse(200, { scores }, "Scores waiting for students to join"));
 });
 
 // Number("") and Number(null) are both 0, so a blank cell in the CSV would
@@ -126,8 +145,28 @@ export function parseScore(value) {
   return typeof value === "string" && value.trim() ? Number(value) : NaN;
 }
 
+// False when the same score was already waiting.
+async function holdScore(req, event, email, score) {
+  const filter = { eventId: event._id, email };
+  const before = await HeldScore.findOneAndUpdate(
+    filter,
+    { $set: { score, enteredBy: req.user._id } },
+    { upsert: true },
+  ).lean();
+  if (before?.score === score) return false;
+  await recordAudit({
+    req,
+    action: "milestone.score.hold",
+    targetType: "heldScore",
+    before: before ? { eventId: event._id, email, score: before.score } : null,
+    after: { eventId: event._id, email, score },
+  });
+  return true;
+}
+
 // Body: { scores: [{ email | username, score }] }. A score for a student who
-// already has one on this event replaces it, and the change is audited.
+// already has one on this event replaces it, and the change is audited. A
+// college email without an account is held until that student signs in.
 export const recordScores = asyncHandler(async (req, res) => {
   if (!isId(req.params.eventId)) throw new ApiError(400, "Invalid event id");
   const event = await MilestoneEvent.findById(req.params.eventId).lean();
@@ -138,7 +177,7 @@ export const recordScores = asyncHandler(async (req, res) => {
     throw new ApiError(400, `Send at most ${MAX_SCORES_PER_REQUEST} scores per request`);
   }
 
-  const result = { saved: 0, unchanged: 0, unknown: [], invalid: [] };
+  const result = { saved: 0, unchanged: 0, held: 0, unknown: [], invalid: [] };
   for (const row of rows) {
     const key =
       typeof row?.email === "string" ? { email: row.email.trim().toLowerCase() }
@@ -152,10 +191,15 @@ export const recordScores = asyncHandler(async (req, res) => {
     }
     const student = await User.findOne(key).select("_id").lean();
     if (!student) {
-      result.unknown.push(who);
+      if (!key.email || !isAllowedEmail(key.email) || /\s/.test(key.email)) {
+        result.unknown.push(who);
+        continue;
+      }
+      if (await holdScore(req, event, key.email, score)) result.held += 1;
+      else result.unchanged += 1;
       continue;
     }
-    const percent = Math.round((score / event.maxScore) * 10000) / 100;
+    const percent = scorePercent(score, event.maxScore);
     const before = await EventScore.findOne({ eventId: event._id, userId: student._id }).lean();
     if (before && before.score === score) {
       result.unchanged += 1;
