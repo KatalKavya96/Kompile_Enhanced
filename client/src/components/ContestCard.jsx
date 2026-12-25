@@ -68,7 +68,7 @@ function ContestCard({ start, end, host, event, href }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="flex flex-col bg-background border border-border rounded-lg p-5 gap-3 hover:border-brand/60 transition-colors cursor-pointer group"
+      className="flex flex-col py-5 gap-2.5 transition-colors cursor-pointer group"
     >
       <div className="flex flex-wrap items-center text-muted-foreground text-sm font-medium gap-3">
         <div className="flex items-center gap-3">

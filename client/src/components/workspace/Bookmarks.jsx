@@ -7,7 +7,7 @@ export default function Bookmarks() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Bookmarks" text="Questions you saved for later." />
+      <PageHeader title="Bookmarks" />
       <section className="panel">
         <BookmarkList {...bookmarkState} onCompletionChange={bookmarkState.updateCompletion} />
       </section>

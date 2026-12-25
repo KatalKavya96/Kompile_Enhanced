@@ -3,6 +3,9 @@ import { RosterEntry } from "../models/roster.models.js";
 import { evaluateManyMilestones, getMilestoneLevels } from "./milestone.service.js";
 import { toCsv } from "../utils/csv.js";
 
+// 2028 is the 2024-28 batch, the form the student list upload reads.
+const batchLabel = (year) => (year ? `${year - 4}-${String(year).slice(-2)}` : null);
+
 const PROGRESS_FIELDS =
   "username fullname email education.graduationYear connectedPlatforms onboardingCompletedAt";
 
@@ -107,7 +110,7 @@ export async function progressCsv() {
     ["Name", (r) => r.fullname],
     ["Email", (r) => r.email],
     ["Group", (r) => r.group],
-    ["Graduation year", (r) => r.graduationYear],
+    ["Batch", (r) => batchLabel(r.graduationYear)],
     ["Status", (r) => r.status],
     ["LeetCode", (r) => r.leetcode?.handle],
     ["Questions", (r) => r.totalQuestions],

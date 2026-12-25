@@ -1,14 +1,36 @@
-import React, { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronDown, FileCode2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
 import { getAllSheetsStats } from "../../api/sheets.api";
 import { getAllCompanies } from "../../api/company.api";
 
 import { useBookmarks } from "../hooks/useBookmarks";
 import BookmarkList from "./BookmarkList";
 
+function ProgressList({ title, to, items, loading }) {
+  return (
+    <section className="panel min-w-0">
+      <div className="mb-3 flex items-center justify-between gap-3 text-sm">
+        <h2 className="font-medium text-muted-foreground">{title}</h2>
+        <Link to={to} className="text-brand hover:underline">See all</Link>
+      </div>
+      {loading && <div role="status" aria-label={`Loading ${title}`} className="h-40 animate-pulse rounded-lg bg-foreground/5" />}
+      {!loading && !items.length && <p className="py-3 text-sm text-subtle-foreground">Nothing here yet.</p>}
+      <ul>
+        {items.map((item) => (
+          <li key={item._id || item.slug}>
+            <Link to={`${to}/${item.slug}`} className="group flex items-center justify-between gap-4 py-3 text-sm">
+              <span className="truncate font-medium group-hover:text-brand">{item.name || item.heading}</span>
+              <span className="shrink-0 text-muted-foreground">{item.solvedCount ?? 0} / {item.totalQuestions ?? 0}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function MyWorkspace() {
-  const navigate = useNavigate();
   const [sheets, setSheets] = useState([]);
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -74,130 +96,40 @@ export default function MyWorkspace() {
   );
   const totalSolved = dsaSolved + companySolved;
 
-  // Combine items for the list
-  // 1. All DSA Sheets
-  const dsaItems = sheets.map((s) => ({
-    id: `sheet-${s._id || s.slug}`,
-    name: s.name || s.heading,
-    solvedCount: s.solvedCount ?? 0,
-    totalQuestions: s.totalQuestions ?? 0,
-    route: `/workspace/sheets/${s.slug}`,
-    type: "dsa",
-  }));
-
-  // 2. Company Sheets: show top companies (prioritize active/solved, then default popular ones)
-  const sortedCompanies = [...companies].sort((a, b) => {
-    if ((b.solvedCount || 0) !== (a.solvedCount || 0)) {
-      return (b.solvedCount || 0) - (a.solvedCount || 0);
-    }
-    return (b.totalQuestions || 0) - (a.totalQuestions || 0);
-  });
-
-  const companyItems = sortedCompanies.slice(0, 4).map((c) => ({
-    id: `company-${c._id || c.slug}`,
-    name: c.name,
-    solvedCount: c.solvedCount ?? 0,
-    totalQuestions: c.totalQuestions ?? 0,
-    route: `/workspace/company-kit/${c.slug}`,
-    type: "company",
-  }));
-
-  const allItems = [...dsaItems, ...companyItems];
+  const topCompanies = [...companies]
+    .sort((a, b) => (b.solvedCount || 0) - (a.solvedCount || 0) || (b.totalQuestions || 0) - (a.totalQuestions || 0))
+    .slice(0, 4);
 
   return (
     <>
-      {/* Top Metric Cards */}
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        {/* Questions Solved */}
-        <div className="panel text-center">
-          <h2 className="text-base font-semibold text-muted-foreground">Questions Solved</h2>
-          <div className="mt-2 flex min-h-12 items-center justify-center">
-            {loading ? (
-              <div className="h-9 w-16 bg-foreground/10 rounded animate-pulse" />
-            ) : (
-              <span className="text-5xl font-extrabold tracking-tight text-foreground">
-                {totalSolved}
-              </span>
-            )}
+      <dl className="flex flex-wrap gap-x-14 gap-y-5 pb-2">
+        {[
+          ["Questions solved", loading ? "…" : totalSolved],
+          ["Bookmarked", bookmarksLoading ? "…" : bookmarksError ? "-" : bookmarkedCount],
+        ].map(([label, value]) => (
+          <div key={label} className="flex flex-col-reverse">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="text-4xl font-bold tracking-tight">{value}</dd>
           </div>
-        </div>
+        ))}
+      </dl>
 
-        {/* Bookmarked Questions */}
-        <div className="panel text-center">
-          <h2 className="text-base font-semibold text-muted-foreground">Bookmarked Questions</h2>
-          <div className="mt-2 flex min-h-12 items-center justify-center">
-            {bookmarksLoading ? (
-              <div role="status" aria-label="Loading bookmark count" className="h-9 w-16 bg-foreground/10 rounded animate-pulse" />
-            ) : bookmarksError ? (
-              <span className="text-sm text-muted-foreground">Count unavailable</span>
-            ) : (
-              <span className="text-5xl font-extrabold tracking-tight text-foreground">
-                {bookmarkedCount}
-              </span>
-            )}
-          </div>
-        </div>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <ProgressList title="Sheets" to="/workspace/sheets" items={sheets} loading={loading} />
+        <ProgressList title="Companies" to="/workspace/company-kit" items={topCompanies} loading={loading} />
       </div>
 
-      {/* Sheets & Company List */}
-      <div className="panel">
-        {/* Header */}
-        <div
-          onClick={() => navigate("/workspace/sheets")}
-          className="flex items-center gap-1.5 text-base font-semibold text-foreground hover:text-foreground cursor-pointer transition-colors w-fit mb-4 group"
-        >
-          <span>My Workspace</span>
-          <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-        </div>
-        <div className="-mx-3 space-y-1">
-          {loading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <div
-                key={i}
-                className="flex items-center justify-between py-3 px-3 rounded-lg animate-pulse"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-4 h-4 bg-foreground/10 rounded" />
-                  <div className="h-4 w-40 bg-foreground/10 rounded" />
-                </div>
-                <div className="h-4 w-12 bg-foreground/10 rounded" />
-              </div>
-            ))
-          ) : allItems.length === 0 ? (
-            <div className="text-center py-6 text-subtle-foreground text-sm">
-              No sheets found
-            </div>
-          ) : (
-            allItems.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => item.route && navigate(item.route)}
-                className="flex items-center justify-between py-3 px-3 rounded-lg hover:bg-foreground/[0.04] transition-all cursor-pointer group"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <FileCode2 className="w-4 h-4 text-muted-foreground group-hover:text-brand shrink-0 transition-colors" />
-                  <span className="text-sm font-medium text-foreground/85 group-hover:text-foreground truncate transition-colors">
-                    {item.name}
-                  </span>
-                </div>
-                <span className="text-sm font-bold tabular-nums text-foreground shrink-0 ml-4">
-                  {item.solvedCount}/{item.totalQuestions}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
-      <details className="group panel p-0">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-6 py-5 text-sm font-semibold text-foreground hover:bg-foreground/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
-          Bookmarked Questions
-          <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
-        </summary>
-        <div className="border-t border-border px-6 py-5 text-sm text-muted-foreground">
-          <BookmarkList {...bookmarkState} onCompletionChange={handleCompletionChange} />
-        </div>
-      </details>
+      {bookmarkedCount > 0 && (
+        <details className="group panel">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
+            Bookmarks
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 group-open:rotate-180" />
+          </summary>
+          <div className="mt-5 text-sm text-muted-foreground">
+            <BookmarkList {...bookmarkState} onCompletionChange={handleCompletionChange} />
+          </div>
+        </details>
+      )}
     </>
   );
 }

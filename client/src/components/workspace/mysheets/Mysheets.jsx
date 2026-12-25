@@ -24,7 +24,7 @@ function Mysheets() {
 
   return (
     <div className="@container flex flex-col gap-6 text-foreground">
-      <PageHeader title="My Sheets" text="Work through a question sheet and tick off what you solve." />
+      <PageHeader title="Sheets" />
 
       {error ? (
         <p role="alert" className="text-foreground/85">Could not load sheets.</p>

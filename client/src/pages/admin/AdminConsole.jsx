@@ -1,13 +1,14 @@
 import { useEffect, useState, useCallback } from "react";
 import { getOverview } from "../../api/admin.api.js";
 import PageHeader from "../../components/PageHeader";
+import Tabs from "../../components/Tabs";
 import ReviewQueue from "./ReviewQueue.jsx";
 import NewtonScores from "./NewtonScores.jsx";
 import Students from "./Students.jsx";
 import AssignmentProgress from "./AssignmentProgress.jsx";
 import AuditLog from "./AuditLog.jsx";
 import Setup from "./Setup.jsx";
-import { card, primary, ghost } from "./ui.js";
+import { card } from "./ui.js";
 
 const TABS = [
   { id: "reviews", label: "Reviews" },
@@ -20,9 +21,9 @@ const TABS = [
 
 function Stat({ label, value }) {
   return (
-    <div className={card}>
-      <p className="text-sm font-semibold text-muted-foreground">{label}</p>
-      <p className="mt-2 text-3xl font-extrabold tracking-tight max-sm:text-2xl">{value ?? "-"}</p>
+    <div className="min-w-0">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-1.5 text-xl font-bold tracking-tight">{value ?? "-"}</p>
     </div>
   );
 }
@@ -35,8 +36,8 @@ function AdminConsole() {
 
   return (
     <div className="flex flex-col gap-6 text-foreground">
-      <PageHeader title="Admin console" text="Review milestones, upload Newton scores and follow the batch." />
-      <div className="grid grid-cols-2 gap-5 md:grid-cols-3">
+      <PageHeader title="Admin" />
+      <div className={`${card} grid grid-cols-2 gap-x-6 gap-y-7 md:grid-cols-3`}>
         <Stat label="Students" value={overview?.students} />
         <Stat label="Not joined yet" value={overview?.notJoined} />
         <Stat label="Onboarded" value={overview?.onboarded} />
@@ -44,17 +45,15 @@ function AdminConsole() {
         <Stat label="Waiting for review" value={overview?.pendingReviews} />
         <Stat
           label="Awards"
-          value={overview?.awardsByLevel?.length ? overview.awardsByLevel.map((a) => `M${a.level}: ${a.count}`).join("  ") : 0}
+          value={overview?.awardsByLevel?.length ? overview.awardsByLevel.map((a) => `M${a.level}: ${a.count}`).join(" · ") : 0}
         />
       </div>
-      <nav className="flex flex-wrap gap-2" aria-label="Admin sections">
-        {TABS.map((t) => (
-          <button key={t.id} onClick={() => setTab(t.id)} className={tab === t.id ? primary : ghost}>
-            {t.label}
-            {t.id === "reviews" && overview?.pendingReviews ? ` (${overview.pendingReviews})` : ""}
-          </button>
-        ))}
-      </nav>
+      <Tabs
+        label="Admin sections"
+        value={tab}
+        onChange={setTab}
+        tabs={TABS.map((t) => (t.id === "reviews" && overview?.pendingReviews ? { ...t, label: `${t.label} (${overview.pendingReviews})` } : t))}
+      />
       {tab === "reviews" && <ReviewQueue onChanged={loadOverview} />}
       {tab === "scores" && <NewtonScores />}
       {tab === "students" && <Students onRosterChanged={loadOverview} />}

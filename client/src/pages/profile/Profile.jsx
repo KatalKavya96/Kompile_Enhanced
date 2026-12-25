@@ -50,17 +50,11 @@ function Profile() {
     username: "",
     profileImage: "",
     bio: "",
-    location: "",
-    university: "",
     socialLinks: {
       email: "",
     },
     firstName: "",
     lastName: "",
-    country: "",
-    college: "",
-    degree: "",
-    branch: "",
     graduationYear: "",
     leetcodeUsername: "",
     codeforcesUsername: "",
@@ -145,17 +139,11 @@ function Profile() {
         username: userObj.username || "",
         profileImage: userObj.avatar?.url || "",
         bio: userObj.bio || "",
-        location: userObj.country || "",
-        university: userObj.education?.institution || "",
         socialLinks: {
           email: userObj.email || "",
         },
         firstName,
         lastName,
-        country: userObj.country || "",
-        college: userObj.education?.institution || "",
-        degree: userObj.education?.degree || "",
-        branch: userObj.education?.branch || "",
         graduationYear: userObj.education?.graduationYear || "",
         connectedPlatforms: userObj.connectedPlatforms || [],
         leetcodeUsername,
@@ -230,7 +218,7 @@ function Profile() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col items-start gap-5 lg:flex-row">
+    <div className="mx-auto flex w-full flex-col items-start gap-6 lg:flex-row">
       <ProfileSidebar
         userData={userData}
         milestone={milestone}
@@ -281,7 +269,7 @@ function Profile() {
                   {!isOwner && "Stats show up here once this student's accounts have synced."}
                   {isOwner && linked && "Use the sync button on your card to fetch them."}
                   {isOwner && !linked && (
-                    <Link to="/user_data?tab=platforms" className="font-semibold text-brand">Link LeetCode or Codeforces</Link>
+                    <Link to="/user_data" className="font-semibold text-brand">Link LeetCode or Codeforces</Link>
                   )}
                 </p>
               </div>

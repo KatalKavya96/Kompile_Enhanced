@@ -79,7 +79,7 @@ describe("progress", () => {
     const s = await student("two", { fullname: '=HYPERLINK("http://x","hi")' });
     await student("three", { verified: false, questions: 500 });
     await EventScore.create({ eventId: new mongoose.Types.ObjectId(), userId: s._id, level: 1, kind: "contest", score: 8, percent: 80 });
-    await RosterEntry.create({ email: `late@${D}`, fullname: "Late, Student" });
+    await RosterEntry.create({ email: `late@${D}`, fullname: "Late, Student", graduationYear: 2028 });
     const res = await (await admin()).get("/api/v1/admin/students/export");
     expect(res.headers["content-type"]).toMatch(/text\/csv/);
     expect(res.headers["content-disposition"]).toMatch(/attachment; filename="lcc-dsa-progress-/);
@@ -89,7 +89,7 @@ describe("progress", () => {
     const byEmail = Object.fromEntries(rows.map((r) => [r.Email, r]));
     expect(byEmail[s.email]).toMatchObject({ Name: `'=HYPERLINK("http://x","hi")`, "Predicted milestone": "1", "M1 contest %": "80" });
     expect(rows.find((r) => r.LeetCode === "three")).toMatchObject({ Status: "Onboarded", "Predicted milestone": "0" });
-    expect(byEmail[`late@${D}`]).toMatchObject({ Name: "Late, Student", Status: "Not joined", Questions: "" });
+    expect(byEmail[`late@${D}`]).toMatchObject({ Name: "Late, Student", Batch: "2024-28", Status: "Not joined", Questions: "" });
     expect(await AuditLog.countDocuments({ action: "students.export" })).toBe(1);
   });
 

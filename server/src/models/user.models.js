@@ -99,14 +99,8 @@ const userSchema = new Schema(
       maxLength: [200, "Bio cannot exceed 200 characters"],
       trim: true,
     },
-    country: {
-      type: String,
-      trim: true,
-    },
+    // Everyone is at NST, so the batch (saved as its graduation year) is all we ask.
     education: {
-      institution: { type: String, trim: true },
-      degree: { type: String, trim: true },
-      branch: { type: String, trim: true },
       graduationYear: { type: Number },
     },
     // platform data

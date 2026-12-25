@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { BadgeCheck, BarChart3, ChevronDown, ExternalLink, GraduationCap, MapPin, RefreshCw, UserCog } from "lucide-react";
+import { BadgeCheck, BarChart3, ExternalLink, RefreshCw, UserCog } from "lucide-react";
 import { Link } from "react-router-dom";
 import LeaderboardRank from "../../components/Profile/LeaderboardRank";
 import PlatformLogo from "../../components/Profile/stats/PlatformLogo.jsx";
 import { PLATFORMS } from "../../components/Profile/stats/platforms.js";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
 import StudentName from "../../components/milestones/StudentName";
+import { batchLabel, studyYear } from "../../lib/batch";
 import { milestoneColor } from "../../lib/milestoneColor";
 
 const getInitials = (nameOrUsername) => {
@@ -39,7 +40,6 @@ function PlatformRow({ icon, name, isSelected, onSelect, children }) {
 function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, onSelect, isSyncing, onSync }) {
   const badge = milestone?.badge;
   const [imgError, setImgError] = useState(false);
-  const [isListOpen, setIsListOpen] = useState(true);
 
   const showInitials =
     !userData.profileImage ||
@@ -52,8 +52,8 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
   ].filter(({ handle }) => handle);
 
   return (
-    <aside className="relative w-full shrink-0 divide-y divide-border panel py-0 lg:w-[280px]">
-      <div className="flex flex-col items-center py-6 text-center">
+    <aside className="relative w-full shrink-0 panel divide-y divide-border py-0 lg:w-[290px]">
+      <div className="flex flex-col items-center pb-7 pt-9 text-center">
         {isOwner && (
           <div className="absolute inset-x-3 top-3 flex justify-between text-muted-foreground">
             <button
@@ -71,7 +71,7 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
           </div>
         )}
         <div className="ms-frame mb-3 shrink-0 rounded-full" data-level={badge?.level}>
-          <div className="size-28 overflow-hidden rounded-full border-2 border-brand/30">
+          <div className="size-24 overflow-hidden rounded-full">
             {showInitials ? (
               <div className="flex h-full w-full select-none items-center justify-center bg-primary text-3xl font-extrabold text-primary-foreground">
                 {getInitials(userData.name || userData.username)}
@@ -90,7 +90,12 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
         <h1 className="flex max-w-full justify-center text-xl font-bold tracking-tight">
           <StudentName name={userData.name} level={badge?.level} badge={false} />
         </h1>
-        {userData.username && <p className="max-w-full truncate text-sm font-medium text-brand">@{userData.username}</p>}
+        {userData.username && <p className="max-w-full truncate text-sm text-muted-foreground">@{userData.username}</p>}
+        {userData.graduationYear && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            {[`Batch ${batchLabel(userData.graduationYear)}`, studyYear(userData.graduationYear)].filter(Boolean).join(" · ")}
+          </p>
+        )}
         {badge && (
           <p className="mt-1 text-sm font-semibold" style={{ color: milestoneColor(badge.level) }} title="Verified by the DSA pod">
             {badge.name}
@@ -103,39 +108,15 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
         )}
       </div>
 
-      {(userData.location || userData.university) && (
-        <div className="flex flex-col gap-3 py-5 text-sm">
-          {userData.location && (
-            <p className="flex items-center gap-2.5">
-              <MapPin size={17} className="shrink-0 text-muted-foreground" /> {userData.location}
-            </p>
-          )}
-          {userData.university && (
-            <p className="flex items-center gap-2.5">
-              <GraduationCap size={17} className="shrink-0 text-muted-foreground" /> {userData.university}
-            </p>
-          )}
-        </div>
-      )}
-
       {userData.bio && (
         <div className="py-5 text-sm">
-          <h2 className="mb-1.5 font-semibold text-muted-foreground">About</h2>
           <p className="break-words leading-relaxed">{userData.bio}</p>
         </div>
       )}
 
       <div className="py-5">
-        <button
-          onClick={() => setIsListOpen(!isListOpen)}
-          aria-expanded={isListOpen}
-          className="flex w-full cursor-pointer items-center justify-between text-sm font-semibold text-muted-foreground"
-        >
-          Problem solving stats
-          <ChevronDown size={17} className={isListOpen ? "rotate-180" : ""} />
-        </button>
-        {isListOpen && (platforms.length ? (
-          <ul className="-mx-2.5 mt-2 flex flex-col gap-0.5">
+        {platforms.length ? (
+          <ul className="-mx-2.5 flex flex-col gap-0.5">
             <PlatformRow
               icon={<BarChart3 size={20} className="shrink-0 text-brand" />}
               name="All platforms"
@@ -170,7 +151,7 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
           </ul>
         ) : (
           <p className="mt-2 text-sm text-subtle-foreground">No platforms connected</p>
-        ))}
+        )}
       </div>
 
       {isSignedIn && <LeaderboardRank showRank={isOwner} />}

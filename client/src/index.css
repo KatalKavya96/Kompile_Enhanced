@@ -71,6 +71,7 @@
   --warning: #944500;
   --destructive: #b91c2b;
   --border: #e1e5ea;
+  --panel-edge: #e9ecf0;
   --input: #c9cfd9;
   --ring: #005ed1;
   --milestone-1: #007a51;
@@ -109,7 +110,8 @@
   --success: #50ce99;
   --warning: #fec553;
   --destructive: #f8636b;
-  --border: #30363d;
+  --border: #262b31;
+  --panel-edge: transparent;
   --input: #5b6271;
   --ring: #61a8ff;
   --milestone-1: #50ce99;
@@ -149,9 +151,10 @@
   background-repeat: no-repeat;
 }
 
-/* Every bordered box on the site. Add p-0 when a table fills it edge to edge. */
+/* Every box on the site. In dark mode its own shade sets it apart, so it has
+   no visible edge. Don't put a box inside another; use space or a thin line. Add p-0 when a table fills it edge to edge. */
 @utility panel {
-  @apply rounded-xl border border-border bg-card p-6 text-foreground max-sm:p-5;
+  @apply rounded-xl border border-(--panel-edge) bg-card p-7 text-foreground max-sm:p-5;
 }
 
 @layer base {

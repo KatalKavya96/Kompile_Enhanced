@@ -9,9 +9,9 @@ import QuestionCompletionCheckbox from "../../components/workspace/sheetsDash/Qu
 const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand";
 
 const PRIORITY = {
-  direct: { label: "Asked in Juspay OA", className: "bg-brand/15 text-brand" },
-  variation: { label: "Juspay variation", className: "bg-accent text-foreground/85" },
-  practice: { label: "Practice", className: "bg-accent text-muted-foreground" },
+  direct: { label: "Asked in Juspay OA", className: "text-brand" },
+  variation: { label: "Juspay variation", className: "text-foreground/85" },
+  practice: { label: "Practice", className: "text-muted-foreground" },
 };
 const DIFFICULTY = { easy: "text-success", medium: "text-warning", hard: "text-destructive" };
 
@@ -22,7 +22,7 @@ const errMsg = (e, fallback) => e?.response?.data?.message || fallback;
 
 function ProgressBar({ done, total }) {
   return (
-    <div className="h-2 flex-1 overflow-hidden rounded-full bg-accent" aria-hidden="true">
+    <div className="h-1 flex-1 overflow-hidden rounded-full bg-accent" aria-hidden="true">
       <div className="h-full rounded-full bg-primary" style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
     </div>
   );
@@ -31,9 +31,9 @@ function ProgressBar({ done, total }) {
 function Stat({ label, done, total, note }) {
   return (
     <div className="panel">
-      <p className="text-sm font-semibold text-muted-foreground">{label}</p>
-      <p className="mt-2 text-3xl font-extrabold tracking-tight tabular-nums max-sm:text-2xl">
-        {done}<span className="text-lg font-semibold text-muted-foreground"> / {total}</span>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-2 text-3xl font-bold tracking-tight">
+        {done}<span className="text-lg font-normal text-muted-foreground"> / {total}</span>
       </p>
       <div className="mt-4 flex"><ProgressBar done={done} total={total} /></div>
       <p className="mt-3 text-xs text-muted-foreground">{note}</p>
@@ -59,7 +59,7 @@ function OutLink({ link, title, strong }) {
 function Problem({ problem, saving, onToggle }) {
   const { title, priority, difficulty, pattern, link, practice, completed, verified } = problem;
   return (
-    <li className="flex items-start gap-4 border-t border-border px-6 py-4 max-sm:px-5">
+    <li className="flex items-start gap-4 border-t border-border px-7 py-4 max-sm:px-5">
       <span className="pt-0.5">
         <QuestionCompletionCheckbox title={title} completed={completed} disabled={saving || verified} onToggle={onToggle} />
       </span>
@@ -67,8 +67,8 @@ function Problem({ problem, saving, onToggle }) {
         <div className="min-w-0">
           <p className={`break-words text-sm font-medium ${completed ? "text-muted-foreground" : "text-foreground"}`}>{title}</p>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-            <span className={`rounded px-1.5 py-0.5 font-semibold ${PRIORITY[priority].className}`}>{PRIORITY[priority].label}</span>
-            <span className={`font-semibold capitalize ${DIFFICULTY[difficulty]}`}>{difficulty}</span>
+            <span className={`font-medium ${PRIORITY[priority].className}`}>{PRIORITY[priority].label}</span>
+            <span className={`capitalize ${DIFFICULTY[difficulty]}`}>{difficulty}</span>
             <span>{pattern}</span>
           </p>
         </div>
@@ -92,21 +92,21 @@ function Assignment({ assignment, open, savingKey, onToggle }) {
   const done = problems.filter((p) => p.completed).length;
   return (
     <details open={open} className="group panel overflow-hidden p-0 max-sm:p-0">
-      <summary className={`flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-3 rounded-xl px-6 py-5 hover:bg-foreground/[0.03] max-sm:px-5 [&::-webkit-details-marker]:hidden ${focusClass}`}>
+      <summary className={`flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-3 rounded-xl px-7 py-5 hover:bg-foreground/[0.03] max-sm:px-5 [&::-webkit-details-marker]:hidden ${focusClass}`}>
         <div className="min-w-0 flex-1 basis-52">
-          <h2 className="text-lg font-bold leading-snug">{title}</h2>
+          <h2 className="font-semibold leading-snug">{title}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             {[date && day(date), `Tracker: ${tracker}`].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <span className="text-xs font-semibold text-muted-foreground">{optional ? "Optional" : `Due ${day(due)}`}</span>
+        <span className="text-xs text-muted-foreground">{optional ? "Optional" : `Due ${day(due)}`}</span>
         <div className="flex w-44 items-center gap-3 max-sm:w-full">
           <ProgressBar done={done} total={problems.length} />
-          <span className="text-sm font-semibold tabular-nums">{done}/{problems.length}</span>
+          <span className="text-sm font-semibold">{done}/{problems.length}</span>
         </div>
         <ChevronDown size={16} className="shrink-0 text-muted-foreground group-open:rotate-180 max-sm:hidden" aria-hidden="true" />
       </summary>
-      {note && <p className="border-t border-border px-6 py-4 text-sm text-muted-foreground max-sm:px-5">{note}</p>}
+      {note && <p className="border-t border-border px-7 py-4 text-sm text-muted-foreground max-sm:px-5">{note}</p>}
       <ul>
         {problems.map((p) => (
           <Problem key={p.key} problem={p} saving={savingKey === p.key} onToggle={() => onToggle(p)} />
@@ -168,7 +168,7 @@ export default function Assignments() {
 
   return (
     <div className="flex flex-col gap-6 text-foreground">
-      <PageHeader title="Assignments" text="Every Juspay and DSA Space problem, by session. Start with the ones asked in a Juspay OA.">
+      <PageHeader title="Assignments" text="Start with the ones asked in a Juspay OA.">
         {leetcodeVerified && (
           <button
             type="button"

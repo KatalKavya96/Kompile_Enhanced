@@ -1,7 +1,6 @@
 import React from "react";
 import {
   Search,
-  Flame,
   ArrowUpRight,
   CheckCircle2,
   ChevronLeft,
@@ -24,25 +23,19 @@ export function QuestionsTable({
   const getDifficultyColor = (d) => {
     switch (d) {
       case "Easy":
-        return "bg-success/10 text-success border-success/20";
+        return "text-success";
       case "Medium":
-        return "bg-warning/10 text-warning border-warning/20";
+        return "text-warning";
       case "Hard":
-        return "bg-destructive/10 text-destructive border-destructive/20";
+        return "text-destructive";
       default:
-        return "bg-gray-500/10 text-subtle-foreground border-input";
+        return "text-subtle-foreground";
     }
   };
 
-  const getPopularityBadge = (freq) => {
+  const popularity = (freq) => {
     const f = parseFloat(freq);
-    if (f > 80)
-      return { label: "VERY HOT", color: "text-destructive", bg: "bg-destructive/10" };
-    if (f > 60)
-      return { label: "HOT", color: "text-brand", bg: "bg-brand/10" };
-    if (f > 40)
-      return { label: "WARM", color: "text-warning", bg: "bg-warning/10" };
-    return { label: "COLD", color: "text-brand", bg: "bg-brand/10" };
+    return f > 80 ? "Very high" : f > 60 ? "High" : f > 40 ? "Medium" : "Low";
   };
 
   return (
@@ -54,11 +47,11 @@ export function QuestionsTable({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle-foreground group-focus-within:text-brand transition-colors" />
             <input
               type="text"
-              placeholder="Search by title..."
+              placeholder="Search"
               aria-label="Search questions by title"
               value={search}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="bg-card border border-border rounded-lg py-2.5 pl-10 pr-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 w-64"
+              className="bg-card border border-transparent rounded-lg py-2.5 pl-10 pr-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 w-64"
             />
           </div>
 
@@ -66,9 +59,9 @@ export function QuestionsTable({
             aria-label="Difficulty"
             value={difficulty}
             onChange={(e) => onDifficultyChange(e.target.value)}
-            className="bg-card border border-border rounded-lg py-2.5 px-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 appearance-none cursor-pointer"
+            className="bg-card border border-transparent rounded-lg py-2.5 px-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 appearance-none cursor-pointer"
           >
-            <option value="">All Difficulty</option>
+            <option value="">Any difficulty</option>
             <option value="Easy">Easy</option>
             <option value="Medium">Medium</option>
             <option value="Hard">Hard</option>
@@ -78,17 +71,16 @@ export function QuestionsTable({
             aria-label="Sort by"
             value={sortBy}
             onChange={(e) => onSortChange(e.target.value)}
-            className="bg-card border border-border rounded-lg py-2.5 px-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 appearance-none cursor-pointer"
+            className="bg-card border border-transparent rounded-lg py-2.5 px-4 text-sm text-foreground/85 outline-none focus:border-brand/50 transition-all duration-200 appearance-none cursor-pointer"
           >
-            <option value="frequency">Sort: Frequency</option>
-            <option value="acceptanceRate">Sort: Acceptance Rate</option>
+            <option value="frequency">Most asked</option>
+            <option value="acceptanceRate">Easiest to pass</option>
           </select>
         </div>
 
         <div className="flex items-center gap-2 text-subtle-foreground text-sm">
           <span>
-            Showing {data.length}
-            {pagination ? ` of ${pagination.totalMatched}` : ""} questions
+            {pagination?.totalMatched ?? data.length} questions
           </span>
         </div>
       </div>
@@ -99,27 +91,25 @@ export function QuestionsTable({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-border">
-                <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider">
+                <th className="px-6 py-4 text-xs font-medium text-subtle-foreground">
                   Question
                 </th>
-                <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider">
+                <th className="px-6 py-4 text-xs font-medium text-subtle-foreground">
                   Difficulty
                 </th>
-                <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider">
+                <th className="px-6 py-4 text-xs font-medium text-subtle-foreground">
                   Popularity
                 </th>
-                <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider">
+                <th className="px-6 py-4 text-xs font-medium text-subtle-foreground">
                   Topics
                 </th>
-                <th className="px-6 py-4 text-xs font-bold text-subtle-foreground uppercase tracking-wider text-right">
+                <th className="px-6 py-4 text-xs font-medium text-subtle-foreground text-right">
                   Done
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {data.map((q) => {
-                const pop = getPopularityBadge(q.frequency);
-                return (
+              {data.map((q) => (
                   <tr
                     key={q._id}
                     className={cn(
@@ -146,37 +136,18 @@ export function QuestionsTable({
                     <td className="px-6 py-4">
                       <span
                         className={cn(
-                          "px-2.5 py-0.5 rounded-full text-[10px] font-black border tracking-wider",
+                          "text-sm",
                           getDifficultyColor(q.difficulty),
                         )}
                       >
-                        {q.difficulty?.toUpperCase()}
+                        {q.difficulty}
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <div
-                        className={cn(
-                          "flex items-center gap-1.5 px-2 py-1 rounded-lg w-fit",
-                          pop.bg,
-                        )}
-                      >
-                        <Flame className={cn("w-3.5 h-3.5", pop.color)} />
-                        <span className={cn("text-[10px] font-bold", pop.color)}>
-                          {pop.label}
-                        </span>
-                      </div>
+                      <span className="whitespace-nowrap text-sm text-muted-foreground">{popularity(q.frequency)}</span>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="flex flex-wrap gap-1.5">
-                        {(q.topics ?? []).slice(0, 3).map((t) => (
-                          <span
-                            key={t}
-                            className="px-2 py-0.5 rounded-md bg-foreground/5 border border-border text-[10px] text-muted-foreground font-medium"
-                          >
-                            {t}
-                          </span>
-                        ))}
-                      </div>
+                      <span className="text-sm text-muted-foreground">{(q.topics ?? []).slice(0, 3).join(", ")}</span>
                     </td>
                     <td className="px-6 py-4 text-right">
                       <button
@@ -193,8 +164,7 @@ export function QuestionsTable({
                       </button>
                     </td>
                   </tr>
-                );
-              })}
+              ))}
             </tbody>
           </table>
         </div>
@@ -206,7 +176,7 @@ export function QuestionsTable({
               aria-label="Previous page"
               disabled={pagination.page <= 1}
               onClick={() => onPageChange((p) => p - 1)}
-              className="p-2 rounded-lg bg-foreground/5 border border-border text-muted-foreground hover:text-foreground hover:border-input disabled:opacity-30 transition-all"
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:border-input disabled:opacity-30 transition-all"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -217,7 +187,7 @@ export function QuestionsTable({
               aria-label="Next page"
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => onPageChange((p) => p + 1)}
-              className="p-2 rounded-lg bg-foreground/5 border border-border text-muted-foreground hover:text-foreground hover:border-input disabled:opacity-30 transition-all"
+              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:border-input disabled:opacity-30 transition-all"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

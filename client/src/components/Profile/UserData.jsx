@@ -1,223 +1,153 @@
-import PageShell from "../PageShell.jsx";
+import { useContext, useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { Link } from "react-router-dom";
+import { toast } from "react-hot-toast";
 import Navbar from "../Navbar.jsx";
-import { useContext, useState, useEffect } from "react";
-import DataInputCard from "./DataInputCard.jsx";
-import { UserContext } from "../../context/UserContext.jsx";
-import { ArrowBigLeft, User, LayoutGrid } from "lucide-react";
-import { NavLink, useLocation } from "react-router-dom";
-import BasicInfoForm from "./BasicInfoForm.jsx";
+import PageHeader from "../PageHeader.jsx";
+import PageShell from "../PageShell.jsx";
 import { getBasicInfo, updateBasicInfo } from "../../api/auth.api.js";
 import { syncAll } from "../../api/platformApi.js";
-import { toast } from "react-hot-toast";
+import { UserContext } from "../../context/UserContext.jsx";
+import { batchOptions } from "../../lib/batch.js";
 
-const getPlatformKey = (platformName) => {
-  const map = {
-    leetcode: "leetcode",
-    codeforces: "codeforces",
+const inputClass =
+  "w-full rounded-lg border border-border bg-muted px-4 py-2.5 text-sm outline-none focus:border-brand";
+
+function Field({ id, label, hint, children }) {
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-2 block text-sm font-medium">
+        {label} {hint && <span className="font-normal text-subtle-foreground">{hint}</span>}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+const handleOf = (user, platform) =>
+  user.connectedPlatforms?.find((p) => p.platform === platform)?.username || "";
+
+function toForm(user) {
+  const [firstName = "", ...rest] = (user.fullname || "").split(" ");
+  return {
+    firstName,
+    lastName: rest.join(" "),
+    bio: user.bio || "",
+    graduationYear: user.education?.graduationYear || "",
+    leetcodeusername: handleOf(user, "leetcode"),
+    codeforcesusername: handleOf(user, "codeforces"),
   };
-  return map[platformName.toLowerCase()] || platformName.toLowerCase();
-};
+}
 
 function UserData() {
-  const { user, setUser } = useContext(UserContext);
-  const location = useLocation();
-  const [activeTab, setActiveTab] = useState("basicInfo");
-  const [formData, setFormData] = useState({
-    firstName: "",
-    lastName: "",
-    bio: "",
-    country: "",
-    college: "",
-    degree: "",
-    branch: "",
-    graduationYear: "",
-  });
-
-  // Auto-switch to platforms tab when ?tab=platforms is in the URL
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    if (params.get("tab") === "platforms") {
-      setActiveTab("platforms");
-    }
-  }, [location.search]);
+  const { user, login } = useContext(UserContext);
+  const [saved, setSaved] = useState(null);
+  const [form, setForm] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    fetchBasicInfo();
+    getBasicInfo()
+      .then(({ data }) => {
+        setSaved(toForm(data.user));
+        setForm(toForm(data.user));
+      })
+      .catch((error) => toast.error(error.response?.data?.message || "Couldn't load your details"));
   }, []);
-  const platforms = [
-    {
-      name: "LeetCode",
-      logo: "/assets/platformLogos/leetcode-logo.png",
-      link: "https://leetcode.com/u/",
-      placeholder: "johndoe",
-    },
-    {
-      name: "CodeForces",
-      logo: "/assets/platformLogos/codeforces-logo.png",
-      link: "https://codeforces.com/profile/",
-      placeholder: "johndoe",
-    },
-  ];
 
-  const fetchBasicInfo = async () => {
+  const onChange = ({ target }) => setForm((f) => ({ ...f, [target.name]: target.value }));
+
+  const sync = async () => {
+    const id = toast.loading("Syncing your accounts...");
     try {
-      const response = await getBasicInfo();
-      const user = response.data.user;
-      const names = (user.fullname || "").split(" ");
-
-      const leetcodeUsername =
-        user.connectedPlatforms?.find((item) => item.platform === "leetcode")
-          ?.username || "";
-
-      const codeforcesUsername =
-        user.connectedPlatforms?.find((item) => item.platform === "codeforces")
-          ?.username || "";
-
-      setFormData({
-        firstName: names[0] || "",
-        lastName: names.slice(1).join(" "),
-        bio: user.bio || "",
-        country: user.country || "",
-        college: user.education?.institution || "",
-        degree: user.education?.degree || "",
-        branch: user.education?.branch || "",
-        graduationYear: user.education?.graduationYear || "",
-        leetcodeusername: leetcodeUsername,
-        codeforcesusername: codeforcesUsername,
-      });
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to fetch user data");
+      const result = await syncAll();
+      if (result.data?.failed) toast.error(result.message, { id });
+      else toast.success("Accounts synced", { id });
+    } catch {
+      toast.error("Sync failed. Try again from your profile.", { id });
     }
   };
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (platform) => {
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
     try {
-      const response = await updateBasicInfo(formData);
-
-      setUser((prevUser) => ({
-        ...prevUser,
-        fullname: response.data.user.fullname,
-        bio: response.data.user.bio,
-        country: response.data.user.country,
-        education: response.data.user.education,
-        connectedPlatforms: response.data.user.connectedPlatforms,
-      }));
-
-      toast.success(
-        platform?.name
-          ? `${platform.name} updated successfully`
-          : "Basic info updated successfully",
-      );
-
-      const syncToast = toast.loading("Syncing profiles...");
-      try {
-        const result = await syncAll();
-        if (result.data?.failed) toast.error(result.message, { id: syncToast });
-        else toast.success("Profiles synced!", { id: syncToast });
-      } catch {
-        toast.error("Sync failed — try again from your profile", {
-          id: syncToast,
-        });
-      }
+      const { data } = await updateBasicInfo(form);
+      const next = toForm(data.user);
+      const accountsChanged =
+        next.leetcodeusername !== saved.leetcodeusername || next.codeforcesusername !== saved.codeforcesusername;
+      login(data.user);
+      setSaved(next);
+      setForm(next);
+      toast.success("Saved");
+      if (accountsChanged) sync();
     } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to update");
+      toast.error(error.response?.data?.message || "Couldn't save. Please try again.");
+    } finally {
+      setSaving(false);
     }
   };
+
+  const field = (name) => ({ id: name, name, value: form[name], onChange, className: inputClass });
+  const changed = form && Object.keys(form).some((key) => String(form[key]) !== String(saved[key]));
 
   return (
-    <>
+    <PageShell>
       <Navbar />
-      <PageShell>
-        <div className="w-full min-h-screen pt-[112px] pb-16 px-4 md:px-10 max-w-[1400px] mx-auto text-foreground flex gap-12 items-start self-start max-md:flex-col max-md:gap-4">
-          <div className="w-64 shrink-0 flex flex-col gap-2 max-md:w-full">
-            <NavLink
-              to={`/workspace/profile/${user?.username ?? ""}`}
-              className="mb-4 -ml-1 w-fit"
-              aria-label="Back to profile"
-            >
-              <ArrowBigLeft className="h-10 w-10 text-brand hover:bg-brand/20 rounded-full p-1 transition" />
-            </NavLink>
+      <main className="mx-auto w-full max-w-2xl px-6 pb-20 pt-[120px] text-foreground max-sm:px-4 max-sm:pt-[96px]">
+        <Link
+          to={`/workspace/profile/${user?.username ?? ""}`}
+          className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft size={16} /> Profile
+        </Link>
+        <PageHeader title="Settings" />
 
-            <button
-              onClick={() => setActiveTab("basicInfo")}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === "basicInfo" ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-            >
-              <User size={18} />
-              Basic Info
-            </button>
-            <button
-              onClick={() => setActiveTab("platforms")}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === "platforms" ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-            >
-              <LayoutGrid size={18} />
-              Platforms
-            </button>
-          </div>
-
-          <div className="flex-1 max-md:w-full max-md:min-w-0">
-            {activeTab === "basicInfo" ? (
-              <BasicInfoForm
-                formData={formData}
-                onChange={handleInputChange}
-                onSave={handleSubmit}
-              />
-            ) : (
-              <div>
-                <div className="mb-10">
-                  <h1 className="text-3xl font-extrabold tracking-tight mb-2 max-sm:text-2xl">Platforms</h1>
-                  <p className="text-muted-foreground">
-                    You can update and verify your platform details here.
-                  </p>
-                </div>
-
-                <div className="space-y-10">
-                  <section>
-                    <h2 className="text-xl font-semibold mb-4 text-foreground">
-                      Problem Solving
-                    </h2>
-                    <div className="space-y-4">
-                      {platforms.map((platform) => (
-                        <DataInputCard
-                          key={platform.name}
-                          logo={platform.logo}
-                          name={platform.name}
-                          inputName={getPlatformKey(platform.name) + "username"}
-                          link={platform.link}
-                          placeholder={platform.placeholder}
-                          value={
-                            formData[
-                              getPlatformKey(platform.name) + "username"
-                            ] || ""
-                          }
-                          onChange={handleInputChange}
-                          onSubmit={() => handleSubmit(platform)}
-                          showInput={true}
-                          buttonText="Submit"
-                        />
-                      ))}
-                    </div>
-                  </section>
-
-                  <div className="flex justify-end mt-10">
-                    <button
-                      onClick={handleSubmit}
-                      className="px-6 py-2.5 bg-primary hover:bg-primary-hover text-primary-foreground font-semibold rounded-lg transition-colors"
-                    >
-                      Save Changes
-                    </button>
-                  </div>
-                </div>
+        {form && (
+          <form onSubmit={onSubmit} className="mt-8 flex flex-col gap-6">
+            <section className="panel grid gap-6 sm:grid-cols-2">
+              <Field id="firstName" label="First name">
+                <input {...field("firstName")} required maxLength={100} />
+              </Field>
+              <Field id="lastName" label="Last name">
+                <input {...field("lastName")} maxLength={100} />
+              </Field>
+              <Field id="graduationYear" label="Batch">
+                <select {...field("graduationYear")} required>
+                  <option value="" disabled>Choose your batch</option>
+                  {batchOptions(saved.graduationYear).map(({ value, label }) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field id="email" label="Email">
+                <input id="email" value={user?.email || ""} readOnly className={`${inputClass} cursor-not-allowed text-subtle-foreground`} />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field id="bio" label="Bio" hint="(optional)">
+                  <textarea {...field("bio")} rows={2} maxLength={200} className={`${inputClass} resize-none`} />
+                </Field>
               </div>
-            )}
-          </div>
-        </div>
-      </PageShell>
-    </>
+            </section>
+
+            <section className="panel grid gap-6 sm:grid-cols-2">
+              <Field id="leetcodeusername" label="LeetCode username">
+                <input {...field("leetcodeusername")} maxLength={30} />
+              </Field>
+              <Field id="codeforcesusername" label="Codeforces handle" hint="(optional)">
+                <input {...field("codeforcesusername")} maxLength={24} />
+              </Field>
+            </section>
+
+            <button
+              disabled={saving || !changed}
+              className="cursor-pointer self-end rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {saving ? "Saving..." : "Save"}
+            </button>
+          </form>
+        )}
+      </main>
+    </PageShell>
   );
 }
 

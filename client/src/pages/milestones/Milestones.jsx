@@ -17,13 +17,10 @@ function formatValue(c) {
 function Criterion({ c }) {
   const Icon = c.met ? CheckCircle2 : Circle;
   return (
-    <li className="flex items-center justify-between gap-4 py-3.5 border-b border-border last:border-none">
+    <li className="flex items-center justify-between gap-4 py-2.5 ">
       <span className="flex items-center gap-2.5 min-w-0">
         <Icon size={16} className={c.met ? "text-success shrink-0" : "text-subtle-foreground shrink-0"} />
         <span className="text-sm text-foreground">{c.label}</span>
-        <span className="hidden sm:inline text-[11px] uppercase tracking-wide text-subtle-foreground shrink-0">
-          {c.stage === "validation" ? "Newton" : "LeetCode"}
-        </span>
       </span>
       <span className="text-sm text-muted-foreground text-right shrink-0">{formatValue(c)}</span>
     </li>
@@ -31,12 +28,12 @@ function Criterion({ c }) {
 }
 
 function LevelCard({ level, state, pending, onSubmit, canSubmit, submitting }) {
-  const border = state === "awarded" ? milestoneColor(level.level) : "var(--border)";
+  const border = state === "awarded" ? milestoneColor(level.level) : undefined;
   return (
     <div className="panel" style={{ borderColor: border }}>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="text-lg font-bold flex items-center gap-3">
-          <MilestoneBadge level={level.level} label={level.name} size={72} className="max-sm:size-12" locked={state !== "awarded"} />
+          <MilestoneBadge level={level.level} label={level.name} size={56} className="max-sm:size-12" locked={state !== "awarded"} />
           {level.name}
         </h2>
         {state === "awarded" && (
@@ -107,18 +104,18 @@ function Milestones() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Milestones"
-        text="Your progress is read from your verified LeetCode account and Newton scores. An admin approves each level."
+        text="An admin approves each level once you meet it."
       >
         <div className="flex gap-6 text-center">
           <div>
-            <p className="text-xs uppercase tracking-wide text-subtle-foreground">Achieved</p>
+            <p className="text-xs text-subtle-foreground">Achieved</p>
             <p className="flex items-center justify-center gap-1 text-2xl font-bold">
               {data.actual > 0 && <MilestoneBadge level={data.actual} size={32} />}
               {data.actual ? `M${data.actual}` : "-"}
             </p>
           </div>
           <div title="Only you and admins can see this">
-            <p className="text-xs uppercase tracking-wide text-subtle-foreground">Predicted</p>
+            <p className="text-xs text-subtle-foreground">Predicted</p>
             <p className="text-2xl font-bold text-brand">{data.predicted ? `M${data.predicted}` : "-"}</p>
           </div>
         </div>

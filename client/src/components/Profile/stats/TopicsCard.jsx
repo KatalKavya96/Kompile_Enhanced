@@ -8,15 +8,15 @@ export default function TopicsCard({ topics }) {
   const [open, setOpen] = useState(false);
   const top = topics[0]?.count || 1;
   return (
-    <Card title="DSA topic analysis">
+    <Card title="Topics">
       {!topics.length && <p className="text-sm text-subtle-foreground">No topics yet.</p>}
-      <ul className="flex flex-col gap-2 text-sm">
+      <ul className="flex flex-col gap-3 text-sm">
         {(open ? topics : topics.slice(0, FIRST)).map(({ topic, count }) => (
           <li key={topic} className="flex items-center gap-3">
-            <span className="w-42 shrink-0 truncate text-right text-muted-foreground max-sm:w-24" title={topic}>{topic}</span>
+            <span className="w-42 shrink-0 truncate text-muted-foreground max-sm:w-24" title={topic}>{topic}</span>
             <span className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="h-5 rounded-r bg-primary" style={{ width: `${(count / top) * 85}%` }} />
-              <span className="font-bold">{count}</span>
+              <span className="h-1.5 rounded-full bg-primary" style={{ width: `${(count / top) * 85}%` }} />
+              <span className="font-semibold">{count}</span>
             </span>
           </li>
         ))}

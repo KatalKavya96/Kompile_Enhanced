@@ -32,7 +32,7 @@ function AssignmentProgress() {
             </thead>
             <tbody>
               {students.map((s) => (
-                <tr key={s._id} className="border-t border-border tabular-nums">
+                <tr key={s._id} className="border-t border-border">
                   <td className="px-5 py-4">
                     <p className="font-medium whitespace-nowrap">{s.name}</p>
                     <p className="text-xs text-subtle-foreground">{s.email}</p>

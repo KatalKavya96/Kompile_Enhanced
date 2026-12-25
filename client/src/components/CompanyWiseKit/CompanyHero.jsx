@@ -1,13 +1,11 @@
 import PageHeader from "../PageHeader";
 
-export function CompanyHero({ company, children }) {
+export function CompanyHero({ company }) {
   if (!company) return null;
   return (
     <PageHeader
-      title={<>{company.name} <span className="text-brand">Interview Kit</span></>}
-      text={company.description || `Get interview-ready for ${company.name} with this dedicated sheet of DSA problems.`}
-    >
-      {children}
-    </PageHeader>
+      title={company.name}
+      text={`${company.solvedCount ?? 0} of ${company.totalQuestions ?? 0} solved`}
+    />
   );
 }

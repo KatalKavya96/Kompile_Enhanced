@@ -1,16 +1,17 @@
 import { useContext, useEffect, useState, useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { ExternalLink, FileText, Briefcase, Trash2, ClipboardList, Globe } from "lucide-react";
+import { ExternalLink, Trash2 } from "lucide-react";
 import PageHeader from "../../components/PageHeader";
+import Tabs from "../../components/Tabs";
 import { UserContext } from "../../context/UserContext";
 import { listResources, createResource, deleteResource } from "../../api/resources.api.js";
 
 const TABS = [
-  { id: "sheets", label: "Sheets", icon: FileText },
-  { id: "company", label: "Company-wise", icon: Briefcase },
-  { id: "newton-oa", label: "Newton OAs", icon: ClipboardList },
-  { id: "external", label: "External", icon: Globe },
+  { id: "sheets", label: "Sheets" },
+  { id: "company", label: "Company-wise" },
+  { id: "newton-oa", label: "Newton OAs" },
+  { id: "external", label: "External" },
 ];
 
 const input =
@@ -129,21 +130,8 @@ function Resources() {
 
   return (
     <div className="flex flex-col gap-6 text-foreground">
-      <PageHeader title="Resources" text="Sheets, company questions and links picked by the pod." />
-      <nav className="flex flex-wrap gap-2" aria-label="Resource types">
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            aria-pressed={tab === id}
-            onClick={() => setParams({ tab: id })}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium cursor-pointer ${
-              tab === id ? "bg-primary text-primary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Icon size={14} /> {label}
-          </button>
-        ))}
-      </nav>
+      <PageHeader title="Resources" />
+      <Tabs label="Resource types" tabs={TABS} value={tab} onChange={(id) => setParams({ tab: id })} />
       {tab === "sheets" && (
         <div className="grid gap-6 sm:grid-cols-2">
           <Shortcut to="/workspace/sheets" title="DSA sheets" text="Striver A2Z, Love Babbar 450 and the other practice sheets, with your progress." />

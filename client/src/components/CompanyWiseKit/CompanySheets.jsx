@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState, useContext } from "react";
-import { ChevronLeft, ChevronRight, List, Lock } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getAllCompanies } from "../../api/company.api.js";
 import { UserContext } from "../../context/UserContext.jsx";
@@ -23,16 +23,12 @@ function CompanyCard({ company, locked, className }) {
       className={`panel flex flex-col text-left transition-colors hover:border-brand/60 ${className}`}
     >
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-lg font-bold text-foreground">{company.name}</h3>
+        <h3 className="text-base font-semibold text-foreground">{company.name}</h3>
         {locked && <Lock className="size-4 shrink-0 text-subtle-foreground" aria-label="Sign in to open" />}
         {!locked && company.logo && <img src={company.logo} alt="" className="size-6 shrink-0 object-contain" />}
       </div>
-      <p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">
-        {company.description || `Practice top ${company.name} interview questions.`}
-      </p>
-      <div className="mt-5 flex items-center gap-2 border-t border-border pt-4 text-xs font-medium text-subtle-foreground">
-        <List className="size-4" aria-hidden="true" />
-        {company.totalQuestions}+ questions
+      <div className="mt-1.5 flex items-center gap-2 text-sm text-muted-foreground">
+        {company.totalQuestions} questions
         {!locked && company.solvedCount > 0 && (
           <span className="ml-auto text-success">{company.percentSolved}% done</span>
         )}
@@ -63,7 +59,7 @@ export function CompanySheets({ grid = false }) {
 
   const cardClass = grid ? "" : "w-[300px] shrink-0 snap-start";
   const cards = loading || isAuthLoading
-    ? Array.from({ length: 6 }, (_, i) => <div key={i} className={`panel h-44 animate-pulse ${cardClass}`} />)
+    ? Array.from({ length: 6 }, (_, i) => <div key={i} className={`panel h-24 animate-pulse ${cardClass}`} />)
     : (isLoggedIn ? companies : GUEST_CARDS).map((company) => (
         <CompanyCard key={company._id} company={company} locked={!isLoggedIn} className={cardClass} />
       ));

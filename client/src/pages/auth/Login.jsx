@@ -147,24 +147,6 @@ function Login() {
     }
   };
 
-  const features = [
-    {
-      icon: <ProfileIcon />,
-      title: "All in One Coding Profile",
-      desc: "Centralize your achievements across platforms into a single, high-contrast dashboard.",
-    },
-    {
-      icon: <BookIcon />,
-      title: "Follow Popular Sheets",
-      desc: "Stay organized with curated data structures and algorithms sheets from the community.",
-    },
-    {
-      icon: <TrophyIcon />,
-      title: "Contest Tracker",
-      desc: "Never miss a deadline with automated alerts and precision tracking for every major competition.",
-    },
-  ];
-
   return (
     <PageShell>
       <div className="min-h-screen flex flex-col font-sans relative">
@@ -197,8 +179,8 @@ function Login() {
         </nav>
 
         <div className="relative z-50 flex flex-1">
-          <div className="flex flex-col justify-center items-center w-full md:w-[48%] px-6 sm:px-10 md:px-16 lg:px-20 py-6 md:py-8">
-            <div className="w-full max-w-sm md:max-w-none">
+          <div className="flex flex-col justify-center items-center w-full px-6 sm:px-10 md:px-16 lg:px-20 py-6 md:py-8">
+            <div className="w-full max-w-sm">
               <h1 className="text-foreground text-3xl md:text-[38px] font-extrabold mb-1.5 tracking-tight">
                 Sign in
               </h1>
@@ -333,16 +315,6 @@ function Login() {
                 </a>
                   </>
                 )}
-
-                <p className="text-center text-muted-foreground text-sm mt-1">
-                  Don't have an account?{" "}
-                  <Link
-                    to="/register"
-                    className="text-brand font-semibold no-underline hover:text-brand transition-colors"
-                  >
-                    Sign up
-                  </Link>
-                </p>
               </form>
             </div>
 
@@ -358,39 +330,6 @@ function Login() {
                   Contact Support
                 </span>
               </p>
-            </div>
-          </div>
-
-          <div className="hidden md:flex flex-1 flex-col items-center justify-center px-10 lg:px-16 py-8 relative overflow-hidden">
-
-            <img src="/logo.svg" alt="" className="mb-4 size-20" />
-
-            <h2 className="text-foreground text-xl font-bold text-center mb-2 relative z-10">
-              Welcome to LCC DSA
-            </h2>
-            <p className="text-muted-foreground text-xs text-center leading-relaxed max-w-[300px] mb-6 relative z-10">
-              Get tracked for your DSA milestones for placement.
-            </p>
-
-            <div className="flex flex-col gap-4 w-full max-w-[420px] relative z-10">
-              {features.map((f, i) => (
-                <div
-                  key={i}
-                  className="panel flex items-start gap-4 p-5"
-                >
-                  <div className="bg-brand/10 rounded-lg w-10 h-10 shrink-0 flex items-center justify-center">
-                    {f.icon}
-                  </div>
-                  <div>
-                    <div className="text-foreground font-semibold text-sm mb-1">
-                      {f.title}
-                    </div>
-                    <div className="text-muted-foreground text-xs leading-snug">
-                      {f.desc}
-                    </div>
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
         </div>

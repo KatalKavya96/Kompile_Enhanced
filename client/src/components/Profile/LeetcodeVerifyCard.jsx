@@ -41,7 +41,7 @@ function LeetcodeVerifyCard({ handle, onVerified }) {
   };
 
   return (
-    <div className="w-full bg-brand/10 rounded-xl border border-brand/30 p-6 text-foreground mb-5">
+    <div className="w-full bg-brand/10 rounded-xl p-7 text-foreground mb-6 max-sm:p-5">
       <div className="flex items-start gap-3">
         <ShieldCheck className="text-brand shrink-0 mt-0.5" size={20} />
         <div className="flex-1 min-w-0">

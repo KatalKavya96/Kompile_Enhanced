@@ -55,7 +55,7 @@ describe("onboarding gate", () => {
 
 describe("completing onboarding", () => {
   it.each([
-    [{ leetcodeUsername: "valid_name" }, /Graduation year/],
+    [{ leetcodeUsername: "valid_name" }, /Batch is required/],
     [{ graduationYear: year + 20, leetcodeUsername: "valid_name" }, /between/],
     [{ graduationYear: "abc", leetcodeUsername: "valid_name" }, /between/],
     [{ graduationYear: year + 1 }, /LeetCode username is required/],

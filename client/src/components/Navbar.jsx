@@ -5,7 +5,6 @@ import { UserContext } from "../context/UserContext.jsx";
 import {
   User,
   Settings,
-  LayoutDashboard,
   LogOut,
   ChevronDown,
   Menu,
@@ -78,7 +77,6 @@ function Navbar() {
       to: `/workspace/profile/${user?.username ?? ""}`,
     },
     { icon: Settings, label: "Settings", to: "/user_data" },
-    { icon: LayoutDashboard, label: "Workspace", to: "/workspace" },
   ];
 
   // Only students with a milestone have effects to switch off.
@@ -96,10 +94,8 @@ function Navbar() {
   );
 
   const navLinks = [
-    { label: "Home", to: "/", end: true },
-    { label: "Event Tracker", to: "/events" },
-    { label: "Company Wise Kit", to: "/company" },
     { label: "Workspace", to: "/workspace" },
+    { label: "Contests", to: "/events" },
   ];
 
   return (
@@ -110,8 +106,8 @@ function Navbar() {
 
       {/* Desktop nav */}
       <div className="hidden lg:flex items-center gap-8 text-sm">
-        {navLinks.map(({ label, to, end }) => (
-          <NavLink key={to} to={to} end={end} className={navLinkCls}>
+        {navLinks.map(({ label, to }) => (
+          <NavLink key={to} to={to} className={navLinkCls}>
             {label}
           </NavLink>
         ))}
@@ -123,7 +119,7 @@ function Navbar() {
               onClick={() => setDropdownOpen((prev) => !prev)}
               aria-label="Account menu"
               aria-expanded={dropdownOpen}
-              className="flex items-center gap-2 px-2 py-1 rounded-full border border-input hover:border-brand/60 bg-muted hover:bg-accent transition-all duration-200 group cursor-pointer"
+              className="flex items-center gap-2 px-2 py-1 rounded-full hover:bg-foreground/5 transition-all duration-200 group cursor-pointer"
             >
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-primary-hover flex items-center justify-center text-primary-foreground text-xs font-bold shadow-md">
                 {initials}
@@ -188,7 +184,7 @@ function Navbar() {
         {/* Hamburger button — mobile only */}
       <button
         ref={mobileToggleRef}
-        className="flex items-center justify-center size-11 rounded-lg border border-input bg-muted text-foreground/85 hover:text-foreground hover:border-brand/60 transition-all"
+        className="flex items-center justify-center size-11 rounded-lg text-foreground/85 hover:bg-foreground/5 hover:text-foreground transition-all"
         onClick={() => setMobileOpen((prev) => !prev)}
         aria-label="Toggle menu"
         aria-expanded={mobileOpen}
@@ -211,11 +207,10 @@ function Navbar() {
             }
           `}</style>
 
-          {navLinks.map(({ label, to, end }) => (
+          {navLinks.map(({ label, to }) => (
             <NavLink
               key={to}
               to={to}
-              end={end}
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
                 `px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${

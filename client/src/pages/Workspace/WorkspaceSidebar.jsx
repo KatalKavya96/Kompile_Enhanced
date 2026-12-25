@@ -9,7 +9,6 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
-  Layers,
   BarChart2,
   DoorOpen,
   Award,
@@ -35,27 +34,27 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
     { icon: Home, label: "Home", to: "/workspace" },
     {
       icon: BarChart2,
-      label: "Profile Tracker",
+      label: "Profile",
       to: `/workspace/profile/${user?.username ?? ""}`,
     },
     { icon: ClipboardList, label: "Assignments", to: "/workspace/assignments" },
     { icon: Award, label: "Milestones", to: "/workspace/milestones" },
     { icon: Library, label: "Resources", to: "/workspace/resources" },
-    { icon: FileText, label: "My Sheets", to: "/workspace/sheets" },
-    { icon: Users, label: "Community", to: "/workspace/community" },
+    { icon: FileText, label: "Sheets", to: "/workspace/sheets" },
+    { icon: Users, label: "Leaderboard", to: "/workspace/community" },
     { icon: DoorOpen, label: "Rooms", to: "/workspace/room" },
     {
       icon: Briefcase,
-      label: "Company-Wise Kit",
+      label: "Companies",
       to: "/workspace/company-kit",
     },
     ...(user?.role === "admin" ? [{ icon: ShieldCheck, label: "Admin", to: "/workspace/admin" }] : []),
   ];
   return (
     <>
-      <details key={pathname} className="mx-4 mt-4 rounded-xl border border-border bg-card text-foreground sm:mx-8 xl:hidden">
+      <details key={pathname} className="mx-4 mt-4 rounded-xl bg-card text-foreground sm:mx-8 xl:hidden">
         <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold">
-          Workspace navigation
+          Menu
         </summary>
         <nav aria-label="Workspace" className="grid gap-1 border-t border-border p-2 sm:grid-cols-2">
           {[...navItems, { icon: Settings, label: "Settings", to: "/user_data" }].map(
@@ -74,16 +73,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
           collapsed ? "w-[68px]" : "w-60",
         )}
       >
-        {!collapsed && (
-          <div className="px-6 pt-8 pb-2">
-            <div className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-subtle-foreground uppercase">
-              <Layers className="w-3 h-3" />
-              Workspace
-            </div>
-          </div>
-        )}
-
-        <nav className="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto">
+        <nav className="flex-1 space-y-1 px-3 py-8 overflow-y-auto">
           {navItems.map(({ icon: Icon, label, to }) => (
             <NavLink key={to} to={to} className={linkCls} end>
               <Icon className="w-[18px] h-[18px] shrink-0 transition-colors" />
@@ -92,7 +82,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
           ))}
         </nav>
 
-        <div className="border-t border-border p-2 space-y-0.5">
+        <div className="space-y-1 p-3">
           <NavLink
             to="/user_data"
             className={linkCls}
@@ -113,7 +103,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
             ) : (
               <div className="flex items-center gap-1.5 text-xs">
                 <ChevronLeft className="w-4 h-4" />
-                <span>Collapse</span>
+                <span className="sr-only">Collapse</span>
               </div>
             )}
           </button>

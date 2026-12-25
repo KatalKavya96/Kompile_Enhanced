@@ -1,3 +1,4 @@
+import Tabs from "../../Tabs";
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getRoom, leaveRoom } from "../../../api/rooms.api.js";
@@ -31,8 +32,8 @@ function RoomSpace() {
   }, [roomId, activeTabs]);
 
   const tabs = [
-    { key: "leaderboard", label: "Leaderboard" },
-    { key: "Contest", label: "Contest" },
+    { id: "leaderboard", label: "Leaderboard" },
+    { id: "Contest", label: "Contest" },
   ];
 
   const handleCopy = async (text) => {
@@ -108,21 +109,7 @@ function RoomSpace() {
           </button>
         </span>
       </div>
-      <div className="flex gap-2 max-sm:mt-3">
-        {tabs.map(({ key, label }) => (
-          <button
-            key={key}
-            onClick={() => setActiveTabs(key)}
-            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
-              activeTabs === key
-                ? "bg-primary text-primary-foreground"
-                : "bg-card border border-border text-muted-foreground hover:border-input hover:text-foreground"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Room sections" tabs={tabs} value={activeTabs} onChange={setActiveTabs} className="max-sm:mt-3" />
 
       {activeTabs === "leaderboard" && <Community roomId={roomId} />}
       {activeTabs === "Contest" && (

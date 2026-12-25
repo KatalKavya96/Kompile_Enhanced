@@ -12,11 +12,6 @@ const defaultUser = {
   firstName: "",
   lastName: "",
   bio: "",
-  country: "",
-
-  college: "",
-  degree: "",
-  branch: "",
   graduationYear: "",
   avatar: "",
   milestone: 0, // the approved one, for showing the name

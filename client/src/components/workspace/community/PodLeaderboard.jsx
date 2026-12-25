@@ -1,40 +1,39 @@
 import { useEffect, useState, useContext } from "react";
 import { Link } from "react-router-dom";
-import { Trophy } from "lucide-react";
 import { fetchPodLeaderboard } from "../../../api/leaderboard.api.js";
 import { getMilestoneLevels } from "../../../api/milestones.api.js";
 import { UserContext } from "../../../context/UserContext";
+import { batchLabel, batchOptions } from "../../../lib/batch.js";
 import PageHeader from "../../PageHeader";
+import Tabs from "../../Tabs";
 import StudentName from "../../milestones/StudentName";
 
 const METRICS = [
-  { key: "questions", label: "Questions" },
-  { key: "peakRating", label: "Peak rating" },
-  { key: "rating", label: "Current rating" },
-  { key: "milestone", label: "Milestone" },
+  { id: "questions", label: "Questions" },
+  { id: "peakRating", label: "Peak rating" },
+  { id: "rating", label: "Current rating" },
+  { id: "milestone", label: "Milestone" },
 ];
 
-const thisYear = new Date().getFullYear();
-const YEARS = Array.from({ length: 8 }, (_, i) => thisYear - 1 + i);
 const PAGE = 25;
 
 const select =
-  "bg-card border border-border text-foreground/85 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand";
+  "bg-card border border-transparent text-foreground/85 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand";
 
 function Row({ e, metric, highlight }) {
   const name = e.fullname || e.username;
   return (
     <tr data-level={e.badge?.level} className={`ms-row border-t border-border first:border-t-0 ${highlight ? "bg-brand/10" : "hover:bg-foreground/[0.03]"}`}>
       <td className="px-6 py-4 w-24 max-sm:px-4 max-sm:w-16">
-        <span className={`font-bold ${e.rank <= 3 ? "text-warning" : "text-muted-foreground"}`}>
-          {e.rank <= 3 && <Trophy size={13} className="inline mr-1 -mt-0.5" />}#{e.rank}
+        <span className={`font-semibold ${e.rank <= 3 ? "text-foreground" : "text-muted-foreground"}`}>
+          {e.rank}
         </span>
       </td>
       <td className="py-4 min-w-0">
         <Link to={`/workspace/profile/${e.username}`} className="flex items-center min-w-0 font-medium">
           <StudentName name={name} level={e.badge?.level} />
         </Link>
-        <span className="text-xs text-subtle-foreground">@{e.username}{e.graduationYear ? ` · ${e.graduationYear}` : ""}</span>
+        <span className="text-xs text-subtle-foreground">@{e.username}{e.graduationYear ? ` · ${batchLabel(e.graduationYear)}` : ""}</span>
       </td>
       <td className="px-6 py-4 text-right max-sm:px-4 font-bold text-foreground">
         {metric === "milestone" ? (e.value ? `M${e.value}` : "-") : e.value}
@@ -72,11 +71,11 @@ function PodLeaderboard() {
 
   return (
     <div className="flex flex-col gap-6 text-foreground">
-      <PageHeader title="Leaderboard" text="Only verified LeetCode accounts are ranked.">
+      <PageHeader title="Leaderboard">
         <div className="flex flex-wrap gap-2">
           <select aria-label="Batch" value={year} onChange={reset(setYear)} className={select}>
             <option value="">All batches</option>
-            {YEARS.map((y) => <option key={y} value={y}>Batch {y}</option>)}
+            {batchOptions().map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </select>
           <select aria-label="Milestone" value={level} onChange={reset(setLevel)} className={select}>
             <option value="">All milestones</option>
@@ -86,25 +85,11 @@ function PodLeaderboard() {
         </div>
       </PageHeader>
 
-      <div className="flex flex-wrap gap-2">
-        {METRICS.map((m) => (
-          <button
-            key={m.key}
-            aria-pressed={metric === m.key}
-            onClick={() => { setMetric(m.key); setPage(1); }}
-            className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
-              metric === m.key ? "bg-primary text-primary-foreground" : "bg-card border border-border text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      <Tabs label="Rank by" tabs={METRICS} value={metric} onChange={(id) => { setMetric(id); setPage(1); }} />
 
       {data?.me && (
-        <div className="rounded-xl border border-brand/30 bg-brand/10 px-6 py-5 text-sm flex justify-between">
-          <span>Your rank</span>
-          <span className="font-bold">#{data.me.rank} of {data.total}</span>
+        <div className="text-sm text-muted-foreground">
+          You are <span className="font-semibold text-foreground">#{data.me.rank}</span> of {data.total} students with a verified LeetCode account.
         </div>
       )}
       {!data?.me && data && user?.role !== "admin" && (
@@ -134,9 +119,9 @@ function PodLeaderboard() {
 
       {data && pages > 1 && (
         <div className="flex items-center justify-center gap-4 text-sm text-muted-foreground">
-          <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="px-4 py-2 rounded-lg bg-card border border-border disabled:opacity-30 cursor-pointer">← Prev</button>
+          <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="px-4 py-2 rounded-lg bg-card disabled:opacity-30 cursor-pointer">← Prev</button>
           <span>Page {page} of {pages}</span>
-          <button disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="px-4 py-2 rounded-lg bg-card border border-border disabled:opacity-30 cursor-pointer">Next →</button>
+          <button disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="px-4 py-2 rounded-lg bg-card disabled:opacity-30 cursor-pointer">Next →</button>
         </div>
       )}
       {data && <p className="text-xs text-subtle-foreground text-center">Updated {new Date(data.updatedAt).toLocaleTimeString()}</p>}
