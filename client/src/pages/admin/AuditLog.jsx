@@ -28,6 +28,7 @@ function AuditLog() {
       <select value={action} onChange={(e) => setAction(e.target.value)} className={`${input} w-fit`}>
         <option value="">All actions</option>
         <option value="milestone">Milestones and scores</option>
+        <option value="announcement">Announcements</option>
         <option value="handle">LeetCode/Codeforces accounts</option>
         <option value="role">Role changes</option>
         <option value="sync">Syncs</option>
