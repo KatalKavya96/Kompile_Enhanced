@@ -1,19 +1,26 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { toast } from "react-hot-toast";
 import { ShieldCheck, Copy } from "lucide-react";
 import { startLeetcodeVerification, checkLeetcodeVerification } from "../../api/platformApi.js";
+import { UserContext } from "../../context/UserContext.jsx";
 
 // Shown to the owner until their LeetCode account is verified. Milestones
 // only count verified accounts.
 function LeetcodeVerifyCard({ handle, onVerified }) {
+  const { markLeetcodeVerified } = useContext(UserContext);
   const [pending, setPending] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  const finish = () => {
+    markLeetcodeVerified(); // takes the floating reminder away
+    onVerified?.();
+  };
 
   const start = async () => {
     setBusy(true);
     try {
       const res = await startLeetcodeVerification();
-      if (res.data.verified) onVerified?.();
+      if (res.data.verified) finish();
       else setPending(res.data);
     } catch (e) {
       toast.error(e?.response?.data?.message || "Couldn't start verification");
@@ -27,7 +34,7 @@ function LeetcodeVerifyCard({ handle, onVerified }) {
     try {
       await checkLeetcodeVerification();
       toast.success("LeetCode account verified");
-      onVerified?.();
+      finish();
     } catch (e) {
       toast.error(e?.response?.data?.message || "Verification failed");
       if (e?.response?.status === 410) setPending(null);
