@@ -6,6 +6,7 @@ import { batchLabel, batchOptions } from "../../lib/batch.js";
 import { card, input, primary, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 import StudentList from "./StudentList.jsx";
+import { eventScoreText } from "../../lib/eventScore";
 import StudentName from "../../components/milestones/StudentName";
 
 function StudentDetail({ id, onClose, onChanged }) {
@@ -70,6 +71,11 @@ function StudentDetail({ id, onClose, onChanged }) {
                     <li key={s._id}>{s.eventId?.title}: {s.score}/{s.eventId?.maxScore} ({s.percent}%)</li>
                   ))}
                 </ul>
+              )}
+              {data.evaluation.levels.flatMap((l) =>
+                l.criteria.filter((c) => c.attempts > 1).map((c) => (
+                  <p key={`${l.level}:${c.label}`} className="text-xs text-muted-foreground mt-2">{c.label}: {eventScoreText(c)}</p>
+                )),
               )}
             </div>
             <form onSubmit={changeHandle} className={`${card} flex flex-col gap-2`}>

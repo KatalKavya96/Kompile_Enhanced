@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import { Upload } from "lucide-react";
-import { listEvents, createEvent, listHeldScores, recordScores, getLevels } from "../../api/admin.api.js";
+import { listEvents, createEvent, updateEvent, listHeldScores, recordScores, getLevels } from "../../api/admin.api.js";
 import { parseCsv, toScoreRows } from "../../lib/csv.js";
 import { card, input, primary, ghost, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
@@ -40,6 +40,31 @@ function NewEventForm({ levels, onCreated }) {
       <input name="heldAt" type="date" required value={form.heldAt} onChange={set} className={input} />
       <input name="maxScore" type="number" min="1" required value={form.maxScore} onChange={set} className={input} title="Maximum score" />
       <button disabled={saving} className={`${primary} sm:col-span-6 justify-self-start`}>{saving ? "Creating..." : "Create event"}</button>
+    </form>
+  );
+}
+
+function EditEvent({ event, onSaved }) {
+  const [title, setTitle] = useState(event.title);
+  const [heldAt, setHeldAt] = useState(event.heldAt.slice(0, 10));
+  const [saving, setSaving] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await updateEvent(event._id, { title, heldAt });
+      toast.success("Event updated");
+      onSaved();
+    } catch (err) {
+      toast.error(errMsg(err, "Couldn't update event"));
+      setSaving(false);
+    }
+  };
+  return (
+    <form onSubmit={submit} className="mt-3 flex flex-wrap gap-3">
+      <input aria-label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className={`${input} flex-1 min-w-48`} />
+      <input aria-label="Date" type="date" required value={heldAt} onChange={(e) => setHeldAt(e.target.value)} className={input} />
+      <button disabled={saving} className={primary}>{saving ? "Saving..." : "Save"}</button>
     </form>
   );
 }
@@ -143,7 +168,7 @@ function HeldScores({ event }) {
 function NewtonScores() {
   const [levels, setLevels] = useState([]);
   const [events, setEvents] = useState(null);
-  const [open, setOpen] = useState(null); // { id, view: "upload" | "held" }
+  const [open, setOpen] = useState(null); // { id, view: "upload" | "held" | "edit" }
   const toggle = (id, view) => setOpen(open?.id === id && open.view === view ? null : { id, view });
 
   const load = useCallback(async () => {
@@ -173,12 +198,16 @@ function NewtonScores() {
                   {open?.id === ev._id && open.view === "held" ? "Close" : `${ev.heldCount} waiting to join`}
                 </button>
               )}
+              <button onClick={() => toggle(ev._id, "edit")} className={ghost}>
+                {open?.id === ev._id && open.view === "edit" ? "Close" : "Edit"}
+              </button>
               <button onClick={() => toggle(ev._id, "upload")} className={ghost}>
                 {open?.id === ev._id && open.view === "upload" ? "Close" : "Upload scores"}
               </button>
             </div>
           </div>
           {open?.id === ev._id && open.view === "upload" && <UploadScores event={ev} onDone={load} />}
+          {open?.id === ev._id && open.view === "edit" && <EditEvent event={ev} onSaved={() => { setOpen(null); load(); }} />}
           {open?.id === ev._id && open.view === "held" && <HeldScores event={ev} />}
         </div>
       ))}

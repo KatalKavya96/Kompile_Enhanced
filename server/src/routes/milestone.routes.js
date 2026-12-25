@@ -9,6 +9,7 @@ import {
   submitNextLevel,
   getUserMilestones,
   createEvent,
+  updateEvent,
   listEvents,
   listHeldScores,
   recordScores,
@@ -30,6 +31,7 @@ adminMilestoneRouter.use(verifyJWT, requireRole("admin"), (req, res, next) => {
 });
 adminMilestoneRouter.route("/events").get(listEvents).post(createEvent);
 adminMilestoneRouter.post("/events/:eventId/scores", recordScores);
+adminMilestoneRouter.patch("/events/:eventId", updateEvent);
 adminMilestoneRouter.get("/events/:eventId/held", listHeldScores);
 adminMilestoneRouter.get("/submissions", listSubmissions);
 adminMilestoneRouter.post("/submissions/:id/approve", approveSubmission);

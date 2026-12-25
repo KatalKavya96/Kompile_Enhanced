@@ -5,11 +5,12 @@ import { CheckCircle2, Circle, Lock, Award, Clock, AlertTriangle } from "lucide-
 import { getMyMilestones, submitMilestone } from "../../api/milestones.api.js";
 import PageHeader from "../../components/PageHeader";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
+import { eventScoreText } from "../../lib/eventScore";
 import { milestoneColor } from "../../lib/milestoneColor";
 
 function formatValue(c) {
   if (c.unavailable) return "Not set up yet";
-  if (c.type === "event_score") return c.current == null ? "No score yet" : `Best ${c.current}% (need ${c.target}%)`;
+  if (c.type === "event_score") return eventScoreText(c);
   if (c.type === "peak_rating") return `${c.current ?? "-"} / ${c.target}`;
   return `${c.current ?? 0} / ${c.target ?? "-"}`;
 }
@@ -22,7 +23,7 @@ function Criterion({ c }) {
         <Icon size={16} className={c.met ? "text-success shrink-0" : "text-subtle-foreground shrink-0"} />
         <span className="text-sm text-foreground">{c.label}</span>
       </span>
-      <span className="text-sm text-muted-foreground text-right shrink-0">{formatValue(c)}</span>
+      <span className="text-sm text-muted-foreground text-right">{formatValue(c)}</span>
     </li>
   );
 }

@@ -45,16 +45,21 @@ async function sheetProgress(userIds, slugs) {
     );
 }
 
-// Best percentage per (level, kind) across all events: retests count the best.
-async function bestEventPercents(userIds) {
+// Best and average percentage per (level, kind) across all events. Retests
+// count the best; the average is only shown.
+async function eventPercents(userIds) {
   const rows = await EventScore.aggregate([
     { $match: { userId: { $in: userIds } } },
-    { $group: { _id: { userId: "$userId", level: "$level", kind: "$kind" }, best: { $max: "$percent" } } },
+    { $group: { _id: { userId: "$userId", level: "$level", kind: "$kind" }, best: { $max: "$percent" }, average: { $avg: "$percent" }, attempts: { $sum: 1 } } },
   ]);
   const byUser = new Map();
-  for (const { _id, best } of rows) {
-    const key = String(_id.userId);
-    byUser.set(key, { ...byUser.get(key), [`${_id.level}:${_id.kind}`]: best });
+  for (const { _id, best, average, attempts } of rows) {
+    const id = String(_id.userId);
+    const key = `${_id.level}:${_id.kind}`;
+    const entry = byUser.get(id) || { best: {}, attempts: {} };
+    entry.best[key] = best;
+    entry.attempts[key] = { average: Math.round(average * 100) / 100, attempts };
+    byUser.set(id, entry);
   }
   return byUser;
 }
@@ -87,7 +92,7 @@ export async function evaluateManyMilestones(users) {
       .select("userId handle stats.totalQuestions peakRating lastSyncedAt")
       .lean(),
     sheetProgress(ids, slugs),
-    bestEventPercents(ids),
+    eventPercents(ids),
     MilestoneAward.find({ userId: { $in: ids } }).select("userId level awardedAt").sort({ level: 1 }).lean(),
   ]);
   const profileOf = new Map(profiles.map((p) => [String(p.userId), p]));
@@ -97,12 +102,13 @@ export async function evaluateManyMilestones(users) {
     const id = String(user._id);
     const leetcode = leetcodeFacts(user, profileOf.get(id));
     const awards = (awardsOf.get(id) || []).map(({ _id, level, awardedAt }) => ({ _id, level, awardedAt }));
-    const bestEventPercent = percents.get(id) || {};
+    const { best: bestEventPercent = {}, attempts: eventAttempts } = percents.get(id) || {};
     const result = evaluateMilestones({
       levels,
       leetcode,
       sheets: sheetsOf(id),
       bestEventPercent,
+      eventAttempts,
       awardedLevels: awards.map((a) => a.level),
     });
     return [id, { ...result, leetcode, awards, bestEventPercent }];

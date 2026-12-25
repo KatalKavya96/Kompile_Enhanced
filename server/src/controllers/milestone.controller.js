@@ -93,29 +93,51 @@ export const getUserMilestones = asyncHandler(async (req, res) => {
 
 // ---------------- Admins ----------------
 
+function eventDetails({ title, heldAt }) {
+  if (typeof title !== "string" || !title.trim() || title.trim().length > 120) {
+    throw new ApiError(400, "Title is required (up to 120 characters)");
+  }
+  const date = typeof heldAt === "string" ? new Date(heldAt) : new Date(NaN);
+  if (Number.isNaN(date.getTime())) throw new ApiError(400, "A valid date is required");
+  return { title: title.trim(), heldAt: date };
+}
+
 export const createEvent = asyncHandler(async (req, res) => {
   const { level, kind, title, heldAt, maxScore } = req.body ?? {};
   const levels = await getMilestoneLevels();
   if (!levels.some((l) => l.level === Number(level))) throw new ApiError(400, "Unknown milestone level");
   if (!["contest", "mock"].includes(kind)) throw new ApiError(400, "Kind must be contest or mock");
-  if (typeof title !== "string" || !title.trim() || title.trim().length > 120) {
-    throw new ApiError(400, "Title is required (up to 120 characters)");
-  }
-  const date = new Date(heldAt);
-  if (Number.isNaN(date.getTime())) throw new ApiError(400, "A valid date is required");
+  const details = eventDetails({ title, heldAt });
   const max = Number(maxScore);
   if (!Number.isFinite(max) || max < 1) throw new ApiError(400, "Max score must be 1 or more");
 
   const event = await MilestoneEvent.create({
     level: Number(level),
     kind,
-    title: title.trim(),
-    heldAt: date,
+    ...details,
     maxScore: max,
     createdBy: req.user._id,
   });
   await recordAudit({ req, action: "milestone.event.create", targetType: "milestoneEvent", targetId: event._id, after: event.toObject() });
   return res.status(201).json(new ApiResponse(201, { event }, "Event created"));
+});
+
+// Only the title and date can change. The level, kind and maximum score are
+// what the recorded percentages were worked out from.
+export const updateEvent = asyncHandler(async (req, res) => {
+  if (!isId(req.params.eventId)) throw new ApiError(400, "Invalid event id");
+  const details = eventDetails(req.body ?? {});
+  const before = await MilestoneEvent.findByIdAndUpdate(req.params.eventId, { $set: details }).lean();
+  if (!before) throw new ApiError(404, "Event not found");
+  await recordAudit({
+    req,
+    action: "milestone.event.change",
+    targetType: "milestoneEvent",
+    targetId: before._id,
+    before: { title: before.title, heldAt: before.heldAt },
+    after: details,
+  });
+  return res.status(200).json(new ApiResponse(200, { event: { ...before, ...details } }, "Event updated"));
 });
 
 export const listEvents = asyncHandler(async (req, res) => {

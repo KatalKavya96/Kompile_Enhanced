@@ -5,6 +5,7 @@
 //   leetcode: { verified, totalQuestions, peakRating },
 //   sheets: { [slug]: { done, total } },
 //   bestEventPercent: { "<level>:<kind>": percent },   // best attempt
+//   eventAttempts: { "<level>:<kind>": { average, attempts } }, // for display only
 //   awardedLevels: [1, 2],
 // }
 export function evaluateCriterion(c, input, level) {
@@ -24,8 +25,9 @@ export function evaluateCriterion(c, input, level) {
       return { current: s.done, target: s.total, met: s.done >= s.total };
     }
     case "event_score": {
-      const current = input.bestEventPercent?.[`${level}:${c.eventKind}`] ?? null;
-      return { current, target: c.minPercent, met: current != null && current >= c.minPercent };
+      const key = `${level}:${c.eventKind}`;
+      const current = input.bestEventPercent?.[key] ?? null;
+      return { ...input.eventAttempts?.[key], current, target: c.minPercent, met: current != null && current >= c.minPercent };
     }
     default:
       return { current: null, target: null, met: false, unavailable: true };

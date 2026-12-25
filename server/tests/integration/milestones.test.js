@@ -102,7 +102,23 @@ describe("full milestone flow", () => {
     await aAgent.post(`/api/v1/admin/milestones/events/${retest}/scores`).send({ scores: [{ email: s.email, score: 40 }] });
     const me = (await (await loginAs(app, s)).get("/api/v1/milestones/me")).body.data;
     expect(me.canSubmit).toBe(true);
-    expect(me.levels[0].criteria.find((c) => c.type === "event_score").current).toBe(75);
+    expect(me.levels[0].criteria.find((c) => c.type === "event_score")).toMatchObject({ current: 75, average: 57.5, attempts: 2, met: true });
+    const shown = await request(app).get(`/api/v1/milestones/user/${s.username}`);
+    expect(shown.status).toBe(200);
+    expect(shown.text).not.toMatch(/average|percent/i);
+  });
+
+  it("lets an admin correct an event's title and date, and nothing else", async () => {
+    const aAgent = await loginAs(app, await admin());
+    const url = `/api/v1/admin/milestones/events/${await newtonEvent(aAgent)}`;
+    expect((await aAgent.patch(url).send({ title: "M1 contest 1" })).status).toBe(400);
+    const res = await aAgent.patch(url).send({ title: " M1 contest 1 ", heldAt: "2026-11-20", maxScore: 5, level: 2 });
+    expect(res.status).toBe(200);
+    const [event] = (await aAgent.get("/api/v1/admin/milestones/events")).body.data.events;
+    expect(event).toMatchObject({ title: "M1 contest 1", heldAt: "2026-11-20T00:00:00.000Z", maxScore: 100, level: 1 });
+    expect(await AuditLog.countDocuments({ action: "milestone.event.change" })).toBe(1);
+    const sAgent = await loginAs(app, await student());
+    expect((await sAgent.patch(url).send({ title: "x", heldAt: "2026-11-20" })).status).toBe(403);
   });
 
   it("refuses approval if a score was corrected below the cut-off after submitting", async () => {
