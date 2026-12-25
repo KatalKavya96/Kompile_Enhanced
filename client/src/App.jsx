@@ -245,7 +245,8 @@ function App() {
             element={<CompanyDashboard />}
           />
           <Route path="bookmarks" element={<Bookmarks />} />
-          <Route path="assignments" element={<Assignments />} />
+          <Route path="assignments" element={<Assignments key="dsa-space" section="dsa-space" />} />
+          <Route path="juspay-oa" element={<Assignments key="juspay-oa" section="juspay-oa" />} />
           <Route path="milestones" element={<Milestones />} />
           <Route path="resources" element={<Resources />} />
           <Route path="admin" element={<AdminRoute><AdminConsole /></AdminRoute>} />

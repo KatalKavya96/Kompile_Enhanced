@@ -3,6 +3,9 @@ import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { AlertTriangle, BadgeCheck, ChevronDown, ExternalLink, RefreshCw } from "lucide-react";
 import { checkLeetcodeSolves, getAssignments, setProblemProgress } from "../../api/assignments.api.js";
+import { inSection, tally } from "../../lib/assignments";
+import Countdown from "../../components/juspay/Countdown";
+import { DRIVE_LABEL, JUSPAY_PATH } from "../../lib/juspay";
 import PageHeader from "../../components/PageHeader";
 import QuestionCompletionCheckbox from "../../components/workspace/sheetsDash/QuestionCompletionCheckbox";
 
@@ -116,7 +119,11 @@ function Assignment({ assignment, open, savingKey, onToggle }) {
   );
 }
 
-export default function Assignments() {
+const isDirect = (p) => p.priority === "direct";
+
+// The Assignments and Juspay OA tabs. Each problem is on one of them only, and
+// each says how many problems asked in a Juspay OA are on the other.
+export default function Assignments({ section }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
@@ -163,12 +170,25 @@ export default function Assignments() {
       : <div className="text-muted-foreground">Loading assignments...</div>;
   }
 
-  const { summary: { all, direct }, assignments, leetcodeVerified } = data;
-  const latest = assignments.filter((a) => a.date).at(-1)?.slug;
+  const { leetcodeVerified } = data;
+  const isJuspay = section === "juspay-oa";
+  const dsaSpace = inSection(data.assignments, "dsa-space");
+  const juspay = inSection(data.assignments, "juspay-oa");
+  const assignments = isJuspay ? juspay : dsaSpace;
+  const all = tally(assignments);
+  // Juspay OA opens at the first unfinished set, Assignments at the newest session.
+  const openSlug = isJuspay
+    ? (juspay.find((a) => a.problems.some((p) => !p.completed)) ?? juspay[0])?.slug
+    : dsaSpace.filter((a) => a.date).at(-1)?.slug;
+  const elsewhere = tally(isJuspay ? dsaSpace : juspay, isDirect);
 
   return (
     <div className="flex flex-col gap-6 text-foreground">
-      <PageHeader title="Assignments" text="Start with the ones asked in a Juspay OA.">
+      <PageHeader
+        title={isJuspay ? "Juspay OA" : "Assignments"}
+        text={isJuspay ? `Juspay drive: ${DRIVE_LABEL}.` : "Start with the ones asked in a Juspay OA."}
+      >
+        {isJuspay && <Countdown />}
         {leetcodeVerified && (
           <button
             type="button"
@@ -193,8 +213,18 @@ export default function Assignments() {
       )}
 
       <div className="grid gap-6 sm:grid-cols-2">
-        <Stat label="Asked in a Juspay OA" {...direct} note="Solve these first." />
-        <Stat label="All problems" {...all} note={`${all.verified} confirmed by LeetCode. Optional ones aren't counted.`} />
+        <Stat
+          label={isJuspay ? "On this page" : "All problems"}
+          {...all}
+          note={`${all.verified} confirmed by LeetCode.${isJuspay ? "" : " Optional ones aren't counted."}`}
+        />
+        <Stat
+          label={isJuspay ? "Also asked in a Juspay OA" : "More asked in a Juspay OA"}
+          {...elsewhere}
+          note={isJuspay
+            ? <>In your DSA Space sessions. <Link to="/workspace/assignments" className="text-brand underline">Open Assignments</Link></>
+            : <>Mock OA 1, the OA Problem Set and the Hackathon Set. <Link to={JUSPAY_PATH} className="text-brand underline">Open Juspay OA</Link></>}
+        />
       </div>
 
       <p className="text-sm text-muted-foreground">
@@ -203,7 +233,7 @@ export default function Assignments() {
       </p>
 
       {assignments.map((a) => (
-        <Assignment key={a.slug} assignment={a} open={a.slug === latest} savingKey={savingKey} onToggle={toggle} />
+        <Assignment key={a.slug} assignment={a} open={a.slug === openSlug} savingKey={savingKey} onToggle={toggle} />
       ))}
     </div>
   );
