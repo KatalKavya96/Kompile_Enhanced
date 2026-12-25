@@ -109,6 +109,28 @@ describe("pod leaderboards", () => {
     expect(board.data.entries[0]).toMatchObject({ username: m2.username, milestone: 2, badge: { level: 2, name: "Milestone 2" } });
   });
 
+  it("puts the same batch rank on a profile as the leaderboard, for signed-in viewers only", async () => {
+    const top = await ranked({ questions: 50 });
+    await MilestoneAward.create({ userId: top._id, level: 1 });
+    const tied = [await ranked({ questions: 200 }), await ranked({ questions: 200 })];
+    const last = await ranked({ questions: 10 });
+    await ranked({ questions: 900, year: 2028 });
+    const noBatch = await ranked({ questions: 1, year: undefined });
+    await noBatch.updateOne({ $unset: { "education.graduationYear": 1 } });
+    const agent = await loginAs(app, last);
+    const rankOf = async (user, viewer = agent) => (await viewer.get(`/api/v1/milestones/user/${user.username}`)).body.data.batchRank;
+
+    const { data } = await get(agent, "?year=2027");
+    expect(data.entries).toHaveLength(4);
+    for (const e of data.entries) expect(await rankOf(e)).toEqual({ rank: e.rank, total: 4 });
+    expect((await rankOf(tied[0])).rank).toBe(2);
+    expect((await rankOf(last)).rank).toBe(4);
+    expect(await rankOf(noBatch)).toBeNull();
+    expect(await rankOf(top, request(app))).toBeUndefined();
+    const fresh = await loginAs(app, await createUser({ onboardingCompletedAt: null }));
+    expect(await rankOf(top, fresh)).toBeUndefined();
+  });
+
   it("tags LCC admins, and nobody can tag themselves", async () => {
     const admin = await ranked({ questions: 10, role: "admin" });
     const student = await ranked({ questions: 20 });

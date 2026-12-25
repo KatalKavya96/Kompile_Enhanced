@@ -12,12 +12,13 @@ const BATCH = 200;
 function NewEventForm({ levels, onCreated }) {
   const [form, setForm] = useState({ level: "1", kind: "contest", title: "", heldAt: "", maxScore: "100" });
   const [saving, setSaving] = useState(false);
+  const isOa = form.level === "oa";
   const set = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await createEvent({ ...form, level: Number(form.level), maxScore: Number(form.maxScore) });
+      await createEvent({ ...form, level: isOa ? null : Number(form.level), kind: isOa ? "oa" : form.kind, maxScore: Number(form.maxScore) });
       toast.success("Event created");
       setForm((f) => ({ ...f, title: "", heldAt: "" }));
       onCreated();
@@ -29,15 +30,18 @@ function NewEventForm({ levels, onCreated }) {
   };
   return (
     <form onSubmit={submit} className={`${card} grid gap-5 sm:grid-cols-6`}>
-      <h3 className="sm:col-span-6 font-semibold">New Newton contest or mock</h3>
-      <select name="level" value={form.level} onChange={set} className={input}>
+      <h3 className="sm:col-span-6 font-semibold">New contest or mock</h3>
+      <select name="level" aria-label="What it is for" value={form.level} onChange={set} className={`${input} ${isOa ? "sm:col-span-2" : ""}`}>
         {levels.map((l) => <option key={l.level} value={l.level}>{l.name}</option>)}
+        <option value="oa">OA mock, no milestone</option>
       </select>
-      <select name="kind" value={form.kind} onChange={set} className={input}>
-        <option value="contest">Contest</option>
-        <option value="mock">Mock</option>
-      </select>
-      <input name="title" required maxLength={120} placeholder="Title, e.g. M1 contest (retest)" value={form.title} onChange={set} className={`${input} sm:col-span-2`} />
+      {!isOa && (
+        <select name="kind" aria-label="Contest or mock" value={form.kind} onChange={set} className={input}>
+          <option value="contest">Contest</option>
+          <option value="mock">Mock</option>
+        </select>
+      )}
+      <input name="title" required maxLength={120} placeholder={isOa ? "Title, e.g. OA 1" : "Title, e.g. M1 contest (retest)"} value={form.title} onChange={set} className={`${input} sm:col-span-2`} />
       <input name="heldAt" type="date" title="Date, or empty until it is confirmed" value={form.heldAt} onChange={set} className={input} />
       <input name="maxScore" type="number" min="1" required value={form.maxScore} onChange={set} className={input} title="Maximum score" />
       <button disabled={saving} className={`${primary} sm:col-span-6 justify-self-start`}>{saving ? "Creating..." : "Create event"}</button>
@@ -224,7 +228,7 @@ function Results({ event, passMark }) {
     <div className="mt-3 text-sm">
       {passMark != null && <p className="font-semibold">{passed} of {results.length} passed</p>}
       <p className="text-subtle-foreground">
-        Highest and average cover every attempt at this level.
+        Highest and average cover {event.kind === "oa" ? "every OA mock" : "every attempt at this level"}.
         {event.heldCount > 0 && ` ${event.heldCount} haven't joined yet, so check those emails for typos.`}
       </p>
       <ul className="mt-2 max-h-96 overflow-y-auto">
@@ -275,8 +279,8 @@ function NewtonScores() {
           <div className="flex flex-wrap justify-between items-center gap-2">
             <div>
               <p className="font-semibold">{ev.title}</p>
-              <p className="text-xs text-subtle-foreground">Milestone {ev.level} · {ev.kind} · {ev.heldAt ? new Date(ev.heldAt).toLocaleDateString() : "date to be confirmed"} · out of {ev.maxScore} · {ev.resultsFinal ? "all results in" : "more results to come"}</p>
-              <p className="mt-1 text-sm font-semibold">{passMarkOf(ev) == null ? `Doesn't count towards Milestone ${ev.level}` : `Pass mark ${passMarkOf(ev)}%`}</p>
+              <p className="text-xs text-subtle-foreground">{ev.kind === "oa" ? "OA mock" : `Milestone ${ev.level} · ${ev.kind}`} · {ev.heldAt ? new Date(ev.heldAt).toLocaleDateString() : "date to be confirmed"} · out of {ev.maxScore} · {ev.resultsFinal ? "all results in" : "more results to come"}</p>
+              <p className="mt-1 text-sm font-semibold">{passMarkOf(ev) == null ? `Doesn't count towards ${ev.kind === "oa" ? "any milestone" : `Milestone ${ev.level}`}` : `Pass mark ${passMarkOf(ev)}%`}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {ev.scoreCount + ev.heldCount > 0 && (

@@ -12,13 +12,14 @@ import {
   MilestoneAward,
 } from "../models/milestone.models.js";
 import { earnedLevels, evaluateUserMilestones, getMilestoneLevels, studentEvents } from "../services/milestone.service.js";
+import { scoreSections } from "../services/milestone.evaluator.js";
 import { applyHeldScores, scorePercent } from "../services/heldScore.service.js";
 import { eventResults } from "../services/eventResults.service.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { normalizeEnrollmentNo } from "../utils/enrollment.js";
 import { isAllowedEmail } from "../utils/email-domain.js";
 import { recordAudit, recordAudits } from "../utils/audit.js";
-import { clearRankingsCache } from "../services/rankings.service.js";
+import { batchRank, clearRankingsCache } from "../services/rankings.service.js";
 
 const MAX_SCORES_PER_REQUEST = 200;
 const isId = (v) => typeof v === "string" && mongoose.isValidObjectId(v);
@@ -79,22 +80,29 @@ export const submitNextLevel = asyncHandler(async (req, res) => {
     .json(new ApiResponse(201, { submission }, `Milestone ${level} sent for review`));
 });
 
-// What anyone can see: the actual milestone and awards. The predicted
-// milestone stays private to the student and admins.
+// What anyone can see: the actual milestone and awards. The batch rank is for
+// those who can open the leaderboard, which shows the same thing. The predicted
+// milestone and every score stay private to the student and admins.
 export const getUserMilestones = asyncHandler(async (req, res) => {
   const username = String(req.params.username || "").toLowerCase();
   const user = await User.findOne({ username }).select("_id connectedPlatforms").lean();
   if (!user) throw new ApiError(404, "User not found");
-  const evaluation = await evaluateUserMilestones(user);
   const isSelf = req.user && String(req.user._id) === String(user._id);
   const isAdmin = req.user?.role === "admin";
+  if (isSelf) await applyHeldScores(req.user);
+  const evaluation = await evaluateUserMilestones(user);
   const actualLevel = evaluation.levels.find((l) => l.level === evaluation.actual);
   const data = {
     actual: evaluation.actual,
     badge: actualLevel ? { level: actualLevel.level, name: actualLevel.name, color: actualLevel.color } : null,
     awards: evaluation.awards.map(({ level, awardedAt }) => ({ level, awardedAt })),
   };
-  if (isSelf || isAdmin) data.predicted = evaluation.predicted;
+  if (isAdmin || req.user?.onboardingCompletedAt) data.batchRank = await batchRank(user._id);
+  if (isSelf || isAdmin) {
+    res.set("Cache-Control", "private, no-store");
+    data.predicted = evaluation.predicted;
+    data.scores = scoreSections(await studentEvents(user._id, evaluation), evaluation.levels);
+  }
   return res.status(200).json(new ApiResponse(200, data, "Milestones"));
 });
 
@@ -140,15 +148,15 @@ function eventDetails({ title, heldAt, resultsFinal }) {
 
 export const createEvent = asyncHandler(async (req, res) => {
   const { level, kind, title, heldAt, resultsFinal, maxScore } = req.body ?? {};
+  if (!["contest", "mock", "oa"].includes(kind)) throw new ApiError(400, "Kind must be contest, mock or oa");
   const levels = await getMilestoneLevels();
-  if (!levels.some((l) => l.level === Number(level))) throw new ApiError(400, "Unknown milestone level");
-  if (!["contest", "mock"].includes(kind)) throw new ApiError(400, "Kind must be contest or mock");
+  if (kind !== "oa" && !levels.some((l) => l.level === Number(level))) throw new ApiError(400, "Unknown milestone level");
   const details = eventDetails({ title, heldAt, resultsFinal });
   const max = Number(maxScore);
   if (!Number.isFinite(max) || max < 1) throw new ApiError(400, "Max score must be 1 or more");
 
   const event = await MilestoneEvent.create({
-    level: Number(level),
+    level: kind === "oa" ? null : Number(level),
     kind,
     ...details,
     maxScore: max,

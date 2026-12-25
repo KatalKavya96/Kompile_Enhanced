@@ -35,10 +35,13 @@ const milestoneLevelSchema = new Schema(
 export const MilestoneLevel = mongoose.model("MilestoneLevel", milestoneLevelSchema);
 
 // ---- Newton events and scores ------------------------------------------
+// An OA mock ("oa") belongs to no milestone, so its level is null. No criterion
+// can ask for that kind, which is what keeps it from counting towards one.
+const levelUnlessOa = { type: Number, min: 1, default: null, required: function () { return this.kind !== "oa"; } };
 const milestoneEventSchema = new Schema(
   {
-    level: { type: Number, required: true, min: 1 },
-    kind: { type: String, enum: ["contest", "mock"], required: true },
+    level: levelUnlessOa,
+    kind: { type: String, enum: ["contest", "mock", "oa"], required: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     heldAt: { type: Date, default: null }, // null while the date isn't confirmed
     // False while more scores may still come, so a student without one is told
@@ -58,8 +61,8 @@ const eventScoreSchema = new Schema(
   {
     eventId: { type: Schema.Types.ObjectId, ref: "MilestoneEvent", required: true },
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    level: { type: Number, required: true },
-    kind: { type: String, enum: ["contest", "mock"], required: true },
+    level: levelUnlessOa,
+    kind: { type: String, enum: ["contest", "mock", "oa"], required: true },
     score: { type: Number, required: true, min: 0 },
     percent: { type: Number, required: true, min: 0, max: 100 },
     enteredBy: { type: Schema.Types.ObjectId, ref: "User" },

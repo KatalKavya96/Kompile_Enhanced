@@ -97,6 +97,19 @@ export async function loadRows({ userIds = null, verifiedOnly = false } = {}) {
   return rows;
 }
 
+// A student's place among everyone in the same batch, in the leaderboard's
+// default order. It reads the leaderboard's saved rows, so opening a profile
+// doesn't rank the pod again. Null without a batch or a confirmed account.
+export async function batchRank(userId) {
+  const { rows } = await everyone();
+  const me = rows.find((r) => String(r.userId) === String(userId));
+  if (me?.graduationYear == null) return null;
+  const { value, tiebreak } = RANKING_METRICS.milestone;
+  const batch = rows.filter((r) => r.graduationYear === me.graduationYear);
+  const ahead = batch.filter((r) => value(r) > value(me) || (value(r) === value(me) && tiebreak(r) > tiebreak(me)));
+  return { rank: ahead.length + 1, total: batch.length };
+}
+
 export async function getRankings({
   metric = "milestone",
   year = null,
