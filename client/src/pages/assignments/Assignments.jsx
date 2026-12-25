@@ -1,22 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { AlertTriangle, BadgeCheck, ChevronDown, ExternalLink, RefreshCw } from "lucide-react";
+import { AlertTriangle, BadgeCheck, ChevronDown, RefreshCw } from "lucide-react";
 import { checkLeetcodeSolves, getAssignments, setProblemProgress } from "../../api/assignments.api.js";
-import { inSection, tally } from "../../lib/assignments";
+import { DIFFICULTY, PRIORITY, inSection, tally } from "../../lib/assignments";
+import OutLink from "../../components/assignments/OutLink";
 import Countdown from "../../components/juspay/Countdown";
 import { DRIVE_LABEL, JUSPAY_PATH } from "../../lib/juspay";
 import PageHeader from "../../components/PageHeader";
 import QuestionCompletionCheckbox from "../../components/workspace/sheetsDash/QuestionCompletionCheckbox";
 
 const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand";
-
-const PRIORITY = {
-  direct: { label: "Asked in Juspay OA", className: "text-brand" },
-  variation: { label: "Juspay variation", className: "text-foreground/85" },
-  practice: { label: "Practice", className: "text-muted-foreground" },
-};
-const DIFFICULTY = { easy: "text-success", medium: "text-warning", hard: "text-destructive" };
 
 // "2026-12-25" is a calendar day in India, so it is shown as is in any time zone.
 const day = (date) =>
@@ -41,21 +35,6 @@ function Stat({ label, done, total, note }) {
       <div className="mt-4 flex"><ProgressBar done={done} total={total} /></div>
       <p className="mt-3 text-xs text-muted-foreground">{note}</p>
     </div>
-  );
-}
-
-function OutLink({ link, title, strong }) {
-  return (
-    <a
-      href={link.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`${link.label} for ${title}`}
-      className={`inline-flex items-center gap-1 rounded px-1 py-1 text-xs hover:text-brand ${focusClass} ${strong ? "font-semibold text-foreground" : "text-muted-foreground"}`}
-    >
-      {link.label}
-      {strong && <ExternalLink size={12} aria-hidden="true" />}
-    </a>
   );
 }
 

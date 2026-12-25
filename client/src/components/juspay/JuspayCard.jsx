@@ -7,8 +7,9 @@ import { DRIVE_LABEL, JUSPAY_PATH, driveIsOver } from "../../lib/juspay";
 import Countdown from "./Countdown";
 import GoldRing from "./GoldRing";
 
-// Sends students to the Juspay OA tab until the drive is over.
-export default function JuspayCard() {
+// Sends students to the Juspay OA tab until the drive is over. A new `version`
+// makes it count the solved problems again.
+export default function JuspayCard({ version = 0 }) {
   const over = driveIsOver();
   const [count, setCount] = useState(null);
 
@@ -20,7 +21,7 @@ export default function JuspayCard() {
       .then(({ assignments }) => { if (active) setCount(tally(inSection(assignments, "juspay-oa"))); })
       .catch(() => {});
     return () => { active = false; };
-  }, [over]);
+  }, [over, version]);
 
   if (over) return null;
   const allDone = count && count.done === count.total;

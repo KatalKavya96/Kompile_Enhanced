@@ -10,6 +10,8 @@ const { default: app } = await import("../../src/app.js");
 const { fetchRecentLeetcodeAccepted } = await import("../../src/services/leetcode.service.js");
 const { syncPlatform } = await import("../../src/services/profileSync.service.js");
 const { assignments, requiredKeys } = await import("../../src/config/assignments.js");
+const { AssignmentProgress } = await import("../../src/models/assignmentProgress.models.js");
+const { PlatformProfile } = await import("../../src/models/user.models.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
 
 beforeAll(() => connectTestDb("assignments"));
@@ -115,5 +117,60 @@ describe("assignment progress", () => {
     const { students } = (await admin.get("/api/v1/admin/assignments")).body.data;
     expect(students.map((s) => [s.name, s.all.done, s.direct.done])).toEqual([["Behind", 0, 0], ["Ahead", 1, 1]]);
     expect(students[1].assignments["dsa-space-6"]).toEqual({ done: 1, verified: 0, total: 6 });
+  });
+});
+
+describe("do this today", () => {
+  const today = async (agent) => (await agent.get(`${API}/today`)).body.data;
+  const DAY = 24 * 60 * 60 * 1000;
+  const solveDaysAgo = (user, key, days, verified) =>
+    AssignmentProgress.create({ _id: user._id, solved: { [key]: { at: new Date(Date.now() - days * DAY), verified } } });
+
+  it("keeps the day's three when one is solved, and shows it as done", async () => {
+    const agent = await loginAs(app, await student());
+    const before = await today(agent);
+    expect(before.problems).toHaveLength(3);
+    expect(before.leetcodeVerified).toBe(true);
+    await agent.put(`${API}/problems/${before.problems[0].key}`).send({ completed: true });
+    const after = await today(agent);
+    expect(after.problems.map((p) => p.key)).toEqual(before.problems.map((p) => p.key));
+    expect(after.problems.map((p) => p.done)).toEqual([true, false, false]);
+  });
+
+  it("starts from the weakest LeetCode topic", async () => {
+    const user = await student();
+    const strong = ["Graph", "Tree", "Binary Search", "Prefix Sum", "Sliding Window", "Dynamic Programming", "String", "Matrix", "Math"];
+    await PlatformProfile.create({
+      userId: user._id, platform: "leetcode", handle: "Asha_LC", lastSyncedAt: new Date(),
+      topicAnalysis: [...strong.map((topic) => ({ topic, count: 50 })), { topic: "Design", count: 2 }],
+    });
+    const { problems } = await today(await loginAs(app, user));
+    expect(problems[0]).toMatchObject({ topic: "Design", topicSolved: 2, kind: "new", assignment: { title: "DSA Space 4", section: "dsa-space" } });
+  });
+
+  it("brings a solved problem back, and lets the student tick and untick the revision", async () => {
+    const user = await student();
+    await solveDaysAgo(user, PORTAL, 4, false);
+    const agent = await loginAs(app, user);
+    const revision = async () => (await today(agent)).problems.find((p) => p.kind === "revise");
+    expect(await revision()).toMatchObject({ key: PORTAL, done: false, revision: { number: 1, of: 3, daysAgo: 4 } });
+    const url = `${API}/problems/${PORTAL}/revision`;
+    expect((await agent.put(url).send({ done: true })).body.data).toEqual({ done: true });
+    expect(await revision()).toMatchObject({ done: true, revision: { number: 1, daysAgo: 4 } });
+    expect((await agent.put(url).send({ done: false })).body.data).toEqual({ done: false });
+    expect((await agent.put(url).send({ done: "yes" })).status).toBe(400);
+    expect((await agent.put(`${API}/problems/lc-two-sum/revision`).send({ done: true })).status).toBe(404);
+  });
+
+  it("marks a revision done when the problem is solved on LeetCode again", async () => {
+    const user = await student();
+    await solveDaysAgo(user, LC, 3, true);
+    const agent = await loginAs(app, user);
+    expect((await today(agent)).problems[2]).toMatchObject({ key: LC, done: false });
+    const again = [{ id: "3", titleSlug: "contiguous-array", timestamp: String(Math.floor(Date.now() / 1000)) }];
+    fetchRecentLeetcodeAccepted.mockResolvedValueOnce(again).mockResolvedValueOnce(again);
+    expect((await agent.post(`${API}/check`)).body.data).toEqual({ confirmed: 1 });
+    expect((await today(agent)).problems[2]).toMatchObject({ key: LC, done: true });
+    expect((await agent.post(`${API}/check`)).body.data).toEqual({ confirmed: 0 });
   });
 });
