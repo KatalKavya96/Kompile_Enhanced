@@ -1,4 +1,5 @@
 import { useContext, useState } from "react";
+import Announcements from "../../components/Announcements";
 import TodayCard from "../../components/assignments/TodayCard";
 import JuspayCard from "../../components/juspay/JuspayCard";
 import MyWorkspace from "../../components/workspace/MyWorkspace";
@@ -12,6 +13,7 @@ export default function WorkspaceHome() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title={firstName ? `Hi, ${firstName}` : "Home"} />
+      <Announcements />
       <JuspayCard version={solvedVersion} />
       <TodayCard onChange={() => setSolvedVersion((v) => v + 1)} />
       <MyWorkspace />

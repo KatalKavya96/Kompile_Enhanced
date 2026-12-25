@@ -14,6 +14,12 @@ import {
   getSystemChecks,
 } from "../controllers/admin.controller.js";
 import { getAssignmentReport } from "../controllers/assignment.controller.js";
+import {
+  createAnnouncement,
+  deleteAnnouncement,
+  listAllAnnouncements,
+  updateAnnouncement,
+} from "../controllers/announcement.controller.js";
 
 const router = Router();
 router.use(verifyJWT, requireRole("admin"));
@@ -28,6 +34,8 @@ router.get("/students/not-joined", listNotJoined);
 router.get("/students/:id", getStudent);
 router.put("/students/:id/leetcode", setStudentLeetcode);
 router.get("/assignments", getAssignmentReport);
+router.route("/announcements").get(listAllAnnouncements).post(createAnnouncement);
+router.route("/announcements/:id").patch(updateAnnouncement).delete(deleteAnnouncement);
 router.put("/roster", uploadRoster);
 router.delete("/roster/:email", removeFromRoster);
 router.get("/setup", getSystemChecks);

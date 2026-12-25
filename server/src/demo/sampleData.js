@@ -5,6 +5,7 @@ import { ContestEvent } from "../models/contestEvent.models.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { Resource } from "../models/resource.models.js";
 import { EventScore, MilestoneAward, MilestoneEvent, MilestoneSubmission } from "../models/milestone.models.js";
+import { Announcement } from "../models/announcement.models.js";
 import { Sheet } from "../models/sheet.models.js";
 import { SheetQuestion } from "../models/sheetQuestion.models.js";
 import { AssignmentProgress } from "../models/assignmentProgress.models.js";
@@ -174,6 +175,7 @@ export async function addSampleStudents() {
     await Resource.create({
       category: "external", title: "LeetCode Top Interview 150", url: "https://leetcode.com/studyplan/top-interview-150/", createdBy: admin._id,
     });
+    await Announcement.create({ text: "OA 3 is on Saturday at 10 AM (sample).\nKeep your student ID with you.", createdBy: admin._id });
     await ContestEvent.insertMany(
       [["leetcode.com", "Weekly Contest (sample)", 2], ["codeforces.com", "Codeforces Round (sample)", 4], ["codechef.com", "Starters (sample)", 6]]
         .map(([resource, event, days], i) => {
