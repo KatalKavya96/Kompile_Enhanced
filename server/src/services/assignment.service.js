@@ -1,7 +1,7 @@
 import { User } from "../models/user.models.js";
 import { AssignmentProgress } from "../models/assignmentProgress.models.js";
 import { RosterEntry } from "../models/roster.models.js";
-import { assignments, findProblem, requiredKeys } from "../config/assignments.js";
+import { ASSIGNMENT_TYPES, assignments, findProblem, requiredKeys } from "../config/assignments.js";
 import { sameHandle } from "../utils/handles.js";
 
 const requiredDirect = [...requiredKeys].filter((key) => findProblem(key).priority === "direct");
@@ -21,6 +21,7 @@ export async function studentAssignments(userId) {
   const solved = await solvedBy(userId);
   return {
     summary: summaryOf(solved),
+    types: ASSIGNMENT_TYPES,
     assignments: assignments.map(({ problems, ...assignment }) => ({
       ...assignment,
       problems: problems.map((p) => ({
