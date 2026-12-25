@@ -105,54 +105,42 @@ export default function CompanyDashboard() {
   };
 
   return (
-    <div className="space-y-8 w-full max-w-[1400px]">
-      {company && <CompanyHero company={company} />}
-
-      <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-3xl font-black text-foreground tracking-tight">
-              Questions
-            </h2>
-            <p className="text-subtle-foreground font-medium">
-              Practice most frequent {company?.name ?? ""} questions
-            </p>
-          </div>
-          <div className="flex items-center gap-4 text-xs font-bold">
+    <div className="flex flex-col gap-6 text-foreground">
+      {company && (
+        <CompanyHero company={company}>
+          <div className="flex flex-wrap items-center gap-3 text-xs font-bold">
             <span className="text-brand bg-brand/10 px-3 py-1.5 rounded-full border border-brand/20">
               UPDATED WEEKLY
             </span>
             <span className="text-muted-foreground bg-foreground/5 px-3 py-1.5 rounded-full border border-border">
-              {loading ? "…" : `${company?.totalQuestions ?? questions.length}+ TOTAL`}
+              {loading ? "…" : `${company.totalQuestions ?? questions.length}+ TOTAL`}
             </span>
-            {company && (
-              <span className="text-success bg-success/10 px-3 py-1.5 rounded-full border border-success/20">
-                {company.solvedCount ?? 0} / {company.totalQuestions ?? 0} SOLVED
-              </span>
-            )}
+            <span className="text-success bg-success/10 px-3 py-1.5 rounded-full border border-success/20">
+              {company.solvedCount ?? 0} / {company.totalQuestions ?? 0} SOLVED
+            </span>
           </div>
-        </div>
+        </CompanyHero>
+      )}
 
-        {!loading && (
-          <QuestionsTable
-            data={questions}
-            onToggle={handleToggle}
-            difficulty={difficulty}
-            onDifficultyChange={setDifficulty}
-            search={search}
-            onSearchChange={setSearch}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            pagination={pagination}
-            onPageChange={setPage}
-          />
-        )}
-        {loading && (
-          <div className="h-64 flex items-center justify-center bg-background border border-border rounded-3xl">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand"></div>
-          </div>
-        )}
-      </div>
+      {!loading && (
+        <QuestionsTable
+          data={questions}
+          onToggle={handleToggle}
+          difficulty={difficulty}
+          onDifficultyChange={setDifficulty}
+          search={search}
+          onSearchChange={setSearch}
+          sortBy={sortBy}
+          onSortChange={setSortBy}
+          pagination={pagination}
+          onPageChange={setPage}
+        />
+      )}
+      {loading && (
+        <div className="h-64 flex items-center justify-center panel">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand"></div>
+        </div>
+      )}
     </div>
   );
 }

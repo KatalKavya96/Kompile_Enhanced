@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowUpRight, ChevronDown, Info, FileCode2 } from "lucide-react";
+import { ArrowUpRight, ChevronDown, FileCode2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getAllSheetsStats } from "../../api/sheets.api";
 import { getAllCompanies } from "../../api/company.api";
@@ -105,29 +105,17 @@ export default function MyWorkspace() {
   const allItems = [...dsaItems, ...companyItems];
 
   return (
-    <div className="bg-background border border-border rounded-2xl p-6 shadow-2xl relative shrink-0">
-      {/* Header */}
-      <div
-        onClick={() => navigate("/workspace/sheets")}
-        className="flex items-center gap-1.5 text-sm font-semibold text-foreground/85 hover:text-foreground cursor-pointer transition-colors w-fit mb-5 group"
-      >
-        <span>My Workspace</span>
-        <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-      </div>
-
+    <>
       {/* Top Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {/* Questions Solved */}
-        <div className="bg-card border border-border rounded-xl p-5 relative overflow-hidden">
-          <div className="flex items-center justify-between text-muted-foreground text-xs font-mono tracking-wider">
-            <span>Questions Solved</span>
-            <Info className="w-3.5 h-3.5 text-subtle-foreground cursor-pointer hover:text-foreground/85 transition-colors" />
-          </div>
-          <div className="mt-3">
+        <div className="panel text-center">
+          <h2 className="text-base font-semibold text-muted-foreground">Questions Solved</h2>
+          <div className="mt-2 flex min-h-12 items-center justify-center">
             {loading ? (
               <div className="h-9 w-16 bg-foreground/10 rounded animate-pulse" />
             ) : (
-              <span className="text-4xl font-bold font-mono text-foreground tracking-tight">
+              <span className="text-5xl font-extrabold tracking-tight text-foreground">
                 {totalSolved}
               </span>
             )}
@@ -135,18 +123,15 @@ export default function MyWorkspace() {
         </div>
 
         {/* Bookmarked Questions */}
-        <div className="bg-card border border-border rounded-xl p-5 relative overflow-hidden">
-          <div className="flex items-center justify-between text-muted-foreground text-xs font-mono tracking-wider">
-            <span>Bookmarked Questions</span>
-            <Info className="w-3.5 h-3.5 text-subtle-foreground cursor-pointer hover:text-foreground/85 transition-colors" />
-          </div>
-          <div className="mt-3">
+        <div className="panel text-center">
+          <h2 className="text-base font-semibold text-muted-foreground">Bookmarked Questions</h2>
+          <div className="mt-2 flex min-h-12 items-center justify-center">
             {bookmarksLoading ? (
               <div role="status" aria-label="Loading bookmark count" className="h-9 w-16 bg-foreground/10 rounded animate-pulse" />
             ) : bookmarksError ? (
               <span className="text-sm text-muted-foreground">Count unavailable</span>
             ) : (
-              <span className="text-4xl font-bold font-mono text-foreground tracking-tight">
+              <span className="text-5xl font-extrabold tracking-tight text-foreground">
                 {bookmarkedCount}
               </span>
             )}
@@ -155,54 +140,64 @@ export default function MyWorkspace() {
       </div>
 
       {/* Sheets & Company List */}
-      <div className="space-y-1">
-        {loading ? (
-          Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="flex items-center justify-between py-2.5 px-3 rounded-lg animate-pulse"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-4 h-4 bg-foreground/10 rounded" />
-                <div className="h-4 w-40 bg-foreground/10 rounded" />
+      <div className="panel">
+        {/* Header */}
+        <div
+          onClick={() => navigate("/workspace/sheets")}
+          className="flex items-center gap-1.5 text-base font-semibold text-foreground hover:text-foreground cursor-pointer transition-colors w-fit mb-4 group"
+        >
+          <span>My Workspace</span>
+          <ArrowUpRight className="w-4 h-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+        </div>
+        <div className="-mx-3 space-y-1">
+          {loading ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between py-3 px-3 rounded-lg animate-pulse"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-4 h-4 bg-foreground/10 rounded" />
+                  <div className="h-4 w-40 bg-foreground/10 rounded" />
+                </div>
+                <div className="h-4 w-12 bg-foreground/10 rounded" />
               </div>
-              <div className="h-4 w-12 bg-foreground/10 rounded" />
+            ))
+          ) : allItems.length === 0 ? (
+            <div className="text-center py-6 text-subtle-foreground text-sm">
+              No sheets found
             </div>
-          ))
-        ) : allItems.length === 0 ? (
-          <div className="text-center py-6 text-subtle-foreground text-sm">
-            No sheets found
-          </div>
-        ) : (
-          allItems.map((item) => (
-            <div
-              key={item.id}
-              onClick={() => item.route && navigate(item.route)}
-              className="flex items-center justify-between py-2.5 px-3 rounded-lg hover:bg-foreground/[0.04] transition-all cursor-pointer group"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <FileCode2 className="w-4 h-4 text-muted-foreground group-hover:text-brand shrink-0 transition-colors" />
-                <span className="text-sm font-medium text-foreground/85 group-hover:text-foreground truncate transition-colors">
-                  {item.name}
+          ) : (
+            allItems.map((item) => (
+              <div
+                key={item.id}
+                onClick={() => item.route && navigate(item.route)}
+                className="flex items-center justify-between py-3 px-3 rounded-lg hover:bg-foreground/[0.04] transition-all cursor-pointer group"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <FileCode2 className="w-4 h-4 text-muted-foreground group-hover:text-brand shrink-0 transition-colors" />
+                  <span className="text-sm font-medium text-foreground/85 group-hover:text-foreground truncate transition-colors">
+                    {item.name}
+                  </span>
+                </div>
+                <span className="text-sm font-bold tabular-nums text-foreground shrink-0 ml-4">
+                  {item.solvedCount}/{item.totalQuestions}
                 </span>
               </div>
-              <span className="text-sm font-bold font-mono text-foreground shrink-0 ml-4">
-                {item.solvedCount}/{item.totalQuestions}
-              </span>
-            </div>
-          ))
-        )}
+            ))
+          )}
+        </div>
       </div>
 
-      <details className="group mt-5 rounded-xl border border-border bg-card">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-foreground hover:bg-foreground/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400 [&::-webkit-details-marker]:hidden">
+      <details className="group panel p-0">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-6 py-5 text-sm font-semibold text-foreground hover:bg-foreground/[0.04] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
           Bookmarked Questions
           <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 group-open:rotate-180" />
         </summary>
-        <div className="border-t border-border px-4 py-3 text-sm text-muted-foreground">
+        <div className="border-t border-border px-6 py-5 text-sm text-muted-foreground">
           <BookmarkList {...bookmarkState} onCompletionChange={handleCompletionChange} />
         </div>
       </details>
-    </div>
+    </>
   );
 }

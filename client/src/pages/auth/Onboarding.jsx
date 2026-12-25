@@ -10,7 +10,7 @@ const currentYear = new Date().getFullYear();
 const YEARS = Array.from({ length: 8 }, (_, i) => currentYear - 1 + i);
 
 const inputClass =
-  "w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors";
+  "w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors";
 
 function Onboarding() {
   const navigate = useNavigate();
@@ -130,7 +130,7 @@ function Onboarding() {
           <button
             type="submit"
             disabled={saving}
-            className="w-full bg-primary hover:bg-primary-hover disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold text-base rounded-xl py-2.5 mt-1 cursor-pointer border-none transition-colors"
+            className="w-full bg-primary hover:bg-primary-hover disabled:opacity-60 disabled:cursor-not-allowed text-primary-foreground font-semibold text-base rounded-lg py-2.5 mt-1 cursor-pointer border-none transition-colors"
           >
             {saving ? "Saving..." : "Continue"}
           </button>

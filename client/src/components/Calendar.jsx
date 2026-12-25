@@ -196,7 +196,7 @@ export default function Calendar({ eventInfo }) {
         }
       `}</style>
 
-      <div className="bg-card border border-border rounded-xl p-4 max-sm:p-2 md:p-6 shadow-xl h-full flex flex-col">
+      <div className="panel max-sm:p-3 h-full flex flex-col">
         <FullCalendar
           plugins={[dayGridPlugin]}
           initialView="dayGridMonth"

@@ -1,16 +1,10 @@
-import React from "react";
 import MyWorkspace from "../../components/workspace/MyWorkspace";
+import PageHeader from "../../components/PageHeader";
 
 export default function WorkspaceHome() {
   return (
-    <div className="flex flex-col gap-6 pb-6">
-      {/* Welcome Banner */}
-      <div className="bg-card border border-border rounded-2xl py-6 px-7 shadow-xl flex items-center flex-shrink-0">
-        <h1 className="text-2xl sm:text-3xl font-semibold text-foreground tracking-tight">
-          Welcome To Your WorkSpace!
-        </h1>
-      </div>
-
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Welcome to your workspace" text="Your sheets, company questions and bookmarks in one place." />
       <MyWorkspace />
     </div>
   );

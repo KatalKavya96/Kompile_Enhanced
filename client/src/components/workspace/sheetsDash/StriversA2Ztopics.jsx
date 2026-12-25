@@ -30,7 +30,8 @@ function SubStepAccordion({ subStep, parentLabel }) {
       sx={{
         backgroundColor: "var(--card)",
         border: "1px solid var(--border)",
-        mb: 1,
+        mb: 1.5,
+        px: 1,
         transition: "border-top 0.2s",
         "&:hover": { borderTop: "1px solid var(--brand)" },
       }}
@@ -48,7 +49,7 @@ function SubStepAccordion({ subStep, parentLabel }) {
           {" | "} {subStep.solvedCount} / {subStep.totalCount}
         </Typography>
       </AccordionSummary>
-      <AccordionDetails sx={{ p: "8px 12px", color: "text.secondary" }}>
+      <AccordionDetails sx={{ p: "8px 12px 16px", color: "text.secondary" }}>
         {subStep?.questions?.map((question) => (
           <Strivera2zQuestionRow
             key={question._id}
@@ -72,7 +73,8 @@ function StriversA2Ztopics({ step }) {
       sx={{
         backgroundColor: "var(--card)",
         border: "1px solid var(--border)",
-        mb: 1,
+        mb: 1.5,
+        px: 1,
         transition: "border-top 0.2s",
         "&:hover": { borderTop: "1px solid var(--brand)" },
       }}

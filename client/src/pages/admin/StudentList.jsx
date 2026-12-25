@@ -77,7 +77,7 @@ function StudentList({ onChanged }) {
           {missing?.length > 0 && (
             <button onClick={copyEmails} className={`${ghost} inline-flex items-center gap-2`}><Copy size={14} /> Copy emails</button>
           )}
-          <label className={`${ghost} inline-flex items-center gap-2 focus-within:outline focus-within:outline-2 focus-within:outline-orange-400`}>
+          <label className={`${ghost} inline-flex items-center gap-2 focus-within:outline focus-within:outline-2 focus-within:outline-brand`}>
             <Upload size={14} /> {uploading ? "Uploading..." : "Upload student list"}
             <input type="file" accept=".csv,text/csv" className="sr-only" disabled={uploading} onChange={onFile} />
           </label>

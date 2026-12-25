@@ -22,14 +22,14 @@ export default function ProfileStats({ view }) {
   const contests = view.contests.reduce((sum, { count }) => sum + count, 0);
   return (
     <div className="@container">
-      <div className="grid grid-cols-2 gap-4 @4xl:grid-cols-[1fr_1fr_3fr]">
+      <div className="grid grid-cols-2 gap-5 @4xl:grid-cols-[1fr_1fr_3fr]">
         <Total label="Questions solved" value={view.questions} />
         <Total label="Active days" value={view.activeDays} />
         <ActivityCard heatmap={view.heatmap} className="col-span-2 @4xl:col-span-1" />
       </div>
 
-      <div className="mt-4 grid grid-cols-1 items-start gap-4 @2xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 @2xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+        <div className="flex min-w-0 flex-col gap-5">
           <Card className="flex flex-wrap items-center gap-x-8 gap-y-4">
             <div className="mx-auto text-center">
               <h2 className="text-base font-semibold text-muted-foreground">Contests attended</h2>
@@ -62,7 +62,7 @@ export default function ProfileStats({ view }) {
           <TopicsCard topics={view.topics} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex min-w-0 flex-col gap-5">
           <DistributionCard distribution={view.distribution} />
           <RankingsCard rankings={view.rankings} />
           {view.languages.length > 0 && (

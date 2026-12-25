@@ -61,7 +61,7 @@ export default function Contest() {
       <Navbar />
 
       {/* main content container */}
-      <div className="flex-1 pt-[88px] px-4 md:px-6 pb-6 max-w-[1600px] w-full mx-auto flex flex-col">
+      <div className="flex-1 pt-[112px] px-4 md:px-10 pb-12 max-w-[1600px] w-full mx-auto flex flex-col">
         {/* top controls row */}
         <div className="flex flex-col sm:flex-row items-center gap-4 mb-6 relative z-10 w-full">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Platforms">
@@ -70,7 +70,7 @@ export default function Contest() {
                 key={p.key}
                 aria-pressed={platform === p.key}
                 onClick={() => setPlatform(p.key)}
-                className={`px-3 py-1.5 rounded-lg text-sm cursor-pointer transition-colors ${
+                className={`px-4 py-2 rounded-lg text-sm font-medium cursor-pointer transition-colors ${
                   platform === p.key
                     ? "bg-primary text-primary-foreground"
                     : "bg-card border border-border text-muted-foreground hover:text-foreground"
@@ -103,14 +103,14 @@ export default function Contest() {
 
         {/* layout */}
         <div className="flex w-full gap-6 items-stretch xl:h-[calc(100vh-180px)] xl:min-h-[600px] max-xl:flex-col-reverse">
-          <div className="flex w-full xl:w-[400px] max-xl:max-h-[32rem] bg-card border border-border rounded-xl flex-shrink-0 flex-col overflow-hidden h-full">
-            <div className="p-5 border-b border-border flex-shrink-0">
-              <h2 className="text-xl font-bold text-foreground">
-                Upcoming Contest
+          <div className="flex w-full xl:w-[400px] max-xl:max-h-[32rem] rounded-xl border border-border bg-card flex-shrink-0 flex-col overflow-hidden h-full">
+            <div className="px-6 py-5 border-b border-border flex-shrink-0">
+              <h2 className="text-base font-semibold text-muted-foreground">
+                Upcoming contests
               </h2>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar scrollbar-thumb-orange-500 scrollbar-track-zinc-800">
+            <div className="flex-1 overflow-y-auto p-6 space-y-4 custom-scrollbar">
               {loading ? (
                 <div className="flex justify-center items-center h-32">
                   <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-input"></div>
@@ -150,11 +150,11 @@ export default function Contest() {
 
           <div className="flex-1 relative h-full max-xl:min-w-0 max-xl:h-[32rem] max-xl:flex-none">
             {loading ? (
-              <div className="flex justify-center items-center h-full bg-card border border-border rounded-xl">
+              <div className="flex justify-center items-center h-full rounded-xl border border-border bg-card">
                 <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-input"></div>
               </div>
             ) : error ? (
-              <div className="flex justify-center items-center h-full bg-card border border-border rounded-xl text-destructive text-sm">
+              <div className="flex justify-center items-center h-full rounded-xl border border-border bg-card text-destructive text-sm">
                 Failed to load contests: {error}
               </div>
             ) : (

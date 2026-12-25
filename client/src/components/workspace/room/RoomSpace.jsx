@@ -64,7 +64,7 @@ function RoomSpace() {
       <div className="flex justify-between max-sm:gap-2">
         <button
           onClick={() => navigate(-1)}
-          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors mb-4 group"
+          className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors mb-6 group"
         >
           <ArrowLeft
             size={18}
@@ -83,8 +83,8 @@ function RoomSpace() {
         </button>
       </div>
       <div className="flex justify-between max-sm:flex-wrap max-sm:gap-2">
-        <div className="mb-4">
-          <h1 className="text-4xl font-bold max-sm:break-all max-sm:text-2xl">{room?.name}</h1>
+        <div className="mb-6">
+          <h1 className="text-3xl font-extrabold tracking-tight max-sm:break-all max-sm:text-2xl">{room?.name}</h1>
           {admins.length > 0 && (
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground/85">
               {admins.map(({ userId, username, milestone }) => (
@@ -113,9 +113,9 @@ function RoomSpace() {
           <button
             key={key}
             onClick={() => setActiveTabs(key)}
-            className={`px-4 py-2 rounded-lg font-medium transition-all ${
+            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
               activeTabs === key
-                ? "bg-primary text-primary-foreground shadow-lg"
+                ? "bg-primary text-primary-foreground"
                 : "bg-card border border-border text-muted-foreground hover:border-input hover:text-foreground"
             }`}
           >

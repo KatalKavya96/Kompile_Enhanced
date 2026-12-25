@@ -6,7 +6,7 @@ export default function PublicProfile() {
   return (
     <>
       <Navbar />
-      <div className="px-4 pt-[88px] md:px-6"><Profile /></div>
+      <div className="px-4 pb-16 pt-[112px] md:px-10"><Profile /></div>
     </>
   );
 }

@@ -50,9 +50,9 @@ function RoomLeaderboard({ roomId }) {
     useLeaderboard({ scope, roomId, metric: selectedTab, limit: 20 });
 
   return (
-    <div className="p-6 max-sm:px-0">
+    <div className="pt-8">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold text-foreground">Leaderboard</h1>
+        <h1 className="text-2xl font-bold text-foreground">Leaderboard</h1>
 
         <div className="flex flex-wrap items-center gap-2">
           {availableTabs.map(({ key, label, icon: Icon }) => (
@@ -60,9 +60,9 @@ function RoomLeaderboard({ roomId }) {
               key={key}
               aria-pressed={selectedTab === key}
               onClick={() => setSelectedTab(key)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                 selectedTab === key
-                  ? "bg-primary text-primary-foreground shadow-lg"
+                  ? "bg-primary text-primary-foreground"
                   : "bg-card border border-border text-muted-foreground hover:border-input hover:text-foreground"
               }`}
             >

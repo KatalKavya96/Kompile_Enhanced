@@ -52,7 +52,7 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
   ].filter(({ handle }) => handle);
 
   return (
-    <aside className="relative w-full shrink-0 divide-y divide-border rounded-xl border border-border bg-card px-5 text-foreground lg:w-[280px]">
+    <aside className="relative w-full shrink-0 divide-y divide-border panel py-0 lg:w-[280px]">
       <div className="flex flex-col items-center py-6 text-center">
         {isOwner && (
           <div className="absolute inset-x-3 top-3 flex justify-between text-muted-foreground">
@@ -104,7 +104,7 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
       </div>
 
       {(userData.location || userData.university) && (
-        <div className="flex flex-col gap-3 py-4 text-sm">
+        <div className="flex flex-col gap-3 py-5 text-sm">
           {userData.location && (
             <p className="flex items-center gap-2.5">
               <MapPin size={17} className="shrink-0 text-muted-foreground" /> {userData.location}
@@ -119,13 +119,13 @@ function ProfileSidebar({ userData, milestone, isOwner, isSignedIn, selected, on
       )}
 
       {userData.bio && (
-        <div className="py-4 text-sm">
+        <div className="py-5 text-sm">
           <h2 className="mb-1.5 font-semibold text-muted-foreground">About</h2>
           <p className="break-words leading-relaxed">{userData.bio}</p>
         </div>
       )}
 
-      <div className="py-4">
+      <div className="py-5">
         <button
           onClick={() => setIsListOpen(!isListOpen)}
           aria-expanded={isListOpen}

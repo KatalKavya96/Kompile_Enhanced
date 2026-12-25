@@ -20,13 +20,13 @@ export default function LoveBabbartopic() {
     <div className="text-foreground">
       <SheetBack to="/workspace/sheets/love-babbar-450">Back to Love Babbar Sheet</SheetBack>
       <div className="mb-6">
-        <h1 className="text-3xl font-bold">{topicTitle}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight max-sm:text-2xl">{topicTitle}</h1>
         <p className="text-muted-foreground text-sm mt-1">
           {questions.length} Questions
         </p>
       </div>
 
-      <div className="flex items-center gap-4 px-4 pb-2 text-xs font-semibold text-subtle-foreground uppercase tracking-wider">
+      <div className="flex items-center gap-4 px-5 pb-3 text-xs font-semibold text-subtle-foreground uppercase tracking-wider">
         <span className="shrink-0 w-5" />
 
         <span className="flex-1">Problem</span>
@@ -37,7 +37,7 @@ export default function LoveBabbartopic() {
       </div>
 
       {questions.length > 0 ? (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {questions.map((q, i) => (
             <QuestionRow key={i} data={q} />
           ))}

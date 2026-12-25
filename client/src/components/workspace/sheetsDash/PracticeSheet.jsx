@@ -18,7 +18,7 @@ const resourceLabels = {
   video: "Video",
   article: "Article",
 };
-const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400";
+const focusClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand";
 
 function PracticeQuestion({ question, onChange }) {
   const { _id, sheetId, title, links = {}, completed, bookmarked } = question;
@@ -42,7 +42,7 @@ function PracticeQuestion({ question, onChange }) {
   }
 
   return (
-    <li className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 hover:border-brand/60">
+    <li className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-background px-5 py-4 hover:border-brand/60">
       <QuestionCompletionCheckbox
         title={title}
         completed={completed}
@@ -90,15 +90,15 @@ function PracticePart({ part, parentLabel, onChange }) {
     summary.current.focus();
   }
   return (
-    <details ref={details} className="rounded-xl border border-border bg-card hover:border-t-brand">
-      <summary ref={summary} className={`flex cursor-pointer list-none flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-foreground [&::-webkit-details-marker]:hidden ${focusClass}`}>
+    <details ref={details} className="panel p-0 hover:border-brand/60">
+      <summary ref={summary} className={`flex cursor-pointer list-none flex-wrap items-center gap-3 rounded-xl px-6 py-5 text-foreground max-sm:px-5 [&::-webkit-details-marker]:hidden ${focusClass}`}>
         <span className="flex-1 font-semibold">{part.code}. {part.name}</span>
         <span className="text-sm tabular-nums text-muted-foreground">{part.solved} / {part.total} completed</span>
         <ChevronDown size={16} aria-hidden="true" />
       </summary>
-      <div className="space-y-2 px-3 pb-3">
+      <div className="space-y-3 px-6 pb-6 max-sm:px-4">
         {part.questions.length > 0 && (
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {part.questions.map((question) => (
               <PracticeQuestion key={question._id} question={question} onChange={onChange} />
             ))}
@@ -187,12 +187,12 @@ function SheetContent({ slug }) {
   ), 0);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <SheetBack to="/workspace/sheets">Back to My Sheets</SheetBack>
-      <header className="rounded-xl border border-border bg-card p-4 shadow-lg">
-        <h1 className="mb-2 text-3xl font-bold text-foreground">{sheet.name}</h1>
+      <header className="panel">
+        <h1 className="mb-2 text-3xl font-extrabold tracking-tight max-sm:text-2xl text-foreground">{sheet.name}</h1>
         <p className="text-muted-foreground">{sheet.description}</p>
-        <div className="mt-3 flex flex-wrap gap-4 text-sm text-foreground/85">
+        <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm text-foreground/85">
           <span>{solved} / {sheet.totalQuestions} completed</span>
           <span>{bookmarked} bookmarked</span>
           {/^https?:\/\//.test(sheet.source) && (

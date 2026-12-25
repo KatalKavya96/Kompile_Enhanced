@@ -228,7 +228,7 @@ function Login() {
                     placeholder="Enter email address"
                     value={form.email}
                     onChange={handleChange}
-                    className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors"
+                    className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors"
                   />
                 </div>
 
@@ -254,7 +254,7 @@ function Login() {
                       placeholder="Enter password"
                       value={form.password}
                       onChange={handleChange}
-                      className="w-full bg-muted border border-border rounded-xl px-4 py-2.5 pr-12 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors"
+                      className="w-full bg-muted border border-border rounded-lg px-4 py-2.5 pr-12 text-foreground text-sm placeholder-subtle-foreground outline-none focus:border-brand transition-colors"
                     />
                     <button
                       type="button"
@@ -271,7 +271,7 @@ function Login() {
                   id="login-submit"
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed text-primary-foreground font-semibold text-base rounded-xl py-2.5 mt-1 cursor-pointer border-none transition-all duration-200 shadow-lg flex items-center justify-center gap-2"
+                  className="w-full bg-primary hover:bg-primary-hover active:scale-[0.98] disabled:opacity-70 disabled:cursor-not-allowed text-primary-foreground font-semibold text-base rounded-lg py-2.5 mt-1 cursor-pointer border-none transition-all duration-200 shadow-lg flex items-center justify-center gap-2"
                 >
                   {isLoading ? (
                     <>
@@ -309,7 +309,7 @@ function Login() {
                 <a
                   id="google-login"
                   href={`${import.meta.env.VITE_API_BASE_URL?.replace("/api/v1", "") ?? "http://localhost:8000"}/api/v1/auth/google`}
-                  className="w-full flex items-center justify-center gap-3 bg-muted hover:bg-accent border border-border hover:border-input text-foreground font-medium text-sm rounded-xl py-2.5 transition-all duration-200 cursor-pointer no-underline"
+                  className="w-full flex items-center justify-center gap-3 bg-muted hover:bg-accent border border-border hover:border-input text-foreground font-medium text-sm rounded-lg py-2.5 transition-all duration-200 cursor-pointer no-underline"
                 >
                   <svg width="18" height="18" viewBox="0 0 48 48">
                     <path
@@ -372,11 +372,11 @@ function Login() {
               Get tracked for your DSA milestones for placement.
             </p>
 
-            <div className="flex flex-col gap-2.5 w-full max-w-[400px] relative z-10">
+            <div className="flex flex-col gap-4 w-full max-w-[420px] relative z-10">
               {features.map((f, i) => (
                 <div
                   key={i}
-                  className="bg-muted border border-border rounded-xl py-2.5 px-3.5 flex items-start gap-3.5"
+                  className="panel flex items-start gap-4 p-5"
                 >
                   <div className="bg-brand/10 rounded-lg w-10 h-10 shrink-0 flex items-center justify-center">
                     {f.icon}

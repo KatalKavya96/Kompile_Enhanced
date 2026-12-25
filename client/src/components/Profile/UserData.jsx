@@ -133,11 +133,11 @@ function UserData() {
     <>
       <Navbar />
       <PageShell>
-        <div className="w-full min-h-screen pt-24 pb-10 px-4 md:px-8 max-w-[1400px] mx-auto text-foreground flex gap-10 items-start self-start max-md:flex-col max-md:gap-4">
+        <div className="w-full min-h-screen pt-[112px] pb-16 px-4 md:px-10 max-w-[1400px] mx-auto text-foreground flex gap-12 items-start self-start max-md:flex-col max-md:gap-4">
           <div className="w-64 shrink-0 flex flex-col gap-2 max-md:w-full">
             <NavLink
               to={`/workspace/profile/${user?.username ?? ""}`}
-              className="mb-6 w-fit"
+              className="mb-4 -ml-1 w-fit"
               aria-label="Back to profile"
             >
               <ArrowBigLeft className="h-10 w-10 text-brand hover:bg-brand/20 rounded-full p-1 transition" />
@@ -145,16 +145,16 @@ function UserData() {
 
             <button
               onClick={() => setActiveTab("basicInfo")}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors ${activeTab === "basicInfo" ? "bg-border text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === "basicInfo" ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
             >
-              <User size={20} />
+              <User size={18} />
               Basic Info
             </button>
             <button
               onClick={() => setActiveTab("platforms")}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors ${activeTab === "platforms" ? "bg-border text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+              className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors ${activeTab === "platforms" ? "bg-brand/10 text-brand" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
             >
-              <LayoutGrid size={20} />
+              <LayoutGrid size={18} />
               Platforms
             </button>
           </div>
@@ -169,7 +169,7 @@ function UserData() {
             ) : (
               <div>
                 <div className="mb-10">
-                  <h1 className="text-3xl font-bold mb-2">Platforms</h1>
+                  <h1 className="text-3xl font-extrabold tracking-tight mb-2 max-sm:text-2xl">Platforms</h1>
                   <p className="text-muted-foreground">
                     You can update and verify your platform details here.
                   </p>
@@ -180,7 +180,7 @@ function UserData() {
                     <h2 className="text-xl font-semibold mb-4 text-foreground">
                       Problem Solving
                     </h2>
-                    <div className="space-y-2">
+                    <div className="space-y-4">
                       {platforms.map((platform) => (
                         <DataInputCard
                           key={platform.name}

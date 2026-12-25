@@ -104,7 +104,7 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
   const canVerify = status === "Live" || status === "Verification open";
 
   return (
-    <section aria-label={contest.title} className="space-y-4 rounded-xl border border-border bg-card p-4">
+    <section aria-label={contest.title} className="panel space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-xl font-semibold">{contest.title}</h3>
@@ -251,7 +251,7 @@ export default function RoomContest({ roomId, roomDetail, onPermissionChange }) 
   }
 
   return (
-    <div className="space-y-5 py-5">
+    <div className="space-y-6 pt-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-semibold">Room contests</h2>
         {roomDetail?.canCreateContests && !creating && (
@@ -260,7 +260,7 @@ export default function RoomContest({ roomId, roomDetail, onPermissionChange }) 
         )}
       </div>
       {roomDetail && (
-        <details className="rounded-xl border border-border bg-card p-4">
+        <details className="panel">
           <summary className="cursor-pointer font-medium">
             {roomDetail.viewerRole === "admin" ? "Room members and contest permissions" : "Room members"}
           </summary>

@@ -5,7 +5,7 @@ export default function MysheetsCard({ sheet }) {
   return (
     <Link
       to={`/workspace/sheets/${sheet.slug}`}
-      className="flex min-h-40 min-w-0 flex-col gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-brand/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
+      className="panel flex min-h-48 min-w-0 flex-col gap-4 transition-colors hover:border-brand/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
     >
       <h2 className="break-words text-lg font-semibold leading-snug text-foreground">
         {sheet.name}

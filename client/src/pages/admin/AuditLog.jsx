@@ -24,7 +24,7 @@ function AuditLog() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       <select value={action} onChange={(e) => setAction(e.target.value)} className={`${input} w-fit`}>
         <option value="">All actions</option>
         <option value="milestone">Milestones and scores</option>
@@ -37,16 +37,16 @@ function AuditLog() {
         {!entries ? <Empty>Loading...</Empty> : !entries.length ? <Empty>No entries.</Empty> : (
           <table className="w-full text-xs">
             <thead className="uppercase text-subtle-foreground text-left">
-              <tr>{["When", "Action", "By", "Before", "After"].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr>
+              <tr>{["When", "Action", "By", "Before", "After"].map((h) => <th key={h} className="px-6 py-4 font-medium">{h}</th>)}</tr>
             </thead>
             <tbody>
               {entries.map((e) => (
                 <tr key={e._id} className="border-t border-border align-top">
-                  <td className="px-4 py-2 whitespace-nowrap text-muted-foreground">{fmtDate(e.at)}</td>
-                  <td className="px-4 py-2 text-foreground">{e.action}</td>
-                  <td className="px-4 py-2">{e.actorId?.username || e.actorType}</td>
-                  <td className="px-4 py-2 text-subtle-foreground font-mono break-all">{short(e.before)}</td>
-                  <td className="px-4 py-2 text-muted-foreground font-mono break-all">{short(e.after)}</td>
+                  <td className="px-6 py-3.5 whitespace-nowrap text-muted-foreground">{fmtDate(e.at)}</td>
+                  <td className="px-6 py-3.5 text-foreground">{e.action}</td>
+                  <td className="px-6 py-3.5">{e.actorId?.username || e.actorType}</td>
+                  <td className="px-6 py-3.5 text-subtle-foreground font-mono break-all">{short(e.before)}</td>
+                  <td className="px-6 py-3.5 text-muted-foreground font-mono break-all">{short(e.after)}</td>
                 </tr>
               ))}
             </tbody>

@@ -18,7 +18,7 @@ export default function LeaderboardRank({ showRank }) {
   }, [showRank]);
 
   return (
-    <div className="py-4">
+    <div className="py-6">
       <h2 className="mb-3 text-sm font-semibold text-muted-foreground">Leaderboard</h2>
       {showRank && place && (
         <div className="mb-3 rounded-lg bg-foreground/5 p-3 text-center">

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getRoomContestCatalog, publishRoomContest } from "../../../api/rooms.api.js";
 
 const difficulties = ["easy", "medium", "hard"];
-const fieldClass = "w-full min-w-0 rounded-lg border border-input bg-muted p-2";
+const fieldClass = "mt-2 w-full min-w-0 rounded-lg border border-input bg-muted p-2";
 const formatDifficulty = (level) => level[0].toUpperCase() + level.slice(1);
 
 function QuestionLink({ question }) {
@@ -106,10 +106,10 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
   }
 
   return (
-    <form onSubmit={publish} className="space-y-5 rounded-xl border border-border bg-card p-4">
+    <form onSubmit={publish} className="panel space-y-6">
       <h3 className="text-lg font-semibold">Create contest</h3>
       <fieldset disabled={saving} className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           <label>Title
             <input required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} className={fieldClass} />
           </label>
@@ -137,7 +137,7 @@ export default function RoomContestForm({ roomId, onPublish, onCancel }) {
 
         <fieldset>
           <legend className="mb-2 font-medium">LeetCode questions</legend>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             <label>Search
               <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} className={fieldClass} />
             </label>

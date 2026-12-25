@@ -4,6 +4,7 @@ import { Trophy } from "lucide-react";
 import { fetchPodLeaderboard } from "../../../api/leaderboard.api.js";
 import { getMilestoneLevels } from "../../../api/milestones.api.js";
 import { UserContext } from "../../../context/UserContext";
+import PageHeader from "../../PageHeader";
 import StudentName from "../../milestones/StudentName";
 
 const METRICS = [
@@ -23,19 +24,19 @@ const select =
 function Row({ e, metric, highlight }) {
   const name = e.fullname || e.username;
   return (
-    <tr data-level={e.badge?.level} className={`ms-row border-t border-border ${highlight ? "bg-brand/10" : "hover:bg-foreground/[0.03]"}`}>
-      <td className="px-4 py-2.5 w-16">
+    <tr data-level={e.badge?.level} className={`ms-row border-t border-border first:border-t-0 ${highlight ? "bg-brand/10" : "hover:bg-foreground/[0.03]"}`}>
+      <td className="px-6 py-4 w-24 max-sm:px-4 max-sm:w-16">
         <span className={`font-bold ${e.rank <= 3 ? "text-warning" : "text-muted-foreground"}`}>
           {e.rank <= 3 && <Trophy size={13} className="inline mr-1 -mt-0.5" />}#{e.rank}
         </span>
       </td>
-      <td className="px-4 py-2.5 min-w-0">
+      <td className="py-4 min-w-0">
         <Link to={`/workspace/profile/${e.username}`} className="flex items-center min-w-0 font-medium">
           <StudentName name={name} level={e.badge?.level} />
         </Link>
         <span className="text-xs text-subtle-foreground">@{e.username}{e.graduationYear ? ` · ${e.graduationYear}` : ""}</span>
       </td>
-      <td className="px-4 py-2.5 text-right font-bold text-foreground">
+      <td className="px-6 py-4 text-right max-sm:px-4 font-bold text-foreground">
         {metric === "milestone" ? (e.value ? `M${e.value}` : "-") : e.value}
       </td>
     </tr>
@@ -70,12 +71,8 @@ function PodLeaderboard() {
   const meOnPage = data?.me && data.entries.some((e) => e.username === data.me.username);
 
   return (
-    <div className="p-6 max-sm:px-0 max-w-4xl mx-auto w-full text-foreground">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Leaderboard</h1>
-          <p className="text-sm text-subtle-foreground mt-1">Only verified LeetCode accounts are ranked.</p>
-        </div>
+    <div className="flex flex-col gap-6 text-foreground">
+      <PageHeader title="Leaderboard" text="Only verified LeetCode accounts are ranked.">
         <div className="flex flex-wrap gap-2">
           <select aria-label="Batch" value={year} onChange={reset(setYear)} className={select}>
             <option value="">All batches</option>
@@ -87,9 +84,9 @@ function PodLeaderboard() {
             {levels.map((l) => <option key={l.level} value={l.level}>{l.name}</option>)}
           </select>
         </div>
-      </div>
+      </PageHeader>
 
-      <div className="flex flex-wrap gap-2 mb-4">
+      <div className="flex flex-wrap gap-2">
         {METRICS.map((m) => (
           <button
             key={m.key}
@@ -105,18 +102,18 @@ function PodLeaderboard() {
       </div>
 
       {data?.me && (
-        <div className="mb-3 rounded-xl border border-brand/30 bg-brand/10 px-4 py-3 text-sm flex justify-between">
+        <div className="rounded-xl border border-brand/30 bg-brand/10 px-6 py-5 text-sm flex justify-between">
           <span>Your rank</span>
           <span className="font-bold">#{data.me.rank} of {data.total}</span>
         </div>
       )}
       {!data?.me && data && user?.role !== "admin" && (
-        <p className="mb-3 text-sm text-subtle-foreground">
+        <p className="text-sm text-subtle-foreground">
           You're not on this board. <Link to="/workspace/profile" className="underline">Verify your LeetCode account</Link> to be ranked.
         </p>
       )}
 
-      <div className="bg-card border border-border rounded-xl overflow-x-auto">
+      <div className="panel p-0 overflow-x-auto">
         {error ? (
           <p className="p-8 text-center text-destructive text-sm">{error}</p>
         ) : !data ? (
@@ -136,13 +133,13 @@ function PodLeaderboard() {
       </div>
 
       {data && pages > 1 && (
-        <div className="flex items-center justify-center gap-4 mt-5 text-sm text-muted-foreground">
+        <div className="flex items-center justify-center gap-4 text-sm text-muted-foreground">
           <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="px-4 py-2 rounded-lg bg-card border border-border disabled:opacity-30 cursor-pointer">← Prev</button>
           <span>Page {page} of {pages}</span>
           <button disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="px-4 py-2 rounded-lg bg-card border border-border disabled:opacity-30 cursor-pointer">Next →</button>
         </div>
       )}
-      {data && <p className="mt-3 text-xs text-subtle-foreground text-center">Updated {new Date(data.updatedAt).toLocaleTimeString()}</p>}
+      {data && <p className="text-xs text-subtle-foreground text-center">Updated {new Date(data.updatedAt).toLocaleTimeString()}</p>}
     </div>
   );
 }

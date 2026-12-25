@@ -84,7 +84,7 @@ export default function Strivera2zQuestionRow({ data }) {
   const leetcodeLink = data.links?.leetcode ?? data.leetcode_link;
 
   const rowClass =
-    "group flex items-center gap-4 bg-card border border-border hover:border-brand/60 rounded-xl px-4 py-3 transition-all duration-200 hover:bg-card no-underline mb-2";
+    "group flex items-center gap-4 bg-background border border-border hover:border-brand/60 rounded-lg px-5 py-4 transition-all duration-200 hover:bg-card no-underline mb-3";
 
   const content = (
     <>

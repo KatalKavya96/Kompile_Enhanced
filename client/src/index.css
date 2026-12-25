@@ -47,7 +47,7 @@
    values, so both modes stay in step. Dark is the default (see index.html). */
 :root {
   color-scheme: light;
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --elevation-2: 0 2px 8px rgb(22 25 29 / 0.06);
   --elevation-3: 0 8px 24px rgb(22 25 29 / 0.08);
   --background: #f6f7f9;
@@ -147,6 +147,11 @@
 [data-milestone] body {
   background-image: radial-gradient(60rem 28rem at 85% -6rem, color-mix(in srgb, var(--brand) 14%, transparent), transparent);
   background-repeat: no-repeat;
+}
+
+/* Every bordered box on the site. Add p-0 when a table fills it edge to edge. */
+@utility panel {
+  @apply rounded-xl border border-border bg-card p-6 text-foreground max-sm:p-5;
 }
 
 @layer base {

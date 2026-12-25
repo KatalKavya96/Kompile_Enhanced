@@ -96,7 +96,7 @@ function Leaderboard({
   const navigate = useNavigate();
   if (loading) {
     return (
-      <div className={`px-6 pb-6 max-sm:px-0 ${className}`}>
+      <div className={`pb-6 ${className}`}>
         <div className="flex items-center justify-center h-64 text-subtle-foreground text-sm animate-pulse">
           Loading leaderboard…
         </div>
@@ -106,7 +106,7 @@ function Leaderboard({
 
   if (error) {
     return (
-      <div className={`px-6 pb-6 max-sm:px-0 ${className}`}>
+      <div className={`pb-6 ${className}`}>
         <div className="flex items-center justify-center h-64 text-destructive text-sm">
           {error}
         </div>
@@ -117,7 +117,7 @@ function Leaderboard({
   const rows = data;
 
   return (
-    <div className={`px-6 pb-6 max-sm:px-0 ${className}`}>
+    <div className={`pb-6 ${className}`}>
       {/* Top 3  */}
       <div className="grid grid-cols-3 gap-6 mb-8 max-w-4xl mx-auto items-end max-sm:gap-2 max-sm:mb-5 max-sm:mt-4">
         {[rows[1], rows[0], rows[2]].map((user, i) => {
@@ -130,7 +130,7 @@ function Leaderboard({
               key={user.userId}
               className={`relative flex flex-col items-center rounded-xl border max-sm:min-w-0 max-sm:px-1.5 ${config.border} bg-card ${
                 actualRank === 1
-                  ? "gap-3 p-8 pt-10 scale-105 max-sm:scale-100 max-sm:gap-1.5 max-sm:pb-3 max-sm:pt-5 shadow-2xl"
+                  ? "gap-3 p-8 pt-10 scale-105 max-sm:scale-100 max-sm:gap-1.5 max-sm:pb-3 max-sm:pt-5"
                   : "gap-2 p-6 pt-8 max-sm:gap-1.5 max-sm:pb-3 max-sm:pt-4"
               }`}
             >
@@ -169,8 +169,8 @@ function Leaderboard({
         })}
       </div>
 
-      <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <div className="grid grid-cols-12 px-5 max-sm:grid-cols-[2.75rem_minmax(0,1fr)_minmax(4rem,auto)] max-sm:px-2 py-3 border-b border-border text-xs font-semibold text-subtle-foreground uppercase tracking-wider">
+      <div className="panel p-0 overflow-hidden">
+        <div className="grid grid-cols-12 px-6 max-sm:grid-cols-[2.75rem_minmax(0,1fr)_minmax(4rem,auto)] max-sm:px-2 py-3 border-b border-border text-xs font-semibold text-subtle-foreground uppercase tracking-wider">
           <div className="col-span-1">Rank</div>
           <div className="col-span-7 max-sm:col-span-1">User</div>
           <div className="col-span-4 max-sm:col-span-1 text-right">{valueLabel}</div>
@@ -181,7 +181,7 @@ function Leaderboard({
             <div
               key={user.userId}
               onClick={() => navigate(`/workspace/profile/${user.username}`)}
-              className={`grid grid-cols-12 px-5 max-sm:grid-cols-[2.75rem_minmax(0,1fr)_minmax(4rem,auto)] max-sm:px-2 py-3.5 items-center transition-colors duration-150 hover:bg-foreground/[0.02] group cursor-pointer ${
+              className={`grid grid-cols-12 px-6 max-sm:grid-cols-[2.75rem_minmax(0,1fr)_minmax(4rem,auto)] max-sm:px-2 py-3.5 items-center transition-colors duration-150 hover:bg-foreground/[0.02] group cursor-pointer ${
                 idx < 3 ? "bg-foreground/[0.01]" : ""
               }`}
             >

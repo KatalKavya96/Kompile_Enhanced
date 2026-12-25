@@ -20,7 +20,7 @@ import { cn } from "../../lib/utils";
 
 const linkCls = ({ isActive }) =>
   cn(
-    "flex items-center gap-3.5 w-full px-3 py-2.5 rounded-xl transition-all duration-200 group text-sm font-medium",
+    "flex items-center gap-3.5 w-full px-3 py-2.5 rounded-lg transition-all duration-200 group text-sm font-medium",
     isActive
       ? "bg-brand/10 text-brand"
       : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground",
@@ -51,7 +51,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
   ];
   return (
     <>
-      <details key={pathname} className="mx-3 mt-3 rounded-xl border border-border bg-background text-foreground sm:mx-5 xl:hidden">
+      <details key={pathname} className="mx-4 mt-4 rounded-xl border border-border bg-card text-foreground sm:mx-8 xl:hidden">
         <summary className="min-h-11 cursor-pointer px-4 py-3 text-sm font-semibold">
           Workspace navigation
         </summary>
@@ -73,7 +73,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
         )}
       >
         {!collapsed && (
-          <div className="px-4 pt-5 pb-2">
+          <div className="px-6 pt-8 pb-2">
             <div className="flex items-center gap-2 text-[10px] font-bold tracking-widest text-subtle-foreground uppercase">
               <Layers className="w-3 h-3" />
               Workspace

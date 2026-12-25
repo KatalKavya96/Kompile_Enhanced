@@ -53,7 +53,7 @@ function ReviewQueue({ onChanged }) {
   };
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-6">
       <div className="flex gap-2">
         {["pending", "approved", "rejected"].map((s) => (
           <button key={s} onClick={() => setStatus(s)} className={s === status ? primary : ghost}>

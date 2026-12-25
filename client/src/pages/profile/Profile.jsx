@@ -230,7 +230,7 @@ function Profile() {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col items-start gap-4 pb-6 lg:flex-row">
+    <div className="mx-auto flex w-full max-w-[1600px] flex-col items-start gap-5 lg:flex-row">
       <ProfileSidebar
         userData={userData}
         milestone={milestone}
@@ -273,7 +273,7 @@ function Profile() {
                 })}
               />
             ) : (
-              <div className="rounded-xl border border-border bg-card px-6 py-16 text-center">
+              <div className="panel py-16 text-center">
                 <h2 className="mb-2 text-lg font-bold text-foreground">
                   {linked ? "No stats yet" : "No platforms linked"}
                 </h2>
