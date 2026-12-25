@@ -238,10 +238,12 @@ function Profile() {
         ) : (
           <>
             {isOwner && userData.leetcodeUsername && !userData.leetcodeVerified && selected !== "codeforces" && (
-              <LeetcodeVerifyCard
-                handle={userData.leetcodeUsername}
-                onVerified={() => fetchBasicInfo(targetUsername, () => true)}
-              />
+              <div className="mb-6">
+                <LeetcodeVerifyCard
+                  handle={userData.leetcodeUsername}
+                  onVerified={() => fetchBasicInfo(targetUsername, () => true)}
+                />
+              </div>
             )}
             {selected !== "all" && (
               <div className="mb-4 flex items-center justify-between gap-3">

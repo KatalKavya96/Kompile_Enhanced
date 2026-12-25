@@ -124,7 +124,7 @@ npm run migrate:milestone-mocks -- --apply # write changes
 
 ## LeetCode verification and nightly sync
 
-Students prove they own their LeetCode account by pasting a one-time code (valid for 30 minutes) into the Summary field of their LeetCode profile. Only verified accounts count toward milestones, and the database allows each LeetCode account to be verified by one student only.
+Students prove they own their LeetCode account by pasting a one-time code (valid for 30 minutes) into the ReadMe of their LeetCode profile. Only verified accounts count toward milestones, and the database allows each LeetCode account to be verified by one student only.
 
 Every night at 03:00 India time, the server re-syncs every onboarded student whose profile is more than 20 hours old. It syncs a few students at a time and records a summary in the audit log. If several server instances run, a lock makes sure only one of them does the sync. If the server was asleep or restarting at that time, it catches up a minute after it next starts. `npm run sync:profiles` runs the same sync by hand. The settings are in `server/.env.example`.
 
