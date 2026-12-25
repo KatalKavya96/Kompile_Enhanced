@@ -1,0 +1,32 @@
+/* The light is a square behind the content, wide enough to cover every corner
+   as it turns. Only its transform changes, so the page is never repainted. */
+.gold-ring {
+  --gold: #b98a1e;
+  --gold-light: #f3cf6b;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 2px;
+  border-radius: var(--radius-xl);
+  background: var(--gold);
+}
+.dark .gold-ring { --gold: #ad8428; --gold-light: #fff0bd; }
+.gold-ring[data-moving="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 110%;
+  aspect-ratio: 1;
+  background: conic-gradient(var(--gold) 0 12%, var(--gold-light) 32%, var(--gold) 36% 62%, var(--gold-light) 82%, var(--gold) 86%);
+  transform: translate(-50%, -50%);
+  animation: gold-ring-turn 4s linear infinite;
+}
+@keyframes gold-ring-turn {
+  from { transform: translate(-50%, -50%) rotate(0); }
+  to { transform: translate(-50%, -50%) rotate(1turn); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gold-ring[data-moving="true"]::before { animation: none; }
+}
