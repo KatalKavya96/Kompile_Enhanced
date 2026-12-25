@@ -4,13 +4,16 @@ import { getMilestoneLevels } from "./milestone.service.js";
 import { remember } from "../utils/remember.js";
 
 // The pod leaderboard lists everyone with an account, admins included, because
-// pod leads are students too. LeetCode numbers nobody has proven are theirs are
-// marked `verified: false`. Room boards still count verified accounts only.
+// pod leads are students too. LeetCode numbers count towards a rank only once the
+// account is verified; until then anyone could type a stranger's username and come
+// first. They are still shown, marked `verified: false`. Room boards leave
+// unverified students out.
+const proven = (r, value) => (r.verified ? value : null);
 export const RANKING_METRICS = {
-  milestone: { label: "Milestone, then questions", value: (r) => r.milestone, tiebreak: (r) => r.questions },
-  questions: { label: "Questions solved", value: (r) => r.questions },
-  peakRating: { label: "Peak contest rating", value: (r) => r.peakRating },
-  rating: { label: "Current contest rating", value: (r) => r.rating },
+  milestone: { label: "Milestone, then questions", value: (r) => r.milestone, tiebreak: (r) => proven(r, r.questions) ?? 0 },
+  questions: { label: "Questions solved", value: (r) => proven(r, r.questions) },
+  peakRating: { label: "Peak contest rating", value: (r) => proven(r, r.peakRating) },
+  rating: { label: "Current contest rating", value: (r) => proven(r, r.rating) },
 };
 
 const CACHE_TTL_MS = Number(process.env.LEADERBOARD_CACHE_MS ?? 60_000);
@@ -21,7 +24,7 @@ export const clearRankingsCache = () => everyone.clear();
 // Standard competition ranking: equal students share a rank (1, 2, 2, 4). A
 // metric's `tiebreak` counts towards the rank. After that, questions and then
 // username only settle the order, so the list is stable between requests.
-// Students without a value (no contest rating yet) come last with no rank, or
+// Students without a value (no contest rating yet, or not verified) come last with no rank, or
 // are left out with `rankedOnly`.
 export function rankRows(rows, metric, { rankedOnly = false } = {}) {
   const { value, tiebreak = () => 0 } = RANKING_METRICS[metric];

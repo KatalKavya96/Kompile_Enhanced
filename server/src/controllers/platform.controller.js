@@ -188,42 +188,12 @@ export const getSpecificPlatformData = asyncHandler(async (req, res) => {
     throw new ApiError(404, `No ${platform} username connected for this user.`);
   }
 
-  let profile = await PlatformProfile.findOne({
+  // Reads stored data only. LeetCode is called by the sync routes, which are
+  // limited per student, so opening this address in a loop can't get us blocked.
+  const profile = await PlatformProfile.findOne({
     userId: user._id,
     platform,
   }).lean();
-
-  // Only the signed-in owner may trigger a live sync. Public profile views read
-  // stored data, so anonymous traffic can never make the server call LeetCode.
-  const isOwner = req.user?._id && String(req.user._id) === String(user._id);
-
-  if (
-    isOwner &&
-    req.query.cached !== "true" &&
-    (!profile ||
-      profile.syncStatus !== "success" ||
-      !sameHandle(profile.handle, platformUsername) ||
-      !profile.stats?.activeDays)
-  ) {
-    const config = platforms[platform];
-    if (config) {
-      try {
-        profile = await syncPlatform({
-          userId: user._id,
-          platform,
-          username: platformUsername,
-          fetchRaw: config.fetchRaw,
-          transform: config.transform,
-        });
-        await recomputeUserStats(user._id);
-      } catch (err) {
-        console.error(
-          `Auto-sync failed for ${platform} (${platformUsername}):`,
-          err?.message || err,
-        );
-      }
-    }
-  }
 
   if (!profile || !sameHandle(profile.handle, platformUsername) || (profile.syncStatus === "failed" && req.query.cached !== "true")) {
     throw new ApiError(

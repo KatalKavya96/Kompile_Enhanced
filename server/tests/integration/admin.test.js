@@ -84,7 +84,7 @@ describe("admin console API", () => {
     const url = `/api/v1/admin/students/${s._id}/leetcode`;
 
     expect((await agent.put(url).send({ handle: "newone" })).status).toBe(400);
-    await withLc("takenone");
+    await withLc("takenone", true);
     expect((await agent.put(url).send({ handle: "TakenOne", reason: "Student typo" })).status).toBe(409);
     const ok = await agent.put(url).send({ handle: "newone", reason: "Student typo at onboarding" });
     expect(ok.status).toBe(200);

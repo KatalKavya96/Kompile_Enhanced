@@ -4,6 +4,7 @@ import { ApiError } from "../utils/api-error.js";
 import { User } from "../models/user.models.js";
 import { HandleClaim } from "../models/handleClaim.models.js";
 import { fetchLeetcodeOwnershipProfile } from "../services/leetcode.service.js";
+import { releaseUnprovenHandle } from "../services/handleRelease.service.js";
 import { recordAudit } from "../utils/audit.js";
 import {
   VERIFICATION_TTL_MS,
@@ -117,6 +118,7 @@ export const checkLeetcodeVerification = asyncHandler(async (req, res) => {
     targetId: user._id,
     after: { platform: "leetcode", handle: profile.username },
   });
+  await releaseUnprovenHandle(req, profile.username, user._id);
 
   return res
     .status(200)

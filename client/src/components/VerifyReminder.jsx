@@ -60,7 +60,7 @@ export default function VerifyReminder() {
             <div className="min-w-0 flex-1">
               <p className="font-semibold">Verify your LeetCode account</p>
               <p className="mt-1 text-sm text-muted-foreground">
-                You can't earn a milestone until you do. It takes a few minutes.
+                Until you do, you can't earn a milestone and your problems don't count towards your rank. It takes a few minutes.
               </p>
             </div>
             <button

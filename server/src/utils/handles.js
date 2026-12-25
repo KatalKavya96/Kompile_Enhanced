@@ -23,15 +23,19 @@ export function normalizeHandle(platform, value) {
   return handle;
 }
 
-// A handle can belong to one student only (case-insensitive), so nobody can
-// link a friend's stronger account. Verified accounts are also held in
-// HandleClaim, whose unique index settles races.
+// An account can belong to one student only (case-insensitive). Verified LeetCode
+// accounts are also held in HandleClaim, whose unique index settles races. A
+// LeetCode username that was only typed in blocks nobody: otherwise a student
+// could type a classmate's and keep the real owner out. The owner takes it by
+// verifying (see releaseUnprovenHandle). Codeforces can't be verified, so there
+// the first student to add a username keeps it.
 export async function assertHandleAvailable(platform, handle, userId) {
   if (!handle) return;
+  const proven = platform === "leetcode" ? { isVerified: true } : {};
   const taken = await User.exists({
     _id: { $ne: userId },
     connectedPlatforms: {
-      $elemMatch: { platform, username: { $regex: `^${escapeRegex(handle)}$`, $options: "i" } },
+      $elemMatch: { platform, username: { $regex: `^${escapeRegex(handle)}$`, $options: "i" }, ...proven },
     },
   });
   const claimed = await HandleClaim.exists({
