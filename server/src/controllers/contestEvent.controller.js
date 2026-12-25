@@ -7,7 +7,7 @@ import { fetchAndStoreContests } from "../services/contestEvent.service.js";
 import { remember } from "../utils/remember.js";
 
 const MAX_RANGE_DAYS = 100;
-// Short names the client can send instead of CLIST resource hosts.
+// Short names the client can send instead of a contest's host.
 export const CALENDAR_PLATFORMS = {
   leetcode: "leetcode.com",
   codeforces: "codeforces.com",
@@ -56,19 +56,13 @@ export const getContestEvents = asyncHandler(async (req, res) => {
 
 // Every page asks for this, so it is read once a minute for everyone.
 const todayContests = remember(() => {
-  const now = new Date();
-  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const endOfDay = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate(),
-    23,
-    59,
-    59,
-  );
+  // The server's own clock is usually on UTC, so name India's day explicitly.
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const startOfDay = new Date(`${today}T00:00:00+05:30`);
+  const endOfDay = new Date(startOfDay.getTime() + 86_400_000);
 
   return ContestEvent.find({
-    start: { $gte: startOfDay, $lte: endOfDay },
+    start: { $gte: startOfDay, $lt: endOfDay },
   })
     .sort({ start: 1 })
     .lean()

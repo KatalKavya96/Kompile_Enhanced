@@ -22,7 +22,7 @@ Email sign-up is optional. It needs a domain you own that is verified in Resend,
 ## 3. Render
 
 1. In [Render](https://dashboard.render.com), choose New, then Blueprint, and pick this repository. It reads `render.yaml`.
-2. Fill in `MONGO_URL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Get `CLIST_USERNAME` and `CLIST_API_KEY` from [clist.by](https://clist.by) for the contest calendar. The token secrets are generated for you.
+2. Fill in `MONGO_URL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The token secrets are generated for you.
 3. Deploy, copy the service's address, and finish the redirect URI in Google.
 
 With a custom domain, also set `PUBLIC_URL` to it and add its redirect URI in Google.

@@ -18,7 +18,7 @@ LCC DSA tracks the DSA milestones of Newton School students for the placement ce
 
 ### Contest Tracker
 
-- Browse upcoming programming contests in a calendar and event list. Open the original contest page to learn more or register, and see in-app alerts for contests happening today.
+- Browse LeetCode contests in a calendar and event list. Open the original contest page to learn more or register, and see in-app alerts for contests happening today.
 
 ### Community and rooms
 
@@ -42,7 +42,7 @@ LCC DSA tracks the DSA milestones of Newton School students for the placement ce
 
 - **Frontend** uses React, Vite, React Router, Tailwind CSS, Axios, and Lucide.
 - **Backend** uses Node.js, Express, MongoDB, and Mongoose. Authentication uses JWTs, HttpOnly cookies, bcrypt, and Passport for Google sign-in.
-- **Integrations** include LeetCode GraphQL, Codeforces REST, CLIST for contest listings, and Resend for email.
+- **Integrations** include LeetCode GraphQL (profiles and the contest calendar), Codeforces REST, and Resend for email.
 
 ## Try it on your computer
 
@@ -86,7 +86,7 @@ GOOGLE_CLIENT_SECRET=your_google_client_secret
 GOOGLE_CALLBACK_URL=http://localhost:8000/api/v1/auth/google/callback
 ```
 
-Google login is optional: leave `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` blank and the app runs with email login only. If you set them, register the same callback URL in your Google OAuth client. Set `RESEND_API_KEY` for email, and `CLIST_USERNAME` and `CLIST_API_KEY` for the public contest calendar.
+Google login is optional: leave `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` blank and the app runs with email login only. If you set them, register the same callback URL in your Google OAuth client. Set `RESEND_API_KEY` for email.
 
 Create `client/.env` with the backend base URL.
 
@@ -180,7 +180,7 @@ Accounts with the admin role carry an "LCC Admin" tag beside their name on the l
 
 ## Contest calendar and resources
 
-The contest calendar shows LeetCode, Codeforces and CodeChef by default, and you can filter by platform. The API accepts `platforms=leetcode,codeforces,...` and returns at most 100 days per request.
+The contest calendar shows LeetCode contests, in India time. The server reads them from LeetCode when it starts and every 6 hours, so it needs no key, and keeps the last ones it read if LeetCode doesn't answer. LeetCode announces only its next two contests, so later ones appear as they are announced. The API accepts `platforms=leetcode` and returns at most 100 days per request.
 
 The Practice page has three tabs: Sheets (`/workspace/sheets`), Companies (`/workspace/company-kit`) and Resources (`/workspace/resources`). Each tab keeps the address it had as a separate page. Admins add and remove the Newton OA and other links on the Resources tab. Only http(s) links are accepted, and every change is audited. Room leaderboards for LeetCode metrics list only students with a verified LeetCode account, and no admins.
 

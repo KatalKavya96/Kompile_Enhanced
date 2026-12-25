@@ -26,7 +26,7 @@ describe("contest calendar", () => {
   const at = (d) => new Date(d);
   beforeEach(async () => {
     let id = 1;
-    const ev = (resource, start) => ({ externalId: id++, event: `${resource} round`, resource, href: `https://${resource}/c`, start: at(start), end: at(start) });
+    const ev = (resource, start) => ({ externalId: String(id++), event: `${resource} round`, resource, href: `https://${resource}/c`, start: at(start), end: at(start) });
     await ContestEvent.insertMany([
       ev("leetcode.com", "2026-12-10T02:30:00Z"),
       ev("codeforces.com", "2026-12-11T14:35:00Z"),

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import toast from "react-hot-toast";
 import { getTodayContests } from "../../api/events.api";
+import { indiaTime } from "../../lib/indiaTime";
 
 const GAP_BETWEEN_TOASTS_MS = 4000;
 export const useTodayContestToasts = () => {
@@ -22,10 +23,7 @@ export const useTodayContestToasts = () => {
 
       contests.forEach((contest, index) => {
         setTimeout(() => {
-          const startTime = new Date(contest.start).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          });
+          const startTime = indiaTime(contest.start);
 
           toast((t) => (
             <div
