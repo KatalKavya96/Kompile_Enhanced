@@ -7,6 +7,7 @@ import { CompanySheets } from "../../components/CompanyWiseKit/CompanySheets";
 import { UserContext } from "../../context/UserContext.jsx";
 import { getMilestoneLevels } from "../../api/milestones.api.js";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
+import SiteVideo from "./SiteVideo";
 import { milestoneColor } from "../../lib/milestoneColor";
 
 const FEATURES = [
@@ -15,19 +16,6 @@ const FEATURES = [
   { icon: Trophy, title: "Leaderboard", text: "Compare questions, ratings and milestones across the batch.", to: "/workspace/community" },
   { icon: CalendarDays, title: "Contests", text: "Find the next LeetCode, Codeforces and CodeChef contests in one place.", to: "/events" },
 ];
-
-// The same picture in both modes; CSS shows the one that matches.
-function Screenshot({ name, alt, eager }) {
-  const cls = "w-full rounded-xl border border-border";
-  const loading = eager ? "eager" : "lazy";
-  const src = (mode) => `/assets/landingPage/${name}-${mode}.webp`;
-  return (
-    <>
-      <img src={src("dark")} alt={alt} width="1600" height="1000" loading={loading} className={`${cls} hidden dark:block`} />
-      <img src={src("light")} alt={alt} width="1600" height="1000" loading={loading} className={`${cls} dark:hidden`} />
-    </>
-  );
-}
 
 // Reads the real rules, so this page is right when an admin changes them.
 function MilestoneLadder() {
@@ -73,11 +61,11 @@ export default function LandingPage() {
   const { user } = useContext(UserContext);
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+    <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       <Navbar />
 
       <main>
-        <section className="mx-auto grid max-w-7xl items-center gap-12 px-6 pb-16 pt-32 lg:grid-cols-[5fr_6fr]">
+        <section className="mx-auto grid max-w-7xl items-center gap-12 px-6 pb-16 pt-32 lg:grid-cols-[5fr_7fr]">
           <div>
             <h1 className="text-5xl font-extrabold leading-[1.08] tracking-tight max-sm:text-4xl xl:text-6xl">
               Get tracked for your <span className="text-brand">DSA Milestones</span> for placement
@@ -101,7 +89,9 @@ export default function LandingPage() {
               </Link>
             </div>
           </div>
-          <Screenshot name="milestones" alt="The Milestones page of a sample student" eager />
+          <div className="min-w-0 2xl:-mr-28">
+            <SiteVideo name="milestones" label="A sample student unlocks Milestone 4, then looks through the Milestones page" />
+          </div>
         </section>
 
         <MilestoneLadder />
@@ -119,8 +109,8 @@ export default function LandingPage() {
               </Link>
             ))}
           </div>
-          <div className="mx-auto mt-12 max-w-5xl">
-            <Screenshot name="profile" alt="The profile page of a sample student" />
+          <div className="landing-rise mt-16">
+            <SiteVideo name="tour" label="A walk through a sample student's profile and the leaderboard" />
           </div>
         </section>
 
