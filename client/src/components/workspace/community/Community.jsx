@@ -28,7 +28,7 @@ const roomTabs = [...tabs, {
   valueLabel: "Points",
 }];
 
-// Global view: the pod leaderboard (verified accounts, batch and milestone
+// Global view: the pod leaderboard (everyone, with milestone and other
 // filters). Rooms keep their own member leaderboard.
 function Community({ roomId = null }) {
   if (!roomId) return <PodLeaderboard />;

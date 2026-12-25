@@ -5,25 +5,27 @@ import { buildLeaderboard, buildRoomContestLeaderboard } from "../services/leade
 import { RoomMember } from "../models/roomMember.models.js";
 import { loadRows, rankRows } from "../services/rankings.service.js";
 import { earnedLevels } from "../services/milestone.service.js";
+import { lccAdmins } from "../services/lccAdmin.service.js";
 
-// Room boards for LeetCode numbers use the same verified-only rules as the
-// pod leaderboard. Codeforces stays as before (optional, not verified).
+// Room boards for LeetCode numbers use the verified accounts only,
+// unlike the pod leaderboard. Codeforces stays as before (optional, not verified).
 const VERIFIED_ROOM_METRICS = { totalQuestions: "questions", leetcodeRating: "rating" };
 
-async function withMilestones(entries) {
-  const levelOf = await earnedLevels(entries.map((e) => e.userId));
-  return entries.map((e) => ({ ...e, milestone: levelOf(e.userId) }));
+async function withNameTags(entries) {
+  const ids = entries.map((e) => e.userId);
+  const [levelOf, isLccAdmin] = await Promise.all([earnedLevels(ids), lccAdmins(ids)]);
+  return entries.map((e) => ({ ...e, milestone: levelOf(e.userId), lccAdmin: isLccAdmin(e.userId) }));
 }
 
-// Kept for older clients. LeetCode metrics now use the verified-only pod
-// rankings; the new endpoint is GET /leaderboard/pod.
+// Kept for older clients. LeetCode metrics count verified accounts only; the
+// new endpoint is GET /leaderboard/pod.
 export const getGlobalLeaderboard = asyncHandler(async (req, res) => {
   const { metric = "totalQuestions", page = 1, limit = 20 } = req.query;
   const verifiedMetric = VERIFIED_ROOM_METRICS[metric];
   let leaderboard;
   if (verifiedMetric) {
     const start = (Number(page) - 1) * Number(limit);
-    leaderboard = rankRows(await loadRows(), verifiedMetric)
+    leaderboard = rankRows(await loadRows({ verifiedOnly: true }), verifiedMetric, { rankedOnly: true })
       .slice(start, start + Number(limit))
       .map(({ rank, userId, username, avatar, value }) => ({ rank, userId, username, avatar, value }));
   } else {
@@ -33,7 +35,7 @@ export const getGlobalLeaderboard = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(
-      new ApiResponse(200, await withMilestones(leaderboard), "Leaderboard fetched successfully"),
+      new ApiResponse(200, await withNameTags(leaderboard), "Leaderboard fetched successfully"),
     );
 });
 
@@ -53,7 +55,7 @@ export const getRoomLeaderboard = asyncHandler(async (req, res) => {
   const leaderboard = metric === "contestPoints"
     ? await buildRoomContestLeaderboard(roomId, memberIds)
     : verifiedMetric
-      ? rankRows(await loadRows({ userIds: memberIds }), verifiedMetric).map((r) => ({
+      ? rankRows(await loadRows({ userIds: memberIds, verifiedOnly: true }), verifiedMetric, { rankedOnly: true }).map((r) => ({
           rank: r.rank,
           userId: r.userId,
           username: r.username,
@@ -70,6 +72,6 @@ export const getRoomLeaderboard = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json(
-      new ApiResponse(200, await withMilestones(leaderboard), "Leaderboard fetched successfully"),
+      new ApiResponse(200, await withNameTags(leaderboard), "Leaderboard fetched successfully"),
     );
 });

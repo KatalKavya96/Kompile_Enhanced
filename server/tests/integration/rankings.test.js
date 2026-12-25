@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import mongoose from "mongoose";
 import request from "supertest";
 
 vi.mock("../../src/utils/mail.js", async (orig) => ({
@@ -13,6 +14,7 @@ process.env.LEADERBOARD_CACHE_MS = "0";
 const { default: app } = await import("../../src/app.js");
 const { PlatformProfile } = await import("../../src/models/user.models.js");
 const { MilestoneAward } = await import("../../src/models/milestone.models.js");
+const { RoomMember } = await import("../../src/models/roomMember.models.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
 
 beforeAll(() => connectTestDb("rankings"));
@@ -44,18 +46,51 @@ describe("pod leaderboards", () => {
     expect((await fresh.get("/api/v1/leaderboard/pod")).status).toBe(403);
   });
 
-  it("ranks only verified students on their own handle's stats", async () => {
-    const top = await ranked({ questions: 500 });
-    await ranked({ questions: 900, verified: false }); // unverified: excluded
-    await ranked({ questions: 800, profileHandle: "someone_else" }); // stale stats: counts as 0
-    await ranked({ questions: 999, role: "admin" }); // admins aren't ranked
+  it("lists everyone with an account, by milestone and then questions", async () => {
+    const admin = await ranked({ questions: 10, role: "admin", verified: false });
+    await MilestoneAward.create({ userId: admin._id, level: 1 });
+    const unverified = await ranked({ questions: 900, verified: false });
     const viewer = await ranked({ questions: 200 });
-    const body = await get(await loginAs(app, viewer));
-    expect(body.data.total).toBe(3);
-    expect(body.data.entries.map((e) => [e.username, e.value])).toEqual([
-      [top.username, 500], [viewer.username, 200], [expect.any(String), 0],
+    const stale = await ranked({ questions: 800, profileHandle: "someone_else" }); // another handle's stats: counts as 0
+    const fresh = await createUser({ onboardingCompletedAt: null });
+    await createUser({ isEmailVerified: false }); // never confirmed, so not an account yet
+    const { data } = await get(await loginAs(app, viewer));
+    expect(data.entries.map((e) => [e.username, e.rank, e.questions, e.verified])).toEqual([
+      [admin.username, 1, 10, false],
+      [unverified.username, 2, 900, false],
+      [viewer.username, 3, 200, true],
+      ...[[stale.username, 4, 0, true], [fresh.username, 4, 0, false]].sort((a, b) => a[0].localeCompare(b[0])),
     ]);
-    expect(body.data.me).toMatchObject({ username: viewer.username, rank: 2 });
+    expect(data.me).toMatchObject({ username: viewer.username, rank: 3 });
+  });
+
+  it("combines the milestone buttons with the other filters", async () => {
+    const a = await ranked({ questions: 300, peak: 1700 });
+    const b = await ranked({ questions: 260, verified: false });
+    const c = await ranked({ questions: 160, year: 2028 });
+    for (const u of [a, b, c]) await MilestoneAward.create({ userId: u._id, level: 1 });
+    await ranked({ questions: 500 });
+    const agent = await loginAs(app, a);
+    const names = async (qs) => (await get(agent, qs)).data.entries.map((e) => e.username);
+
+    expect(await names("?level=1")).toEqual([a.username, b.username, c.username]);
+    expect(await names("?level=1&minQuestions=250")).toEqual([a.username, b.username]);
+    expect(await names("?level=1&verified=false")).toEqual([b.username]);
+    expect(await names("?level=1&minPeak=1600")).toEqual([a.username]);
+    expect(await names("?level=5")).toEqual([]);
+    // The buttons count people under the other filters, whichever button is on.
+    expect((await get(agent, "?level=1&minQuestions=250")).data.counts).toEqual({ all: 3, byLevel: { 0: 1, 1: 2 } });
+  });
+
+  it("keeps room boards to verified students", async () => {
+    const [viewer, unverified, admin] = [
+      await ranked({ questions: 50 }), await ranked({ questions: 900, verified: false }), await ranked({ questions: 999, role: "admin" }),
+    ];
+    const roomId = new mongoose.Types.ObjectId();
+    await RoomMember.insertMany([viewer, unverified, admin].map((u) => ({ roomId, userId: u._id })));
+    const agent = await loginAs(app, viewer);
+    const res = await agent.get(`/api/v1/leaderboard/rooms/${roomId}/leaderboard`);
+    expect(res.body.data.map((e) => e.username)).toEqual([viewer.username]);
   });
 
   it("filters by batch and by milestone, and shows the milestone badge", async () => {
@@ -71,7 +106,20 @@ describe("pod leaderboards", () => {
     const level1 = await get(agent, "?level=1");
     expect(level1.data.entries.map((e) => e.username)).toEqual([m1.username]);
     const board = await get(agent, "?metric=milestone");
-    expect(board.data.entries[0]).toMatchObject({ username: m2.username, value: 2, badge: { level: 2, name: "Milestone 2" } });
+    expect(board.data.entries[0]).toMatchObject({ username: m2.username, milestone: 2, badge: { level: 2, name: "Milestone 2" } });
+  });
+
+  it("tags LCC admins, and nobody can tag themselves", async () => {
+    const admin = await ranked({ questions: 10, role: "admin" });
+    const student = await ranked({ questions: 20 });
+    const agent = await loginAs(app, student);
+    await agent.put("/api/v1/users/update-basic-info").send({ lccAdmin: true, role: "admin", bio: "hi" });
+    const tags = (await get(agent)).data.entries.map((e) => [e.username, e.lccAdmin]);
+    expect(tags).toEqual([[student.username, false], [admin.username, true]]);
+    const profile = async (u) => (await agent.get(`/api/v1/users/profile/${u.username}`)).body.data.user;
+    expect(await profile(admin)).toMatchObject({ lccAdmin: true });
+    expect(await profile(admin)).not.toHaveProperty("email");
+    expect(await profile(student)).toMatchObject({ lccAdmin: false });
   });
 
   it("paginates and keeps the viewer's own rank on every page", async () => {
@@ -85,7 +133,7 @@ describe("pod leaderboards", () => {
 
   it("rejects bad parameters", async () => {
     const agent = await loginAs(app, await ranked());
-    for (const qs of ["?metric=$gt", "?metric=hacks", "?limit=1000", "?page=0", "?year=abc"]) {
+    for (const qs of ["?metric=$gt", "?metric=hacks", "?limit=1000", "?page=0", "?year=abc", "?verified=maybe", "?minPeak=x"]) {
       expect((await agent.get(`/api/v1/leaderboard/pod${qs}`)).status).toBe(400);
     }
   });
