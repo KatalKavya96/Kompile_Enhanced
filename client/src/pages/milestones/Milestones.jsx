@@ -17,12 +17,12 @@ function Criterion({ c }) {
     <li className="flex items-center justify-between gap-3 py-2 border-b border-white/[0.05] last:border-none">
       <span className="flex items-center gap-2.5 min-w-0">
         <Icon size={16} className={c.met ? "text-emerald-400 shrink-0" : "text-zinc-600 shrink-0"} />
-        <span className="text-sm text-zinc-200 truncate">{c.label}</span>
-        <span className="text-[11px] uppercase tracking-wide text-zinc-500 shrink-0">
+        <span className="text-sm text-zinc-200">{c.label}</span>
+        <span className="hidden sm:inline text-[11px] uppercase tracking-wide text-zinc-500 shrink-0">
           {c.stage === "validation" ? "Newton" : "LeetCode"}
         </span>
       </span>
-      <span className="text-sm text-zinc-400 shrink-0">{formatValue(c)}</span>
+      <span className="text-sm text-zinc-400 text-right shrink-0">{formatValue(c)}</span>
     </li>
   );
 }
