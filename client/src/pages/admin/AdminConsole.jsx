@@ -6,6 +6,7 @@ import ReviewQueue from "./ReviewQueue.jsx";
 import NewtonScores from "./NewtonScores.jsx";
 import Students from "./Students.jsx";
 import AssignmentProgress from "./AssignmentProgress.jsx";
+import Announcements from "./Announcements.jsx";
 import AuditLog from "./AuditLog.jsx";
 import Setup from "./Setup.jsx";
 import { card } from "./ui.js";
@@ -15,6 +16,7 @@ const TABS = [
   { id: "scores", label: "Newton scores" },
   { id: "students", label: "Students" },
   { id: "assignments", label: "Assignments" },
+  { id: "announcements", label: "Announcements" },
   { id: "audit", label: "Audit log" },
   { id: "setup", label: "Setup" },
 ];
@@ -58,6 +60,7 @@ function AdminConsole() {
       {tab === "scores" && <NewtonScores />}
       {tab === "students" && <Students onOverviewChanged={loadOverview} />}
       {tab === "assignments" && <AssignmentProgress />}
+      {tab === "announcements" && <Announcements />}
       {tab === "audit" && <AuditLog />}
       {tab === "setup" && <Setup />}
     </div>

@@ -147,11 +147,12 @@ The problems live in `server/src/config/assignments.js`. To add a session, edit 
 
 ## Admin console
 
-Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has six sections:
+Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has seven sections:
 - **Reviews:** approve milestone requests, or decline them with a note.
 - **Newton scores:** create contests and mocks (choose **OA mock, no milestone** for an OA), correct their title or date, delete one entered by mistake (awards stay), and upload a CSV with `email` (or `enrollment no` or `username`) and `score` columns. An enrollment number is linked to one email for good on the student list, and scores uploaded by number are matched through it. Scores for college emails without an account are kept and added when that student first signs in; Every contest and mock held is shown on each student's Milestones page, as NA when they have no score; tick **All results are in** once a list is complete, so the label changes from "Score to be updated" to "No score recorded". **Results** on each event lists everyone with their highest and average, and marks who hasn't joined.
 - **Students:** search and filter, see each student's progress and history, pass a student for their next milestone once every requirement is met (**Ready to pass** lists them, except for M5, which the site can't check), and change a locked LeetCode account with a reason. Upload the official student list (`email`, and optionally `enrollment no`, `name`, `group`, `batch`, such as 2024-28) to see who hasn't joined, and download everyone's progress as a CSV.
 - **Assignments:** how many assignment problems each student has solved, and how many LeetCode confirmed.
+- **Announcements:** post a notice on every student's home page, edit it or remove it. Give it a last day (India time) and it disappears by itself afterwards; ended ones stay in this list. Notices are plain text, and full http(s) links in them can be clicked. The home page shows the three newest first.
 - **Audit log:** a read-only list of every sensitive change.
 - **Setup:** checks from the live server, such as whether it can reach LeetCode and when the last nightly sync ran.
 
