@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getAllCompanies } from "../../api/company.api.js";
 import { UserContext } from "../../context/UserContext.jsx";
+import { companyLogo } from "../../lib/companyLogos.js";
 
 // Shown to visitors who haven't signed in.
 const GUEST_CARDS = [
@@ -16,24 +17,44 @@ const GUEST_CARDS = [
   { _id: "g7", name: "Nvidia", totalQuestions: 136 },
 ];
 
+// White in both modes, because most logos are drawn for a white background.
+function CompanyMark({ company }) {
+  const logo = companyLogo(company);
+  return (
+    <span className="flex h-11 w-16 shrink-0 items-center justify-center rounded-lg bg-white p-1.5" aria-hidden="true">
+      {logo
+        ? <img src={logo} alt="" className="size-full object-contain" />
+        : <span className="text-xl font-bold text-[#16191d]">{company.name[0]}</span>}
+    </span>
+  );
+}
+
 function CompanyCard({ company, locked, className }) {
   return (
     <Link
       to={locked ? "/login" : `/workspace/company-kit/${company.slug}`}
-      className={`panel flex flex-col text-left transition-colors hover:border-brand/60 ${className}`}
+      className={`panel flex items-center gap-4 text-left transition-colors hover:border-brand/60 ${className}`}
     >
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="text-base font-semibold text-foreground">{company.name}</h3>
-        {locked && <Lock className="size-4 shrink-0 text-subtle-foreground" aria-label="Sign in to open" />}
-        {!locked && company.logo && <img src={company.logo} alt="" className="size-6 shrink-0 object-contain" />}
+      <CompanyMark company={company} />
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-base font-semibold text-foreground">{company.name}</h3>
+        <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
+          {company.totalQuestions} questions
+          {!locked && company.solvedCount > 0 && (
+            <span className="ml-auto text-success">{company.percentSolved}% done</span>
+          )}
+        </div>
       </div>
-      <div className="mt-1.5 flex items-center gap-2 text-sm text-muted-foreground">
-        {company.totalQuestions} questions
-        {!locked && company.solvedCount > 0 && (
-          <span className="ml-auto text-success">{company.percentSolved}% done</span>
-        )}
-      </div>
+      {locked && <Lock className="size-4 shrink-0 text-subtle-foreground" aria-label="Sign in to open" />}
     </Link>
+  );
+}
+
+function LogoNote({ className = "" }) {
+  return (
+    <p className={`text-xs text-subtle-foreground ${className}`}>
+      Logos belong to their companies. Showing them here doesn&apos;t mean a partnership or a hiring tie-up.
+    </p>
   );
 }
 
@@ -65,7 +86,12 @@ export function CompanySheets({ grid = false }) {
       ));
 
   if (grid) {
-    return <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{cards}</div>;
+    return (
+      <>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">{cards}</div>
+        <LogoNote />
+      </>
+    );
   }
 
   const scroll = (distance) => row.current?.scrollBy({ left: distance, behavior: "smooth" });
@@ -83,6 +109,7 @@ export function CompanySheets({ grid = false }) {
         <button onClick={() => scroll(-320)} aria-label="Previous companies" className={arrow}><ChevronLeft className="size-5" /></button>
         <button onClick={() => scroll(320)} aria-label="Next companies" className={arrow}><ChevronRight className="size-5" /></button>
       </div>
+      <LogoNote className="mt-6 text-center" />
     </div>
   );
 }
