@@ -6,14 +6,14 @@ import { getAuthProviders } from "../../api/auth.api";
 let cached = null;
 
 export function useAuthProviders() {
-  const [providers, setProviders] = useState(cached || { google: false, email: true });
+  const [providers, setProviders] = useState(cached || { google: false, email: true, domains: [] });
 
   useEffect(() => {
     if (cached) return;
     let active = true;
     getAuthProviders()
       .then((res) => {
-        cached = { google: Boolean(res?.data?.google), email: res?.data?.email !== false };
+        cached = { google: Boolean(res?.data?.google), email: res?.data?.email !== false, domains: res?.data?.domains ?? [] };
         if (active) setProviders(cached);
       })
       .catch(() => {});

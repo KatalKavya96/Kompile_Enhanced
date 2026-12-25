@@ -9,7 +9,7 @@ vi.mock("../../src/utils/mail.js", async (orig) => ({
 const { default: app } = await import("../../src/app.js");
 const { User } = await import("../../src/models/user.models.js");
 const { sendEmail } = await import("../../src/utils/mail.js");
-const { cookieStateStore, findOrCreateGoogleUser } = await import("../../src/config/passport.js");
+const { default: passport, cookieStateStore, findOrCreateGoogleUser } = await import("../../src/config/passport.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
 
 beforeAll(async () => {
@@ -142,6 +142,38 @@ describe("Google sign-in", () => {
     expect(await findOrCreateGoogleUser(profile("x@gmail.com"))).toBeNull();
     expect(await findOrCreateGoogleUser(profile("x@nst.rishihood.edu.in", false))).toBeNull();
     expect(await findOrCreateGoogleUser(profile("x@nst.rishihood.edu.in", null))).toBeNull();
+  });
+
+  // Everything but Google's own two answers is real.
+  const finishWith = async (email) => {
+    const strategy = passport._strategy("google");
+    vi.spyOn(strategy._oauth2, "getOAuthAccessToken").mockImplementation((code, params, cb) => cb(null, "token", null, {}));
+    vi.spyOn(strategy, "userProfile").mockImplementation((token, cb) => cb(null, profile(email)));
+    const agent = request.agent(app);
+    const start = await agent.get(auth("/google"));
+    const state = new URL(start.headers.location).searchParams.get("state");
+    const res = await agent.get(auth(`/google/callback?code=x&state=${state}`));
+    vi.restoreAllMocks();
+    return res;
+  };
+
+  it("sends an outside account back to the college-only error", async () => {
+    for (const email of ["x@gmail.com", "x@rishihood.edu.in"]) {
+      const res = await finishWith(email);
+      expect(res.headers.location).toMatch(/\/login\?error=college_only$/);
+      expect(String(res.headers["set-cookie"])).not.toMatch(/accessToken=/);
+    }
+  });
+
+  it("signs a college account in", async () => {
+    const res = await finishWith("asha@nst.rishihood.edu.in");
+    expect(res.headers.location).toMatch(/\/oauth-success$/);
+    expect(cookieValue(res, "accessToken")).toBeTruthy();
+  });
+
+  it("a cancelled sign-in is not called a wrong account", async () => {
+    const res = await request(app).get(auth("/google/callback?error=access_denied"));
+    expect(res.headers.location).toMatch(/\/login\?error=google_auth_failed$/);
   });
 
   it("a callback only works in the browser that started the sign-in", async () => {

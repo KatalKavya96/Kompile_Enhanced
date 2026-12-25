@@ -9,6 +9,9 @@ import { isAllowedEmail } from "../utils/email-domain.js";
 export const isGoogleAuthConfigured = (env = process.env) =>
   Boolean(env.GOOGLE_CLIENT_ID?.trim() && env.GOOGLE_CLIENT_SECRET?.trim());
 
+// The login page shows the college-only error for this code.
+export const COLLEGE_ONLY = "college_only";
+
 const STATE_COOKIE = "oauthState";
 const stateCookieOptions = () => ({
   httpOnly: true,
@@ -87,8 +90,8 @@ if (isGoogleAuthConfigured()) passport.use(
     },
     async (accessToken, refreshToken, profile, done) => {
       try {
-        // false sends the browser to failureRedirect
-        done(null, (await findOrCreateGoogleUser(profile)) || false);
+        const user = await findOrCreateGoogleUser(profile);
+        done(null, user || false, user ? undefined : { code: COLLEGE_ONLY });
       } catch (err) {
         done(err, null);
       }

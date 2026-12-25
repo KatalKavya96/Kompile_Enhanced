@@ -27,7 +27,14 @@ describe("app without a database", () => {
   it("tells the client which sign-in methods exist", async () => {
     const res = await request(app).get("/api/v1/auth/providers");
     expect(res.status).toBe(200);
-    expect(res.body.data).toEqual({ google: true, email: true });
+    expect(res.body.data).toEqual({ google: true, email: true, domains: ["nst.rishihood.edu.in"] });
+  });
+
+  it("asks Google to let people choose an account", async () => {
+    const res = await request(app).get("/api/v1/auth/google");
+    const sent = new URL(res.headers.location).searchParams;
+    expect(sent.get("prompt")).toBe("select_account");
+    expect(sent.get("hd")).toBe("*");
   });
 
   it("onboarding needs a login", async () => {

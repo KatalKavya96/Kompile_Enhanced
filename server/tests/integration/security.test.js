@@ -47,6 +47,14 @@ describe("sign-up is limited to university emails", () => {
     expect(await User.countDocuments()).toBe(0);
   });
 
+  it("tells someone logging in with a personal email to use their college ID", async () => {
+    const attempt = (email) => request(app).post("/api/v1/auth/login").send({ email, password: "whatever-password" });
+    const outside = await attempt("someone@gmail.com");
+    expect(outside.status).toBe(403);
+    expect(outside.body.message).toMatch(/college ID only/);
+    expect((await attempt("nobody@nst.rishihood.edu.in")).status).toBe(401);
+  });
+
   it("rejects a look-alike domain", async () => {
     const res = await request(app)
       .post("/api/v1/auth/register")
