@@ -13,8 +13,8 @@ import {
 
 const leetcodeEntry = (user) => user.connectedPlatforms.find((p) => p.platform === "leetcode");
 
-// Step 1: give the student a one-time code to paste into the "Summary"
-// (About me) field of their LeetCode profile.
+// Step 1: give the student a one-time code to paste into the ReadMe of
+// their LeetCode profile, which LeetCode's API calls aboutMe.
 export const startLeetcodeVerification = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).select("+leetcodeVerification");
   const entry = leetcodeEntry(user);
@@ -38,7 +38,7 @@ export const startLeetcodeVerification = asyncHandler(async (req, res) => {
     new ApiResponse(
       200,
       { verified: false, handle: entry.username, code, expiresAt },
-      "Paste this code into the Summary field of your LeetCode profile, save, then check.",
+      "Put this code in the ReadMe of your LeetCode profile, save, then check.",
     ),
   );
 });
@@ -73,7 +73,7 @@ export const checkLeetcodeVerification = asyncHandler(async (req, res) => {
   if (!found) {
     throw new ApiError(
       422,
-      "We couldn't find the code on your LeetCode profile yet. Save it in the Summary field and try again in a minute.",
+      "We couldn't find the code in your LeetCode ReadMe yet. Paste it there, save, and check again in a minute.",
     );
   }
 

@@ -41,13 +41,14 @@ function LeetcodeVerifyCard({ handle, onVerified }) {
   };
 
   return (
-    <div className="w-full bg-brand/10 rounded-xl p-7 text-foreground mb-6 max-sm:p-5">
+    <div className="w-full bg-brand/10 rounded-xl p-7 text-foreground max-sm:p-5">
       <div className="flex items-start gap-3">
         <ShieldCheck className="text-brand shrink-0 mt-0.5" size={20} />
         <div className="flex-1 min-w-0">
           <p className="font-semibold">Verify that {handle} is your LeetCode account</p>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Milestones only count verified accounts. It takes a minute.
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Put the code we give you in your LeetCode ReadMe, save it, then come back and press Check. Milestones only
+            count verified accounts.
           </p>
 
           {!pending ? (
@@ -56,10 +57,11 @@ function LeetcodeVerifyCard({ handle, onVerified }) {
               disabled={busy}
               className="mt-3 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-60 text-primary-foreground text-sm font-semibold cursor-pointer"
             >
-              {busy ? "Please wait..." : "Start verification"}
+              {busy ? "Please wait..." : "Get my code"}
             </button>
           ) : (
-            <ol className="mt-3 text-sm text-foreground/85 list-decimal pl-5 flex flex-col gap-2">
+            <>
+            <ol className="mt-4 text-sm text-foreground/85 list-decimal pl-5 flex flex-col gap-2.5">
               <li>
                 Copy this code:{" "}
                 <button
@@ -72,27 +74,33 @@ function LeetcodeVerifyCard({ handle, onVerified }) {
               <li>
                 Open{" "}
                 <a
-                  href="https://leetcode.com/profile/"
+                  href="https://leetcode.com/settings/profile/"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-brand underline"
                 >
                   your LeetCode profile settings
-                </a>
-                , paste it into <b>Summary</b> and save.
+                </a>{" "}
+                while signed in as <b>{handle}</b>.
               </li>
               <li>
-                Come back and{" "}
+                Paste the code into <b>ReadMe</b> and save. You can keep anything already written there.
+              </li>
+              <li>
+                Come back here and{" "}
                 <button
                   onClick={check}
                   disabled={busy}
                   className="px-3 py-1 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-60 text-primary-foreground font-semibold cursor-pointer"
                 >
-                  {busy ? "Checking..." : "Check now"}
+                  {busy ? "Checking..." : "Check"}
                 </button>
               </li>
-              <li className="text-subtle-foreground">You can remove the code from LeetCode once verified. It expires in 30 minutes.</li>
             </ol>
+            <p className="mt-3 text-xs text-subtle-foreground">
+              The code works for 30 minutes. Once you're verified, you can delete it from LeetCode.
+            </p>
+            </>
           )}
         </div>
       </div>

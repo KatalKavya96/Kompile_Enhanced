@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
-import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
-import { CheckCircle2, Circle, Lock, Award, Clock, AlertTriangle } from "lucide-react";
+import { CheckCircle2, Circle, Lock, Award, Clock } from "lucide-react";
 import { getMyMilestones, submitMilestone } from "../../api/milestones.api.js";
+import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard";
 import PageHeader from "../../components/PageHeader";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
 import { milestoneColor } from "../../lib/milestoneColor";
@@ -121,14 +121,8 @@ function Milestones() {
         </div>
       </PageHeader>
 
-      {!data.leetcode.verified && (
-        <div className="flex items-center gap-3 rounded-xl border border-warning/30 bg-warning/10 px-6 py-5 text-sm text-warning">
-          <AlertTriangle size={18} className="shrink-0" />
-          <span>
-            Your LeetCode account isn't verified yet, so it doesn't count.{" "}
-            <Link to="/workspace/profile" className="underline">Verify it on your profile</Link>.
-          </span>
-        </div>
+      {!data.leetcode.verified && data.leetcode.handle && (
+        <LeetcodeVerifyCard handle={data.leetcode.handle} onVerified={load} />
       )}
       {lastRejected?.note && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-6 py-5 text-sm text-destructive">

@@ -40,7 +40,7 @@ afterAll(() => disconnectTestDb());
 const withLeetcode = (handle, extra = {}) =>
   createUser({ connectedPlatforms: [{ platform: "leetcode", username: handle }], ...extra });
 
-// LeetCode profile whose Summary shows whatever codes we put on it.
+// LeetCode profile whose ReadMe shows whatever codes we put on it.
 const profileShowing = (username, aboutMe) => ({ username, aboutMe, realName: "" });
 
 const rawProfile = ({ rating, history = [] }) => ({
