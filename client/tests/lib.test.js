@@ -1,0 +1,156 @@
+// The rules the site itself decides: what an uploaded score file means, which
+// batch a year is, and when timed things appear.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { batchLabel, batchOptions, graduationYearFromBatch, studyYear } from "../src/lib/batch.js";
+import { countProblems, inSection, sectionPath, tally } from "../src/lib/assignments.js";
+import { hasEnrollment, parseCsv, toRosterRows, toScoreRows } from "../src/lib/csv.js";
+import { indiaDay, indiaIso, indiaTime } from "../src/lib/indiaTime.js";
+import { driveIsOver, markOpenedToday, openedToday } from "../src/lib/juspay.js";
+import { SHOW_AFTER_MS, isBarDue, markFollowed, markShown } from "../src/lib/linkedin.js";
+import { formatTask } from "../src/lib/nextMilestone.js";
+import { needsVerification } from "../src/lib/verification.js";
+
+const DAY = 24 * 60 * 60 * 1000;
+
+describe("uploaded files", () => {
+  it("reads what Excel saves: a hidden first character, Windows line ends, quotes and blank lines", () => {
+    const { headers, rows } = parseCsv('\uFEFFName, Email ,Score\r\n"Rao, ""AJ"" Arjun",a@x.in, 90 \r\n\r\n"two\nlines",b@x.in,70');
+    expect(headers).toEqual(["name", "email", "score"]);
+    expect(rows).toEqual([
+      { name: 'Rao, "AJ" Arjun', email: "a@x.in", score: "90" },
+      { name: "two\nlines", email: "b@x.in", score: "70" },
+    ]);
+    expect(parseCsv("")).toEqual({ headers: [], rows: [] });
+  });
+
+  it("matches a score by email, username or enrollment number, and reports the rows it can't use", () => {
+    const { headers, rows } = parseCsv("Enrollment No,Email,Marks\n240101,,55\n,a@x.in,0\n,b@x.in,absent\n,,80");
+    expect(hasEnrollment(headers)).toBe(true);
+    const { ok, bad } = toScoreRows(rows);
+    expect(ok).toEqual([{ enrollmentNo: "240101", score: 55 }, { email: "a@x.in", score: 0 }]);
+    expect(bad.map((b) => b.rowNumber)).toEqual([3, 4]);
+    expect(toScoreRows([{ username: "asha", score: "12.5" }]).ok).toEqual([{ username: "asha", score: 12.5 }]);
+  });
+
+  it("never turns an empty mark into a zero", () => {
+    for (const header of ["Score", "Marks"]) {
+      const { ok, bad } = toScoreRows(parseCsv(`Email,${header}\na@x.in,\nb@x.in,40`).rows);
+      expect([header, ok, bad.length]).toEqual([header, [{ email: "b@x.in", score: 40 }], 1]);
+    }
+  });
+
+  it("reads the student list with the column names colleges use", () => {
+    const { rows } = parseCsv("College Email,Full Name,Batch,Section\na@x.in,Asha,2024-28,A\n,No Email,2024,B\nc@x.in,Chen,Group C,");
+    expect(toRosterRows(rows)).toEqual({
+      ok: [
+        { email: "a@x.in", enrollmentNo: undefined, name: "Asha", group: "A", graduationYear: 2028 },
+        { email: "c@x.in", enrollmentNo: undefined, name: "Chen", group: "Group C", graduationYear: undefined },
+      ],
+      skipped: 1,
+    });
+  });
+});
+
+describe("batches", () => {
+  it.each([["2024-28", 2028], ["2024–2028", 2028], ["2024", 2028], ["Group A", undefined], ["", undefined], [null, undefined]])(
+    "reads %o as graduating in %o", (text, year) => expect(graduationYearFromBatch(text)).toBe(year),
+  );
+
+  it("moves everyone up a year in July", () => {
+    expect(batchLabel(2028)).toBe("2024–28");
+    expect([5, 6].map((month) => studyYear(2028, new Date(2026, month, 15)))).toEqual(["2nd year", "3rd year"]);
+    expect(studyYear(2025, new Date(2026, 0, 1))).toBe("Alumni");
+    expect(batchOptions(2024, new Date(2026, 11, 25)).map((o) => o.value)).toEqual([2030, 2029, 2028, 2027, 2024]);
+  });
+});
+
+it("shows contest times as India's clock does, whatever the computer is set to", () => {
+  const lateEvening = "2026-12-26T20:00:00Z";
+  expect(indiaDay(lateEvening)).toBe("2026-12-27");
+  expect(indiaTime(lateEvening)).toMatch(/^1:30\sam$/i);
+  expect(indiaIso(lateEvening)).toBe("2026-12-27T01:30:00+05:30");
+});
+
+it("describes where a student stands on each requirement", () => {
+  expect([
+    { type: "questions", current: 90, target: 150 },
+    { type: "peak_rating", current: null, target: 1600 },
+    { type: "event_score", current: null, target: 70 },
+    { type: "event_score", current: 0, target: 70 },
+    { type: "contest_badge", current: "Knight", met: false },
+    { type: "contest_badge", current: null },
+    { type: "admin_check", met: true },
+    { type: "event_score", unavailable: true },
+  ].map(formatTask)).toEqual([
+    "90 / 150", "- / 1600", "No score yet", "0%, needs 70%", "Knight so far", "Not earned yet", "Confirmed", "Not set up yet",
+  ]);
+});
+
+it("counts assignment progress without the optional ones", () => {
+  const list = [
+    { section: "juspay-oa", problems: [{ completed: true, verified: true }, { completed: false }] },
+    { section: "dsa-space", optional: true, problems: [{ completed: true }] },
+  ];
+  expect(tally(list)).toEqual({ done: 1, verified: 1, total: 2 });
+  expect(countProblems(list)).toEqual({ done: 2, verified: 1, total: 3 });
+  expect(inSection(list, "dsa-space")).toEqual([list[1]]);
+  expect([sectionPath("juspay-oa"), sectionPath("dsa-space")]).toEqual(["/workspace/juspay-oa", "/workspace/assignments?type=dsa-space"]);
+});
+
+it("reminds only students who still have to verify LeetCode", () => {
+  const student = { email: "a@x.in", role: "student", onboardingComplete: true };
+  expect(needsVerification(student)).toBe(true);
+  for (const other of [
+    { ...student, platform_data: { leetcode: { isVerified: true } } },
+    { ...student, role: "admin" },
+    { ...student, onboardingComplete: false },
+    { email: "" },
+  ]) expect(needsVerification(other)).toBe(false);
+});
+
+describe("things that come and go", () => {
+  let store;
+  const storage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  beforeEach(() => {
+    store = new Map();
+    vi.stubGlobal("localStorage", storage);
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-25T12:00:00+05:30") });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("ends the Juspay highlight after the day of the drive in India", () => {
+    expect(driveIsOver(new Date("2027-01-05T23:59:00+05:30"))).toBe(false);
+    expect(driveIsOver(new Date("2027-01-06T00:01:00+05:30"))).toBe(true);
+  });
+
+  it("stops the Juspay ring for the rest of the day once opened", () => {
+    expect(openedToday()).toBe(false);
+    markOpenedToday();
+    expect(openedToday()).toBe(true);
+    vi.setSystemTime(Date.now() + DAY);
+    expect(openedToday()).toBe(false);
+  });
+
+  it("shows the LinkedIn bar every three days, per student, until they follow", () => {
+    expect(SHOW_AFTER_MS).toBeGreaterThan(0);
+    expect(isBarDue("asha")).toBe(true);
+    markShown("asha");
+    expect([isBarDue("asha"), isBarDue("ben")]).toEqual([false, true]);
+    vi.setSystemTime(Date.now() + 3 * DAY);
+    expect(isBarDue("asha")).toBe(true);
+    markFollowed("asha");
+    vi.setSystemTime(Date.now() + 100 * DAY);
+    expect(isBarDue("asha")).toBe(false);
+  });
+
+  it("works when the browser blocks storage", () => {
+    const blocked = () => { throw new Error("blocked"); };
+    vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked });
+    markOpenedToday();
+    markShown("asha");
+    expect([openedToday(), isBarDue("asha")]).toEqual([false, false]);
+  });
+});

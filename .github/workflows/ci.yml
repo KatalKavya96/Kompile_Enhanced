@@ -23,6 +23,8 @@ jobs:
         working-directory: client
       - run: npm run lint
         working-directory: client
+      - run: npm test
+        working-directory: client
       - run: npm run build
         working-directory: client
   server:
@@ -45,4 +47,24 @@ jobs:
           path: ~/.cache/mongodb-binaries
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
       - run: npm test
+        working-directory: server
+  # Builds and starts the site from render.yaml, as Render will, and opens every
+  # page in the runner's Chrome. Render deploys main only when all jobs pass, so
+  # nothing here may wait for a deploy.
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: server
+      - name: Cache MongoDB test binary
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('server/package-lock.json') }}
+      - run: npm run test:release
         working-directory: server

@@ -69,7 +69,7 @@ export const getCompanyQuestions = asyncHandler(async (req, res) => {
 
   const [questions, totalMatched, progress] = await Promise.all([
     CompanyQuestion.find(filter)
-      .sort({ [sortField]: -1 })
+      .sort({ [sortField]: -1, _id: 1 }) // many questions tie; without _id, pages repeat some and lose others
       .skip(skip)
       .limit(Number(limit))
       .lean(),
