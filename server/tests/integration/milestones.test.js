@@ -106,6 +106,15 @@ describe("full milestone flow", () => {
     const shown = await request(app).get(`/api/v1/milestones/user/${s.username}`);
     expect(shown.status).toBe(200);
     expect(shown.text).not.toMatch(/average|percent/i);
+
+    await aAgent.post(`/api/v1/admin/milestones/events/${first}/scores`).send({ scores: [{ email: "later@nst.rishihood.edu.in", score: 90 }] });
+    const { results } = (await aAgent.get(`/api/v1/admin/milestones/events/${first}/results`)).body.data;
+    expect(results).toMatchObject([
+      { email: "later@nst.rishihood.edu.in", joined: false, score: 90, highest: 90, average: 90, attempts: 1 },
+      { email: s.email, joined: true, score: 75, highest: 75, average: 57.5, attempts: 2 },
+    ]);
+    const sAgent = await loginAs(app, s);
+    expect((await sAgent.get(`/api/v1/admin/milestones/events/${first}/results`)).status).toBe(403);
   });
 
   it("lets an admin correct an event's title and date, and nothing else", async () => {
@@ -119,6 +128,29 @@ describe("full milestone flow", () => {
     expect(await AuditLog.countDocuments({ action: "milestone.event.change" })).toBe(1);
     const sAgent = await loginAs(app, await student());
     expect((await sAgent.patch(url).send({ title: "x", heldAt: "2026-11-20" })).status).toBe(403);
+  });
+
+  it("an admin can change one pass mark, and it applies at once", async () => {
+    const s = await student({ questions: 300, peak: 1700 });
+    await MilestoneAward.create({ userId: s._id, level: 1 });
+    const aAgent = await loginAs(app, await admin());
+    const eventId = await newtonEvent(aAgent, { level: 2, kind: "mock" });
+    await aAgent.post(`/api/v1/admin/milestones/events/${eventId}/scores`).send({ scores: [{ email: s.email, score: 84 }] });
+    const sAgent = await loginAs(app, s);
+    const canSubmit = async () => (await sAgent.get("/api/v1/milestones/me")).body.data.canSubmit;
+    expect(await canSubmit()).toBe(false); // M2 needs 85
+
+    const url = "/api/v1/admin/milestones/levels/2/pass-mark";
+    expect((await sAgent.patch(url).send({ kind: "mock", minPercent: 1 })).status).toBe(403);
+    for (const minPercent of [0, 101, "80", null]) {
+      expect((await aAgent.patch(url).send({ kind: "mock", minPercent })).status).toBe(400);
+    }
+    expect((await aAgent.patch(url).send({ kind: "contest", minPercent: 80 })).status).toBe(404);
+    expect((await aAgent.patch(url).send({ kind: "mock", minPercent: 80 })).status).toBe(200);
+    expect(await canSubmit()).toBe(true);
+    expect(await AuditLog.findOne({ action: "milestone.passmark.change" }).lean()).toMatchObject({
+      before: { level: 2, kind: "mock", minPercent: 85 }, after: { minPercent: 80 },
+    });
   });
 
   it("deleting an event removes its scores, keeps awards and records what was removed", async () => {
@@ -195,7 +227,9 @@ describe("scores for students who haven't joined", () => {
     expect((await upload(aAgent, eventId, [{ email, score: 40 }])).body.data.held).toBe(1);
     expect((await upload(aAgent, eventId, [{ email, score: 40 }])).body.data).toMatchObject({ held: 0, unchanged: 1 });
     expect((await aAgent.get("/api/v1/admin/milestones/events")).body.data.events[0].heldCount).toBe(1);
-    expect((await aAgent.get(`/api/v1/admin/milestones/events/${eventId}/held`)).body.data.scores).toEqual([{ email, score: 40 }]);
+    expect((await aAgent.get(`/api/v1/admin/milestones/events/${eventId}/results`)).body.data.results).toEqual([
+      { email, name: "", joined: false, score: 40, highest: 80, average: 80, attempts: 1 },
+    ]);
 
     const s = await createUser({ email });
     expect(await EventScore.countDocuments()).toBe(0); // an account alone proves nothing

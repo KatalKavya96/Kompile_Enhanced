@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
 import { Upload } from "lucide-react";
-import { listEvents, createEvent, updateEvent, deleteEvent, listHeldScores, recordScores, getLevels } from "../../api/admin.api.js";
+import { listEvents, createEvent, updateEvent, deleteEvent, listEventResults, recordScores, setPassMark } from "../../api/admin.api.js";
 import { parseCsv, toScoreRows } from "../../lib/csv.js";
 import { card, input, primary, danger, ghost, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
+import EventResult from "../../components/milestones/EventResult";
 
 const BATCH = 200;
 
@@ -41,6 +42,49 @@ function NewEventForm({ levels, onCreated }) {
       <input name="maxScore" type="number" min="1" required value={form.maxScore} onChange={set} className={input} title="Maximum score" />
       <button disabled={saving} className={`${primary} sm:col-span-6 justify-self-start`}>{saving ? "Creating..." : "Create event"}</button>
     </form>
+  );
+}
+
+function PassMark({ level, criterion, onSaved }) {
+  const [value, setValue] = useState(String(criterion.minPercent));
+  const [saving, setSaving] = useState(false);
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await setPassMark(level, { kind: criterion.eventKind, minPercent: Number(value) });
+      toast.success("Pass mark updated");
+      await onSaved();
+    } catch (err) {
+      toast.error(errMsg(err, "Couldn't update the pass mark"));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <form onSubmit={submit} className="flex items-center gap-2 text-sm">
+      <label className="flex flex-1 items-center justify-between gap-3">
+        {criterion.label}
+        <span className="flex items-center gap-1">
+          <input type="number" min="1" max="100" step="any" required value={value} onChange={(e) => setValue(e.target.value)} className={`${input} w-20`} /> %
+        </span>
+      </label>
+      <button disabled={saving || Number(value) === criterion.minPercent} className={ghost}>Save</button>
+    </form>
+  );
+}
+
+function PassMarks({ levels, onSaved }) {
+  return (
+    <div className={card}>
+      <h3 className="font-semibold">Pass marks</h3>
+      <p className="mt-1 text-xs text-subtle-foreground">A change applies at once, including to requests waiting for review. Milestones already awarded stay.</p>
+      <div className="mt-4 grid gap-x-10 gap-y-3 md:grid-cols-2">
+        {levels.flatMap((l) => l.criteria.filter((c) => c.type === "event_score").map((c) => (
+          <PassMark key={`${l.level}:${c.eventKind}`} level={l.level} criterion={c} onSaved={onSaved} />
+        )))}
+      </div>
+    </div>
   );
 }
 
@@ -163,22 +207,33 @@ function UploadScores({ event, onDone }) {
   );
 }
 
-function HeldScores({ event }) {
-  const [scores, setScores] = useState(null);
+function Results({ event, passMark }) {
+  const [results, setResults] = useState(null);
   useEffect(() => {
-    listHeldScores(event._id)
-      .then((d) => setScores(d.scores))
-      .catch((e) => toast.error(errMsg(e, "Couldn't load waiting scores")));
+    listEventResults(event._id)
+      .then((d) => setResults(d.results))
+      .catch((e) => toast.error(errMsg(e, "Couldn't load results")));
   }, [event]);
-  if (!scores) return <p className="mt-3 text-sm text-subtle-foreground">Loading...</p>;
+  if (!results) return <p className="mt-3 text-sm text-subtle-foreground">Loading...</p>;
+  const passed = results.filter((r) => r.highest >= passMark).length;
   return (
     <div className="mt-3 text-sm">
-      <p className="text-subtle-foreground">Check for misspelled emails. To correct a score, upload that email again.</p>
-      <ul className="mt-2 max-h-72 overflow-y-auto">
-        {scores.map((s) => (
-          <li key={s.email} className="flex justify-between gap-4 border-b border-border py-1.5">
-            <span className="break-all">{s.email}</span>
-            <span className="shrink-0">{s.score} / {event.maxScore}</span>
+      {passMark != null && <p className="font-semibold">{passed} of {results.length} passed</p>}
+      <p className="text-subtle-foreground">
+        Highest and average cover every attempt at this level.
+        {event.heldCount > 0 && ` ${event.heldCount} haven't joined yet, so check those emails for typos.`}
+      </p>
+      <ul className="mt-2 max-h-96 overflow-y-auto">
+        {results.map((r) => (
+          <li key={r.email} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border py-2.5 pr-3">
+            <span className="min-w-0 break-words">
+              {r.name && <span className="block">{r.name}</span>}
+              <span className={r.name ? "text-xs text-subtle-foreground" : ""}>{r.email}</span>
+              <span className="block text-xs text-subtle-foreground">{r.score} / {event.maxScore} here{r.joined ? "" : " · not joined yet"}</span>
+            </span>
+            {passMark != null
+              ? <EventResult passMark={passMark} highest={r.highest} average={r.average} />
+              : <span className="text-muted-foreground">Highest {r.highest}% · Average {r.average}%</span>}
           </li>
         ))}
       </ul>
@@ -189,14 +244,18 @@ function HeldScores({ event }) {
 function NewtonScores() {
   const [levels, setLevels] = useState([]);
   const [events, setEvents] = useState(null);
-  const [open, setOpen] = useState(null); // { id, view: "upload" | "held" | "edit" }
+  const [open, setOpen] = useState(null); // { id, view: "upload" | "results" | "edit" }
   const toggle = (id, view) => setOpen(open?.id === id && open.view === view ? null : { id, view });
+
+  // undefined when this level has no requirement of that kind
+  const passMarkOf = (ev) =>
+    levels.find((l) => l.level === ev.level)?.criteria.find((c) => c.type === "event_score" && c.eventKind === ev.kind)?.minPercent;
 
   const load = useCallback(async () => {
     try {
-      const [l, e] = await Promise.all([getLevels(), listEvents()]);
-      setLevels(l.levels);
-      setEvents(e.events);
+      const data = await listEvents();
+      setLevels(data.levels);
+      setEvents(data.events);
     } catch (err) {
       toast.error(errMsg(err, "Couldn't load events"));
     }
@@ -206,17 +265,19 @@ function NewtonScores() {
   return (
     <div className="flex flex-col gap-6">
       {levels.length > 0 && <NewEventForm levels={levels} onCreated={load} />}
+      {levels.length > 0 && <PassMarks levels={levels} onSaved={load} />}
       {!events ? <Empty>Loading...</Empty> : !events.length ? <Empty>No events yet.</Empty> : events.map((ev) => (
         <div key={ev._id} className={card}>
           <div className="flex flex-wrap justify-between items-center gap-2">
             <div>
               <p className="font-semibold">{ev.title}</p>
               <p className="text-xs text-subtle-foreground">Milestone {ev.level} · {ev.kind} · {new Date(ev.heldAt).toLocaleDateString()} · out of {ev.maxScore}</p>
+              <p className="mt-1 text-sm font-semibold">{passMarkOf(ev) == null ? `Doesn't count towards Milestone ${ev.level}` : `Pass mark ${passMarkOf(ev)}%`}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              {ev.heldCount > 0 && (
-                <button onClick={() => toggle(ev._id, "held")} className={ghost}>
-                  {open?.id === ev._id && open.view === "held" ? "Close" : `${ev.heldCount} waiting to join`}
+              {ev.scoreCount + ev.heldCount > 0 && (
+                <button onClick={() => toggle(ev._id, "results")} className={ghost}>
+                  {open?.id === ev._id && open.view === "results" ? "Close" : `Results (${ev.scoreCount + ev.heldCount})`}
                 </button>
               )}
               <button onClick={() => toggle(ev._id, "edit")} className={ghost}>
@@ -229,7 +290,7 @@ function NewtonScores() {
           </div>
           {open?.id === ev._id && open.view === "upload" && <UploadScores event={ev} onDone={load} />}
           {open?.id === ev._id && open.view === "edit" && <EditEvent event={ev} onSaved={() => { setOpen(null); load(); }} />}
-          {open?.id === ev._id && open.view === "held" && <HeldScores event={ev} />}
+          {open?.id === ev._id && open.view === "results" && <Results event={ev} passMark={passMarkOf(ev)} />}
         </div>
       ))}
       <p className="text-xs text-subtle-foreground">A retest is a new event for the same level. Each student's best attempt counts.</p>

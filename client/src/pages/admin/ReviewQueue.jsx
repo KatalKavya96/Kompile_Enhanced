@@ -6,7 +6,7 @@ import { card, input, primary, danger, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
 import StudentName from "../../components/milestones/StudentName";
-import { eventScoreText } from "../../lib/eventScore";
+import EventResult from "../../components/milestones/EventResult";
 import { milestoneColor } from "../../lib/milestoneColor";
 
 function Snapshot({ snapshot }) {
@@ -14,10 +14,12 @@ function Snapshot({ snapshot }) {
   return (
     <ul className="text-sm flex flex-col gap-1">
       {snapshot.criteria.map((c) => (
-        <li key={c.label} className="flex items-center gap-2">
+        <li key={c.label} className="flex flex-wrap items-center gap-2">
           {c.met ? <CheckCircle2 size={14} className="text-success" /> : <Circle size={14} className="text-subtle-foreground" />}
           <span className="text-foreground/85">{c.label}</span>
-          <span className="text-subtle-foreground">{c.type === "event_score" ? eventScoreText(c) : `(${c.current ?? "-"} / ${c.target ?? "-"})`}</span>
+          {c.type === "event_score"
+            ? <EventResult passMark={c.target} highest={c.current} average={c.average} />
+            : <span className="text-subtle-foreground">({c.current ?? "-"} / {c.target ?? "-"})</span>}
         </li>
       ))}
     </ul>

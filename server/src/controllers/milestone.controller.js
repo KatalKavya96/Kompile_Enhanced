@@ -4,6 +4,7 @@ import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
 import { User } from "../models/user.models.js";
 import {
+  MilestoneLevel,
   MilestoneEvent,
   EventScore,
   HeldScore,
@@ -12,6 +13,7 @@ import {
 } from "../models/milestone.models.js";
 import { earnedLevels, evaluateUserMilestones, getMilestoneLevels } from "../services/milestone.service.js";
 import { applyHeldScores, scorePercent } from "../services/heldScore.service.js";
+import { eventResults } from "../services/eventResults.service.js";
 import { isAllowedEmail } from "../utils/email-domain.js";
 import { recordAudit } from "../utils/audit.js";
 import { clearRankingsCache } from "../services/rankings.service.js";
@@ -93,6 +95,31 @@ export const getUserMilestones = asyncHandler(async (req, res) => {
 
 // ---------------- Admins ----------------
 
+// Body: { kind, minPercent }. Awards already given stay; everyone else is
+// checked against the new mark, including requests waiting for review.
+export const setPassMark = asyncHandler(async (req, res) => {
+  const level = Number(req.params.level);
+  const { kind, minPercent } = req.body ?? {};
+  if (!Number.isInteger(level) || !["contest", "mock"].includes(kind)) throw new ApiError(400, "Unknown pass mark");
+  if (typeof minPercent !== "number" || !(minPercent >= 1 && minPercent <= 100)) {
+    throw new ApiError(400, "The pass mark must be from 1 to 100");
+  }
+  const before = await MilestoneLevel.findOneAndUpdate(
+    { level, criteria: { $elemMatch: { type: "event_score", eventKind: kind } } },
+    { $set: { "criteria.$.minPercent": minPercent } },
+  ).lean();
+  if (!before) throw new ApiError(404, `Milestone ${level} has no ${kind} score`);
+  await recordAudit({
+    req,
+    action: "milestone.passmark.change",
+    targetType: "milestoneLevel",
+    targetId: before._id,
+    before: { level, kind, minPercent: before.criteria.find((c) => c.eventKind === kind).minPercent },
+    after: { level, kind, minPercent },
+  });
+  return res.status(200).json(new ApiResponse(200, {}, "Pass mark updated"));
+});
+
 function eventDetails({ title, heldAt }) {
   if (typeof title !== "string" || !title.trim() || title.trim().length > 120) {
     throw new ApiError(400, "Title is required (up to 120 characters)");
@@ -164,7 +191,8 @@ export const deleteEvent = asyncHandler(async (req, res) => {
 });
 
 export const listEvents = asyncHandler(async (req, res) => {
-  const [events, saved, held] = await Promise.all([
+  const [levels, events, saved, held] = await Promise.all([
+    getMilestoneLevels(),
     MilestoneEvent.find().sort({ heldAt: -1 }).limit(200).lean(),
     EventScore.aggregate([{ $group: { _id: "$eventId", count: { $sum: 1 } } }]),
     HeldScore.aggregate([{ $group: { _id: "$eventId", count: { $sum: 1 } } }]),
@@ -175,17 +203,14 @@ export const listEvents = asyncHandler(async (req, res) => {
     event.scoreCount = savedOf.get(String(event._id)) ?? 0;
     event.heldCount = heldOf.get(String(event._id)) ?? 0;
   }
-  return res.status(200).json(new ApiResponse(200, { events }, "Events"));
+  return res.status(200).json(new ApiResponse(200, { levels, events }, "Events"));
 });
 
-// Scores waiting for students who have no account yet.
-export const listHeldScores = asyncHandler(async (req, res) => {
+export const listEventResults = asyncHandler(async (req, res) => {
   if (!isId(req.params.eventId)) throw new ApiError(400, "Invalid event id");
-  const scores = await HeldScore.find({ eventId: req.params.eventId })
-    .select("-_id email score")
-    .sort({ email: 1 })
-    .lean();
-  return res.status(200).json(new ApiResponse(200, { scores }, "Scores waiting for students to join"));
+  const event = await MilestoneEvent.findById(req.params.eventId).lean();
+  if (!event) throw new ApiError(404, "Event not found");
+  return res.status(200).json(new ApiResponse(200, { results: await eventResults(event) }, "Results"));
 });
 
 // Number("") and Number(null) are both 0, so a blank cell in the CSV would
