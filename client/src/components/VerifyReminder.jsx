@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronDown, ShieldAlert } from "lucide-react";
 import { UserContext } from "../context/UserContext.jsx";
+import { needsVerification } from "../lib/verification";
 
 const STEPS_PAGE = "/workspace/milestones"; // opens with the verification steps
 const SHRUNK_KEY = "verify-reminder-shrunk";
@@ -29,9 +30,8 @@ export default function VerifyReminder() {
   const { pathname } = useLocation();
   const [shrunk, setShrunk] = useState(readShrunk);
 
-  const isStudent = user.email && user.role !== "admin" && user.onboardingComplete;
   const onStepsPage = pathname.replace(/\/+$/, "") === STEPS_PAGE;
-  if (!isStudent || user.platform_data.leetcode?.isVerified || onStepsPage) return null;
+  if (!needsVerification(user) || onStepsPage) return null;
 
   const resize = (next) => {
     setShrunk(next);
