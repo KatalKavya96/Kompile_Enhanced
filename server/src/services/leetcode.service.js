@@ -181,3 +181,23 @@ export const fetchLeetcodeRawData = async (username, options) => {
     recentSubmissions: data.data.recentAcSubmissionList || [],
   };
 };
+
+const LEETCODE_CONTESTS_QUERY = `
+  query contests {
+    topTwoContests { title titleSlug startTime duration }
+    pastContests(pageNo: 1, numPerPage: 15) {
+      data { title titleSlug startTime duration }
+    }
+  }
+`;
+
+// The two contests LeetCode has announced next, and the last few it held.
+export const fetchLeetcodeContests = async () => {
+  const response = await askLeetcode(LEETCODE_CONTESTS_QUERY, {}, { inBackground: true })
+    .catch((err) => { throw isBusy(err) ? err : new ApiError(502, "LeetCode is unavailable. Try again shortly."); });
+  const { topTwoContests, pastContests } = response.data?.data ?? {};
+  const contests = [...(topTwoContests ?? []), ...(pastContests?.data ?? [])]
+    .filter((c) => c?.title && c.titleSlug && c.startTime > 0 && c.duration > 0);
+  if (!contests.length) throw new ApiError(502, "LeetCode could not return its contests.");
+  return contests;
+};

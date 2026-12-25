@@ -14,7 +14,7 @@ const FEATURES = [
   { icon: Award, title: "Milestones", text: "See which level you are on and what the next one needs.", to: "/workspace/milestones" },
   { icon: BookOpenCheck, title: "Sheets", text: "Work through curated question sheets and tick off what you solve.", to: "/workspace/sheets" },
   { icon: Trophy, title: "Leaderboard", text: "Compare questions, ratings and milestones across the batch.", to: "/workspace/community" },
-  { icon: CalendarDays, title: "Contests", text: "Find the next LeetCode, Codeforces and CodeChef contests in one place.", to: "/events" },
+  { icon: CalendarDays, title: "Contests", text: "See the next LeetCode contests on a calendar, in India time.", to: "/events" },
 ];
 
 // Reads the real rules, so this page is right when an admin changes them.
