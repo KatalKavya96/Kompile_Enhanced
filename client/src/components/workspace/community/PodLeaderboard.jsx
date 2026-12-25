@@ -1,10 +1,10 @@
 import { useEffect, useState, useContext } from "react";
 import { Link } from "react-router-dom";
-import { Award, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { fetchPodLeaderboard } from "../../../api/leaderboard.api.js";
 import { getMilestoneLevels } from "../../../api/milestones.api.js";
 import { UserContext } from "../../../context/UserContext";
-import { milestoneColor } from "../../../lib/milestoneColor";
+import StudentName from "../../milestones/StudentName";
 
 const METRICS = [
   { key: "questions", label: "Questions" },
@@ -20,31 +20,18 @@ const PAGE = 25;
 const select =
   "bg-card border border-border text-foreground/85 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand";
 
-function MilestonePill({ badge }) {
-  if (!badge) return null;
-  return (
-    <span
-      className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border"
-      style={{ color: milestoneColor(badge.level), borderColor: milestoneColor(badge.level) }}
-    >
-      <Award size={11} /> M{badge.level}
-    </span>
-  );
-}
-
 function Row({ e, metric, highlight }) {
   const name = e.fullname || e.username;
   return (
-    <tr className={`border-t border-border ${highlight ? "bg-brand/10" : "hover:bg-foreground/[0.03]"}`}>
+    <tr data-level={e.badge?.level} className={`ms-row border-t border-border ${highlight ? "bg-brand/10" : "hover:bg-foreground/[0.03]"}`}>
       <td className="px-4 py-2.5 w-16">
         <span className={`font-bold ${e.rank <= 3 ? "text-warning" : "text-muted-foreground"}`}>
           {e.rank <= 3 && <Trophy size={13} className="inline mr-1 -mt-0.5" />}#{e.rank}
         </span>
       </td>
       <td className="px-4 py-2.5 min-w-0">
-        <Link to={`/workspace/profile/${e.username}`} className="flex items-center gap-2 min-w-0">
-          <span className="font-medium truncate" style={e.badge ? { color: milestoneColor(e.badge.level) } : undefined}>{name}</span>
-          <MilestonePill badge={e.badge} />
+        <Link to={`/workspace/profile/${e.username}`} className="flex items-center min-w-0 font-medium">
+          <StudentName name={name} level={e.badge?.level} />
         </Link>
         <span className="text-xs text-subtle-foreground">@{e.username}{e.graduationYear ? ` · ${e.graduationYear}` : ""}</span>
       </td>

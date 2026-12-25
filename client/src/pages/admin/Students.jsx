@@ -5,6 +5,7 @@ import { downloadProgress, listStudents, getStudent, setStudentLeetcode } from "
 import { card, input, primary, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 import StudentList from "./StudentList.jsx";
+import StudentName from "../../components/milestones/StudentName";
 
 function StudentDetail({ id, onClose, onChanged }) {
   const [data, setData] = useState(null);
@@ -44,7 +45,7 @@ function StudentDetail({ id, onClose, onChanged }) {
       <div className="w-full max-w-xl h-full overflow-y-auto bg-background border-l border-border p-5 text-foreground flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-start">
           <div>
-            <h2 className="text-xl font-bold">{data?.user.fullname || data?.user.username || "..."}</h2>
+            <h2 className="text-xl font-bold"><StudentName name={data?.user.fullname || data?.user.username || "..."} level={data?.evaluation.actual} /></h2>
             <p className="text-sm text-subtle-foreground">{data?.user.email}</p>
           </div>
           <button onClick={onClose} className={ghost} aria-label="Close"><X size={16} /></button>
@@ -162,7 +163,7 @@ function Students({ onRosterChanged }) {
               {data.students.map((s) => (
                 <tr key={s._id} onClick={() => setSelected(s._id)} className="border-t border-border hover:bg-foreground/[0.03] cursor-pointer">
                   <td className="px-4 py-2.5">
-                    <p className="font-medium">{s.fullname || s.username}</p>
+                    <p className="font-medium whitespace-nowrap"><StudentName name={s.fullname || s.username} level={s.actual} /></p>
                     <p className="text-xs text-subtle-foreground">{s.email}</p>
                   </td>
                   <td className="px-4 whitespace-nowrap">{s.group || "-"}</td>

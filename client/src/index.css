@@ -124,6 +124,31 @@
   --heat-4: #94c4ff;
 }
 
+/* A signed-in student's own theme: the accent takes their milestone's colour.
+   Set on <html> by src/lib/milestoneEffects.js. Milestone 5 uses ember orange,
+   because red already means "delete" here. */
+[data-milestone="1"] { --primary: #007a51; --primary-hover: #00603f; --brand: #007a51; }
+[data-milestone="2"] { --primary: #0e7490; --primary-hover: #155e75; --brand: #0e7490; }
+[data-milestone="3"] { --primary: #6138d3; --primary-hover: #4e2bb0; --brand: #6138d3; }
+[data-milestone="4"] { --primary: #944500; --primary-hover: #7a3800; --brand: #944500; }
+[data-milestone="5"] { --primary: #b33c08; --primary-hover: #8f2f06; --brand: #b33c08; }
+.dark[data-milestone="1"] { --brand: #50ce99; }
+.dark[data-milestone="2"] { --brand: #3fc6dd; }
+.dark[data-milestone="3"] { --brand: #b49dfe; }
+.dark[data-milestone="4"] { --primary: #fec553; --primary-hover: #ffd884; --primary-foreground: #16191d; --brand: #fec553; }
+.dark[data-milestone="5"] { --brand: #ff9a62; }
+[data-milestone] {
+  --ring: var(--brand);
+  --heat-1: color-mix(in srgb, var(--brand) 25%, var(--heat-0));
+  --heat-2: color-mix(in srgb, var(--brand) 50%, var(--heat-0));
+  --heat-3: color-mix(in srgb, var(--brand) 75%, var(--heat-0));
+  --heat-4: var(--brand);
+}
+[data-milestone] body {
+  background-image: radial-gradient(60rem 28rem at 85% -6rem, color-mix(in srgb, var(--brand) 14%, transparent), transparent);
+  background-repeat: no-repeat;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

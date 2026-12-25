@@ -1,6 +1,8 @@
 import React, { useState } from "react";
-import { Edit, MapPin, GraduationCap, BadgeCheck, Award } from "lucide-react";
+import { Edit, MapPin, GraduationCap, BadgeCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import MilestoneBadge from "../../components/milestones/MilestoneBadge";
+import StudentName from "../../components/milestones/StudentName";
 import { milestoneColor } from "../../lib/milestoneColor";
 
 const getInitials = (nameOrUsername) => {
@@ -21,6 +23,7 @@ function ProfileSidebar({
   isOwner,
 }) {
   const navigate = useNavigate();
+  const badge = milestone?.badge;
   const [imgError, setImgError] = useState(false);
 
   const showInitials =
@@ -43,38 +46,34 @@ function ProfileSidebar({
             <Edit size={19} />
           </button>
         )}
-        <div className="w-48 h-48 rounded-full overflow-hidden mb-4 flex-shrink-0 border-2 border-brand/30 shadow-xl">
-          {showInitials ? (
-            <div
-              className="w-full h-full flex items-center justify-center text-primary-foreground font-extrabold text-5xl select-none"
-              style={{
-                background: "linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)",
-              }}
-            >
-              {initials}
-            </div>
-          ) : (
-            <img
-              src={userData.profileImage}
-              alt={userData.name}
-              className="w-full h-full object-cover"
-              onError={() => setImgError(true)}
-            />
-          )}
+        <div className="ms-frame mb-4 shrink-0 rounded-full" data-level={badge?.level}>
+          <div className="w-48 h-48 rounded-full overflow-hidden border-2 border-brand/30 shadow-xl">
+            {showInitials ? (
+              <div
+                className="w-full h-full flex items-center justify-center text-primary-foreground font-extrabold text-5xl select-none"
+                style={{
+                  background: "linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%)",
+                }}
+              >
+                {initials}
+              </div>
+            ) : (
+              <img
+                src={userData.profileImage}
+                alt={userData.name}
+                className="w-full h-full object-cover"
+                onError={() => setImgError(true)}
+              />
+            )}
+          </div>
         </div>
-        <h1
-          className="text-3xl font-bold mb-3 text-center tracking-tight"
-          style={milestone?.badge ? { color: milestoneColor(milestone.badge.level) } : undefined}
-        >
-          {userData.name}
+        {badge && <MilestoneBadge level={badge.level} label={badge.name} size={116} className="relative -mt-14 mb-2 drop-shadow-lg" />}
+        <h1 className="flex max-w-full justify-center text-3xl font-bold mb-3 text-center tracking-tight">
+          <StudentName name={userData.name} level={badge?.level} badge={false} />
         </h1>
-        {milestone?.badge && (
-          <span
-            className="flex items-center gap-1.5 text-sm font-semibold px-3 py-1 rounded-full border"
-            style={{ color: milestoneColor(milestone.badge.level), borderColor: milestoneColor(milestone.badge.level) }}
-            title="Verified by the DSA pod"
-          >
-            <Award size={14} /> {milestone.badge.name}
+        {badge && (
+          <span className="text-sm font-semibold" style={{ color: milestoneColor(badge.level) }} title="Verified by the DSA pod">
+            {badge.name}
           </span>
         )}
         {isOwner && milestone?.predicted > (milestone?.actual || 0) && (

@@ -118,6 +118,19 @@ export async function evaluateUserMilestones(userOrId) {
   return (await evaluateManyMilestones([user])).get(String(user._id));
 }
 
+// The approved milestone of each student, for showing next to their name:
+// (id) => level, 0 without an award. The predicted milestone is private and
+// must never be mixed in here.
+export async function earnedLevels(userIds) {
+  const ids = userIds.map((id) => new mongoose.Types.ObjectId(String(id)));
+  const rows = await MilestoneAward.aggregate([
+    { $match: { userId: { $in: ids } } },
+    { $group: { _id: "$userId", level: { $max: "$level" } } },
+  ]);
+  const levels = new Map(rows.map((r) => [String(r._id), r.level]));
+  return (id) => levels.get(String(id)) ?? 0;
+}
+
 export async function hasAnyAward(userId) {
   return Boolean(await MilestoneAward.exists({ userId }));
 }

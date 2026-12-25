@@ -33,6 +33,8 @@ LCC DSA tracks the DSA milestones of Newton School students for the placement ce
 ### Accounts and display
 
 - Sign in with Google or email and password. Email accounts support verification, password changes, and password recovery.
+- Each approved milestone has its own badge, and the student's name takes that milestone's colours and animation wherever it appears.
+- Students with a milestone also get their own site theme, an opening animation (in full when the milestone is new, then a short one once a day) and a cursor trail on computers. **Milestone effects** in the account menu turns all three off. Devices set to reduce motion show no movement.
 - Switch between dark mode (the default) and light mode from the top bar. The choice is remembered in that browser.
 - Use the workspace on desktop, tablet, or phone. On smaller screens, workspace navigation collapses and room leaderboards and contest forms adapt to the viewport.
 

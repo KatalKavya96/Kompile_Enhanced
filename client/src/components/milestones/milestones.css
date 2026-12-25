@@ -1,0 +1,238 @@
+/* Milestone badges and student names. Movement grows with the level: a glint
+   at M1, fire at M5. The colours a name moves through are chosen per mode so
+   the name stays readable at every moment. */
+:root {
+  --name-1: #007a51, #00664a;
+  --name-2: #0e7490, #1d4ed8;
+  --name-3: #6138d3, #a21caf;
+  --name-4: #944500, #a84d06, #7a2e00;
+  --name-5: #9f1239, #b91c1c, #b33c08;
+  --sweep-1: #0b63c4;
+  --sweep-2: #0f766e;
+  --sweep-3: #4338ca;
+  --sweep-4: #a84d06;
+  --sweep-5: #b33c08;
+  --spark-3: #7c3aed;
+  --spark-4: #d97706;
+  --spark-5: #ea580c;
+  --glow: 0.1;
+}
+.dark {
+  --name-1: #50ce99, #3fc6a0;
+  --name-2: #3fc6dd, #6ea8ff;
+  --name-3: #b49dfe, #e0a8ff;
+  --name-4: #fec553, #ffa630;
+  --name-5: #ff6b5e, #ff8a4a;
+  --sweep-1: #e6fff4;
+  --sweep-2: #c9f8ff;
+  --sweep-3: #ffffff;
+  --sweep-4: #fffbe0;
+  --sweep-5: #ffe58a;
+  --spark-3: #e2d4ff;
+  --spark-4: #fff3b0;
+  --spark-5: #ff7a3d;
+  --glow: 0.22;
+}
+
+/* ---------- Names ---------- */
+.ms-name {
+  position: relative;
+  display: inline-block;
+  min-width: 0;
+  max-width: 100%;
+  isolation: isolate;
+}
+.ms-name-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background-repeat: repeat;
+}
+.ms-name[data-level="1"] { --shades: var(--name-1); --sweep: var(--sweep-1); }
+.ms-name[data-level="2"] { --shades: var(--name-2); --sweep: var(--sweep-2); }
+.ms-name[data-level="3"] { --shades: var(--name-3); --sweep: var(--sweep-3); }
+.ms-name[data-level="4"] { --shades: var(--name-4); --sweep: var(--sweep-4); }
+.ms-name[data-level="5"] { --shades: var(--name-5); --sweep: var(--sweep-5); }
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .ms-name:is([data-level="1"], [data-level="2"], [data-level="3"], [data-level="4"], [data-level="5"]) .ms-name-text {
+    background-image: linear-gradient(100deg, var(--shades));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .ms-name[data-level="5"] .ms-name-text { background-image: linear-gradient(0deg, var(--shades)); }
+}
+
+/* The moving light is a second copy of the name seen through a soft window.
+   The window slides one way and the copy slides back, so the letters stay
+   put. Only transforms move, which the graphics chip does by itself: a full
+   leaderboard costs the page nothing. Both must keep linear, equal timing. */
+.ms-sweep {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(100deg, transparent 15%, #000 45%, #000 55%, transparent 85%);
+  transform: translateX(-100%);
+  animation: ms-window var(--pace) linear infinite;
+}
+/* The copy is generated text, so searching, copying or reading the page aloud
+   finds each name once. */
+.ms-sweep > span::before { content: attr(data-name); }
+.ms-sweep > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--sweep);
+  transform: translateX(100%);
+  animation: ms-window-back var(--pace) linear infinite;
+}
+.ms-name:not([data-level="1"], [data-level="2"], [data-level="3"], [data-level="4"], [data-level="5"]) .ms-sweep { display: none; }
+
+/* M1 Leaf: a glint, then a rest. M2 Wave: light rolls through without
+   stopping. M3 Storm: light and lightning. M4 Sun: quick polished gold and
+   stars. M5 Flame: fire climbs the letters, embers rise, the glow breathes. */
+.ms-name[data-level="1"] { --pace: 5s; }
+.ms-name[data-level="2"] { --pace: 2.6s; }
+.ms-name[data-level="3"] { --pace: 2.2s; }
+.ms-name[data-level="4"] { --pace: 1.7s; }
+.ms-name[data-level="5"] { --pace: 1.3s; }
+.ms-name[data-level="1"] .ms-sweep { animation-name: ms-window-rest; }
+.ms-name[data-level="1"] .ms-sweep > span { animation-name: ms-window-rest-back; }
+.ms-name[data-level="5"] .ms-sweep {
+  mask-image: linear-gradient(0deg, transparent, #000 45%, #000 55%, transparent);
+  transform: translateY(100%);
+  animation-name: ms-window-up;
+}
+.ms-name[data-level="5"] .ms-sweep > span { transform: translateY(-100%); animation-name: ms-window-up-back; }
+
+.ms-name::before,
+.ms-name::after {
+  position: absolute;
+  pointer-events: none;
+}
+.ms-name[data-level="3"]::before,
+.ms-name[data-level="3"]::after {
+  content: "";
+  top: -0.15em;
+  left: 12%;
+  width: 0.5em;
+  height: 1.4em;
+  background: var(--spark-3);
+  clip-path: polygon(62% 0, 8% 56%, 46% 56%, 30% 100%, 94% 40%, 56% 40%);
+  opacity: 0;
+  animation: ms-strike 3s linear infinite;
+}
+.ms-name[data-level="3"]::after { left: 76%; animation-delay: 1.6s; }
+
+.ms-name[data-level="4"]::before,
+.ms-name[data-level="4"]::after {
+  content: "";
+  top: -0.3em;
+  left: -0.35em;
+  width: 0.7em;
+  height: 0.7em;
+  background: var(--spark-4);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  opacity: 0;
+  animation: ms-twinkle 1.7s ease-in-out infinite;
+}
+.ms-name[data-level="4"]::after { top: auto; bottom: -0.15em; left: auto; right: -0.3em; animation-delay: 0.85s; }
+
+.ms-name[data-level="5"]::before {
+  content: "";
+  inset: -0.35em -0.6em;
+  z-index: -1;
+  background: radial-gradient(closest-side, var(--spark-5), transparent);
+  opacity: var(--glow);
+  animation: ms-breathe 1.6s ease-in-out infinite;
+}
+.ms-name[data-level="5"]::after {
+  content: "";
+  inset: -0.7em 0 40%;
+  background-image:
+    radial-gradient(circle at 12% 90%, var(--spark-5) 0.06em, transparent 0.09em),
+    radial-gradient(circle at 38% 60%, var(--spark-5) 0.05em, transparent 0.08em),
+    radial-gradient(circle at 63% 95%, var(--spark-5) 0.07em, transparent 0.1em),
+    radial-gradient(circle at 88% 70%, var(--spark-5) 0.05em, transparent 0.08em);
+  opacity: 0;
+  animation: ms-embers 1.5s ease-out infinite;
+}
+
+/* ---------- Profile frame and leaderboard row ---------- */
+/* A turning ring around the profile picture. M3 and up add an outer ring. */
+.ms-frame { position: relative; isolation: isolate; }
+.ms-frame[data-level]::before,
+.ms-frame:is([data-level="3"], [data-level="4"], [data-level="5"])::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -7px;
+  border-radius: 9999px;
+  background: conic-gradient(var(--shades));
+  animation: ms-spin 12s linear infinite;
+}
+.ms-frame:is([data-level="3"], [data-level="4"], [data-level="5"])::after {
+  inset: -15px;
+  background: repeating-conic-gradient(var(--frame) 0 4deg, transparent 4deg 12deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  animation: ms-spin 40s linear infinite reverse;
+}
+.ms-frame[data-level="1"] { --shades: var(--name-1), var(--sweep-1), var(--milestone-1); }
+.ms-frame[data-level="2"] { --shades: var(--name-2), var(--sweep-2), var(--milestone-2); }
+.ms-frame[data-level="3"] { --shades: var(--name-3), var(--sweep-3), var(--milestone-3); --frame: var(--milestone-3); }
+.ms-frame[data-level="4"] { --shades: var(--name-4), var(--sweep-4), var(--milestone-4); --frame: var(--milestone-4); }
+.ms-frame[data-level="5"] { --shades: var(--name-5), var(--sweep-5), var(--milestone-5); --frame: var(--milestone-5); }
+.ms-frame[data-level="4"]::before { animation-duration: 7s; }
+.ms-frame[data-level="5"]::before { animation-duration: 4s; }
+
+/* The top two milestones stand out on the leaderboard, like a premium row. */
+.ms-row[data-level="4"] { background-image: linear-gradient(90deg, color-mix(in srgb, var(--milestone-4) 14%, transparent), transparent 65%); }
+.ms-row[data-level="5"] { background-image: linear-gradient(90deg, color-mix(in srgb, var(--milestone-5) 20%, transparent), transparent 75%); }
+
+/* ---------- Badges ---------- */
+.ms-badge { overflow: visible; }
+.ms-badge .ms-ink { fill: none; stroke: #0b5a3a; stroke-width: 3; stroke-linecap: round; }
+.ms-badge .ms-core { fill: #fffbe0; }
+.ms-locked { filter: grayscale(1); opacity: 0.4; }
+
+/* The centre of the emblem on its layer: 60,59 in a box from -8,-10 to 128,126. */
+.ms-live .ms-glyph, .ms-live .ms-rays { transform-origin: 50% 50.7%; }
+.ms-live .ms-rays { animation: ms-spin 20s linear infinite; }
+.ms-live .ms-shine { opacity: 0; animation: ms-shine 3s ease-in-out infinite; }
+.ms-live[data-level="1"] .ms-glyph { transform-origin: 50% 70%; animation: ms-sway 3s ease-in-out infinite; }
+.ms-live[data-level="2"] .ms-glyph { animation: ms-tide 2.4s ease-in-out infinite; }
+.ms-live[data-level="3"] .ms-glyph { animation: ms-bolt 2.4s linear infinite; }
+.ms-live[data-level="4"] .ms-glyph { animation: ms-sun 3s ease-in-out infinite; }
+.ms-live[data-level="5"] .ms-glyph { transform-origin: 50% 70%; animation: ms-flame 0.9s ease-in-out infinite; }
+
+@keyframes ms-window { to { transform: translateX(100%); } }
+@keyframes ms-window-back { to { transform: translateX(-100%); } }
+@keyframes ms-window-rest { 28%, 100% { transform: translateX(100%); } }
+@keyframes ms-window-rest-back { 28%, 100% { transform: translateX(-100%); } }
+@keyframes ms-window-up { to { transform: translateY(-100%); } }
+@keyframes ms-window-up-back { to { transform: translateY(100%); } }
+@keyframes ms-strike { 0%, 3%, 6%, 100% { opacity: 0; } 1.5%, 4.5% { opacity: 0.95; } 12% { opacity: 0; } }
+@keyframes ms-twinkle { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+@keyframes ms-breathe { 50% { opacity: calc(var(--glow) * 1.8); } }
+@keyframes ms-embers { 0% { opacity: 0; transform: translateY(0.5em); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-0.5em); } }
+@keyframes ms-shine { 0%, 60%, 100% { opacity: 0; } 75% { opacity: 0.55; } }
+@keyframes ms-sun { 50% { transform: scale(1.08) rotate(22.5deg); } }
+@keyframes ms-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes ms-tide { 0%, 100% { transform: translate(-2px, 1px) rotate(-3deg); } 50% { transform: translate(3px, -2px) rotate(4deg); } }
+@keyframes ms-bolt { 0%, 8%, 16%, 100% { opacity: 1; transform: scale(1); } 4% { opacity: 0.35; } 12% { opacity: 1; transform: scale(1.12); } }
+@keyframes ms-spin { to { transform: rotate(360deg); } }
+@keyframes ms-flame { 0%, 100% { transform: scale(1, 1); } 35% { transform: scale(0.95, 1.07); } 70% { transform: scale(1.04, 0.95) skewX(-2deg); } }
+
+/* Students who ask their device for less movement get the colours, still. */
+@media (prefers-reduced-motion: reduce) {
+  .ms-name *, .ms-name::before, .ms-name::after, .ms-frame::before, .ms-frame::after, .ms-badge { animation: none !important; }
+}
+/* High-contrast modes replace colours, which would leave the text invisible. */
+@media (forced-colors: active) {
+  .ms-sweep { display: none; }
+  .ms-name .ms-name-text { background: none !important; -webkit-text-fill-color: currentColor !important; }
+}

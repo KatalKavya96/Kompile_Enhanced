@@ -4,6 +4,9 @@ import { CheckCircle2, Circle } from "lucide-react";
 import { listSubmissions, approveSubmission, rejectSubmission } from "../../api/admin.api.js";
 import { card, input, primary, danger, ghost, fmtDate, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
+import MilestoneBadge from "../../components/milestones/MilestoneBadge";
+import StudentName from "../../components/milestones/StudentName";
+import { milestoneColor } from "../../lib/milestoneColor";
 
 function Snapshot({ snapshot }) {
   if (!snapshot?.criteria?.length) return <p className="text-xs text-subtle-foreground">No automatic requirements for this level.</p>;
@@ -63,11 +66,14 @@ function ReviewQueue({ onChanged }) {
           <div className="flex flex-wrap justify-between gap-2 mb-3">
             <div>
               <p className="font-semibold">
-                {s.userId?.fullname || s.userId?.username} <span className="text-subtle-foreground font-normal">@{s.userId?.username}</span>
+                <StudentName name={s.userId?.fullname || s.userId?.username} level={s.userId?.milestone} />{" "}
+                <span className="text-subtle-foreground font-normal">@{s.userId?.username}</span>
               </p>
               <p className="text-xs text-subtle-foreground">{s.userId?.email} · sent {fmtDate(s.createdAt)}</p>
             </div>
-            <span className="text-lg font-bold text-brand">Milestone {s.level}</span>
+            <span className="flex items-center gap-2 text-lg font-bold" style={{ color: milestoneColor(s.level) }}>
+              <MilestoneBadge level={s.level} size={36} /> Milestone {s.level}
+            </span>
           </div>
           <Snapshot snapshot={s.snapshot} />
           {s.status === "pending" ? (

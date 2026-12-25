@@ -1,4 +1,5 @@
 import { asyncHandler } from "../utils/async-handler.js";
+import { earnedLevels } from "../services/milestone.service.js";
 import { isAllowedEmail } from "../utils/email-domain.js";
 import { ApiResponse } from "../utils/api-response.js";
 import { ApiError } from "../utils/api-error.js";
@@ -28,6 +29,12 @@ const setSessionCookies = (res, tokens) => {
   }
   return res;
 };
+
+// The site shows the signed-in student's own name with their milestone.
+async function withMilestone(user) {
+  const levelOf = await earnedLevels([user._id]);
+  return { ...user.toJSON(), milestone: levelOf(user._id) };
+}
 
 const clientUrl = () => (process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "");
 
@@ -132,7 +139,7 @@ const login = asyncHandler(async (req, res) => {
         200,
         // Tokens travel only in httpOnly cookies, never in the body, so a
         // script on the page can't read them.
-        { user: loggedInUser },
+        { user: await withMilestone(loggedInUser) },
         "User logged in successfully",
       ),
     );
@@ -155,7 +162,7 @@ const logoutUser = asyncHandler(async (req, res) => {
 const getCurrentUser = asyncHandler(async (req, res) => {
   return res
     .status(200)
-    .json(new ApiResponse(200, req.user, "Current user fetched successfully"));
+    .json(new ApiResponse(200, await withMilestone(req.user), "Current user fetched successfully"));
 });
 
 const verifyEmail = asyncHandler(async (req, res) => {

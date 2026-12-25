@@ -6,6 +6,7 @@ import { Footer } from "../../components/CompanyWiseKit/Footer";
 import { CompanySheets } from "../../components/CompanyWiseKit/CompanySheets";
 import { UserContext } from "../../context/UserContext.jsx";
 import { getMilestoneLevels } from "../../api/milestones.api.js";
+import MilestoneBadge from "../../components/milestones/MilestoneBadge";
 import { milestoneColor } from "../../lib/milestoneColor";
 
 const FEATURES = [
@@ -54,6 +55,7 @@ function MilestoneLadder() {
             className="rounded-2xl border border-t-4 border-border bg-card p-5"
             style={{ borderTopColor: milestoneColor(level) }}
           >
+            <MilestoneBadge level={level} label={name} size={112} className="mx-auto mb-4" />
             <h3 className="font-bold" style={{ color: milestoneColor(level) }}>{name}</h3>
             <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
               {criteria.length

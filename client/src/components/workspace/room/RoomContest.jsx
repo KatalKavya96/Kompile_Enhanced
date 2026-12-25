@@ -7,6 +7,7 @@ import {
   verifyRoomContestSolve,
 } from "../../../api/rooms.api.js";
 import RoomContestForm from "./RoomContestForm.jsx";
+import StudentName from "../../milestones/StudentName";
 
 const pollInterval = 15_000;
 const outlineButton = "rounded-lg border border-input bg-muted px-3 py-2 text-sm hover:bg-accent disabled:text-muted-foreground";
@@ -178,7 +179,7 @@ function ContestStandings({ roomId, contest, now, onContestUpdate }) {
                   {data.standings.map((entry) => (
                     <tr key={entry.userId}>
                       <td className="p-2">{entry.rank}</td>
-                      <th scope="row" className="p-2 font-medium">{entry.username}</th>
+                      <th scope="row" className="p-2 font-medium"><StudentName name={entry.username} level={entry.milestone} /></th>
                       <td className="p-2">{entry.solved}</td>
                       <td className="p-2">{entry.points}</td>
                     </tr>
@@ -266,7 +267,7 @@ export default function RoomContest({ roomId, roomDetail, onPermissionChange }) 
           <ul className="mt-3 space-y-2">
             {roomDetail.members.map((member) => (
               <li key={member.userId} className="flex flex-wrap items-center justify-between gap-2">
-                <span>{member.username} {member.role === "admin" && <span className="ml-1 text-sm text-brand">Admin</span>}</span>
+                <span className="min-w-0"><StudentName name={member.username} level={member.milestone} /> {member.role === "admin" && <span className="ml-1 text-sm text-brand">Admin</span>}</span>
                 {roomDetail.viewerRole === "admin" && member.role === "member" && (
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={member.canCreateContests} disabled={pendingPermission !== null}
