@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { CompanyHero } from "../../components/CompanyWiseKit/CompanyHero";
+import SheetBack from "../../components/workspace/sheetsDash/SheetBack";
 import { QuestionsTable } from "../../components/CompanyWiseKit/QuestionsTable";
 import {
   getAllCompanies,
@@ -106,6 +107,7 @@ export default function CompanyDashboard() {
 
   return (
     <div className="flex flex-col gap-6 text-foreground">
+      <SheetBack to="/workspace/company-kit">Companies</SheetBack>
       {company && (
         <CompanyHero company={company} />
       )}

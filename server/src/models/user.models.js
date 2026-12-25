@@ -118,6 +118,9 @@ const userSchema = new Schema(
         isVerified: { type: Boolean, default: false },
         verifiedAt: { type: Date, default: null },
         connectedAt: { type: Date, default: Date.now },
+        // Since when the site says this username doesn't exist. An outage or
+        // a refused request never sets it.
+        notFoundAt: { type: Date, default: null },
       },
     ],
     profileAutoSyncAttemptedAt: { type: Date, select: false },

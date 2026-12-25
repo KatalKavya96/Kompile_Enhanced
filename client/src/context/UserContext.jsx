@@ -29,11 +29,12 @@ const normalizePlatformData = (data, previousPlatformData = {}) => {
   };
 
   if (Array.isArray(data?.connectedPlatforms)) {
-    data.connectedPlatforms.forEach(({ platform, username }) => {
+    data.connectedPlatforms.forEach(({ platform, username, isVerified }) => {
       if (!platform || !username) return;
       platformData[platform] = {
         ...platformData[platform],
         username,
+        isVerified: Boolean(isVerified),
       };
     });
   }
@@ -93,6 +94,16 @@ export const UserProvider = ({ children }) => {
     return () => window.removeEventListener(SIGNED_OUT, logout);
   }, []);
 
+  const markLeetcodeVerified = () => {
+    setUser((prev) => ({
+      ...prev,
+      platform_data: {
+        ...prev.platform_data,
+        leetcode: { ...prev.platform_data.leetcode, isVerified: true },
+      },
+    }));
+  };
+
   const updateBasicInfo = (info) => {
     setUser((prev) => ({
       ...prev,
@@ -108,6 +119,7 @@ export const UserProvider = ({ children }) => {
         login,
         logout,
         updateBasicInfo,
+        markLeetcodeVerified,
         isAuthLoading,
       }}
     >

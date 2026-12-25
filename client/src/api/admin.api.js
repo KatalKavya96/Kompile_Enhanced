@@ -8,6 +8,7 @@ export const listStudents = (params) => get("admin/students", params);
 export const getStudent = (id) => get(`admin/students/${id}`);
 export const setStudentLeetcode = async (id, body) => (await axiosInstance.put(`admin/students/${id}/leetcode`, body)).data;
 export const listNotJoined = () => get("admin/students/not-joined");
+export const listNeedsHelp = () => get("admin/students/needs-help");
 export const uploadRoster = async (students) => (await axiosInstance.put("admin/roster", { students })).data.data;
 export const removeFromRoster = async (email) => (await axiosInstance.delete(`admin/roster/${encodeURIComponent(email)}`)).data;
 export const getAssignmentReport = () => get("admin/assignments");

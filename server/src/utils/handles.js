@@ -68,6 +68,7 @@ export function applyHandle(user, platform, handle) {
   if (sameHandle(before, handle)) return null;
   if (existing && handle) {
     existing.username = handle;
+    existing.notFoundAt = null;
     clearVerification(existing);
   } else if (existing && !handle) {
     user.connectedPlatforms = user.connectedPlatforms.filter((p) => p.platform !== platform);

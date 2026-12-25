@@ -158,7 +158,8 @@ export const fetchLeetcodeRawData = async (username, options) => {
   }
 
   const { data } = response;
-  if (!data.data?.matchedUser) {
+  if (!data?.data) throw new ApiError(502, "LeetCode sent an unreadable answer");
+  if (!data.data.matchedUser) {
     throw new ApiError(404, "LeetCode user not found");
   }
 

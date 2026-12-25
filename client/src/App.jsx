@@ -5,6 +5,7 @@ import { useTodayContestToasts } from "./components/hooks/useTodayContestToasts.
 import { UserContext } from "./context/UserContext.jsx";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
+import VerifyReminder from "./components/VerifyReminder.jsx";
 
 // Every page is its own chunk, so a visitor downloads only the code for the
 // page they open. The workspace shell stays small and pages stream in.
@@ -22,9 +23,7 @@ const CompanyDashboard = lazy(() => import("./pages/CompanyWiseKit/CompanyDashbo
 const Contest = lazy(() => import("./pages/event/Contest.jsx"));
 const Workspace = lazy(() => import("./pages/Workspace/Workspace.jsx"));
 const WorkspaceHome = lazy(() => import("./pages/Workspace/WorkspaceHome.jsx"));
-const WorkspaceCompanyKit = lazy(() => import("./pages/Workspace/WorkspaceCompanyKit.jsx"));
 const UserData = lazy(() => import("./components/Profile/UserData.jsx"));
-const Mysheets = lazy(() => import("./components/workspace/mysheets/Mysheets.jsx"));
 const LoveBabbarSheet = lazy(() => import("./components/workspace/sheetsDash/LoveBabbarSheet.jsx"));
 const PracticeSheet = lazy(() => import("./components/workspace/sheetsDash/PracticeSheet.jsx"));
 const StriversA2ZSheet = lazy(() => import("./components/workspace/sheetsDash/StriversA2ZSheet.jsx"));
@@ -36,7 +35,7 @@ const Bookmarks = lazy(() => import("./components/workspace/Bookmarks.jsx"));
 const Milestones = lazy(() => import("./pages/milestones/Milestones.jsx"));
 const Assignments = lazy(() => import("./pages/assignments/Assignments.jsx"));
 const AdminConsole = lazy(() => import("./pages/admin/AdminConsole.jsx"));
-const Resources = lazy(() => import("./pages/resources/Resources.jsx"));
+const Practice = lazy(() => import("./pages/practice/Practice.jsx"));
 
 const PageLoader = () => (
   <div className="min-h-screen flex items-center justify-center bg-background">
@@ -226,7 +225,7 @@ function App() {
           }
         >
           <Route index element={<WorkspaceHome />} />
-          <Route path="sheets" element={<Mysheets />} />
+          <Route path="sheets" element={<Practice tab="sheets" />} />
           <Route path="sheets/love-babbar-450" element={<LoveBabbarSheet />} />
           <Route
             path="sheets/love-babbar-450/:topicSlug"
@@ -239,7 +238,7 @@ function App() {
           <Route path="community" element={<Community />} />
           <Route path="room" element={<Room />} />
           <Route path="room/:roomId" element={<RoomSpace />} />
-          <Route path="company-kit" element={<WorkspaceCompanyKit />} />
+          <Route path="company-kit" element={<Practice tab="companies" />} />
           <Route
             path="company-kit/:companySlug"
             element={<CompanyDashboard />}
@@ -248,13 +247,14 @@ function App() {
           <Route path="assignments" element={<Assignments key="assignments" />} />
           <Route path="juspay-oa" element={<Assignments key="juspay-oa" section="juspay-oa" />} />
           <Route path="milestones" element={<Milestones />} />
-          <Route path="resources" element={<Resources />} />
+          <Route path="resources" element={<Practice tab="resources" />} />
           <Route path="admin" element={<AdminRoute><AdminConsole /></AdminRoute>} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>
       </Suspense>
       </ErrorBoundary>
+      <VerifyReminder />
     </>
   );
 }

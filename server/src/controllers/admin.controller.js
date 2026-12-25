@@ -15,6 +15,7 @@ import { isAllowedEmail } from "../utils/email-domain.js";
 import { normalizeEnrollmentNo } from "../utils/enrollment.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { findStudents, notJoined, progressCsv, progressRows, readyStudentIds } from "../services/studentProgress.service.js";
+import { studentsNeedingHelp } from "../services/needsHelp.service.js";
 import { systemChecks } from "../services/systemCheck.service.js";
 
 const toId = (v) => {
@@ -69,6 +70,10 @@ export const listStudents = asyncHandler(async (req, res) => {
   ]);
   const students = await progressRows(users);
   return res.status(200).json(new ApiResponse(200, { students, total, page, limit }, "Students"));
+});
+
+export const listNeedsHelp = asyncHandler(async (req, res) => {
+  return res.status(200).json(new ApiResponse(200, await studentsNeedingHelp(), "Students who need help"));
 });
 
 export const exportStudents = asyncHandler(async (req, res) => {
