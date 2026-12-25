@@ -82,11 +82,12 @@ const DUE = "2027-01-05"; // the portal sets close and the Juspay drive starts
 // `tracker` is what the tracker sheet calls the session. Its "Day 2" was the
 // upsolve set for Mock OA 1, not a session, so DSA Space numbers fall behind
 // the day numbers from there on.
+// `section` is the tab it shows on: "juspay-oa", or the Assignments tab if left out.
 const ASSIGNMENTS = [
   { slug: "dsa-space-1", title: "DSA Space 1", tracker: "Day 1", date: "2026-12-11", problems: [
     "lc-maximal-network-rank", "lc-minimum-time-to-complete-trips", "lc-sum-of-distances", "lc-count-good-nodes-in-binary-tree", "lc-cycle-length-queries-in-a-tree",
   ] },
-  { slug: "mock-oa-1", title: "Mock OA 1", tracker: "Mock OA 1 and the Day 2 upsolve set", date: "2026-12-12", problems: [
+  { slug: "mock-oa-1", section: "juspay-oa", title: "Mock OA 1", tracker: "Mock OA 1 and the Day 2 upsolve set", date: "2026-12-12", problems: [
     "nst-0alal6v84fqd", "nst-2bdh1d1wzgco", "nst-5ikt4srgirxy",
     "lc-node-with-highest-edge-score", "lc-minimum-number-of-operations-to-make-array-continuous", "lc-longest-cycle-in-a-graph",
   ] },
@@ -105,11 +106,11 @@ const ASSIGNMENTS = [
   { slug: "dsa-space-6", title: "DSA Space 6", tracker: "Day 7", date: "2026-12-25", problems: [
     "lc-maximum-depth-of-binary-tree", "lc-time-needed-to-inform-all-employees", "nst-9q60kmqfqffk", "lc-minimum-time-to-collect-all-apples-in-a-tree", "lc-frequency-of-the-most-frequent-element", "lc-contiguous-array",
   ] },
-  { slug: "juspay-oa-set", title: "Juspay OA Problem Set", tracker: "Portal problem sets", date: null, portalTotal: 21, problems: [
+  { slug: "juspay-oa-set", section: "juspay-oa", title: "Juspay OA Problem Set", tracker: "Portal problem sets", date: null, portalTotal: 21, problems: [
     "nst-iw6577y6lcog", "nst-912s7ut5iwxu", "nst-sisfbk7o4adi", "nst-loczzlotl2ro", "nst-zfuk49ryu1rs",
     "nst-p4nhb6k3ccpa", "nst-h4g13ar2c5ly", "nst-99xi46cwlm37", "nst-l96gkpiruwk4", "nst-8mjmrm74opr9",
   ] },
-  { slug: "juspay-hackathon-set", title: "Juspay Hackathon Set", tracker: "Portal problem sets", date: null, problems: [
+  { slug: "juspay-hackathon-set", section: "juspay-oa", title: "Juspay Hackathon Set", tracker: "Portal problem sets", date: null, problems: [
     "nst-o1s5coni66wn", "nst-ud4vh43mgcsq", "nst-53tjso726pvm",
   ] },
   { slug: "advanced", title: "Advanced problems", tracker: "Advanced problems", date: null, optional: true, problems: [
@@ -132,12 +133,13 @@ const withPlace = (problem) =>
   problem.practice ? { ...problem, practice: { ...problem.practice, assignment: titleByLink.get(problem.practice.url) ?? null } } : problem;
 
 // Problems asked in a real Juspay OA come first; the rest keep the sheet's order.
-export const assignments = ASSIGNMENTS.map(({ optional = false, portalTotal, problems, ...rest }) => ({
+export const assignments = ASSIGNMENTS.map(({ optional = false, section = "dsa-space", portalTotal, problems, ...rest }) => ({
   ...rest,
+  section,
   due: DUE,
   optional,
   note: portalTotal > problems.length
-    ? `The portal set has ${portalTotal} problems. The other ${portalTotal - problems.length} are in the sessions that covered them.`
+    ? `The portal set has ${portalTotal} problems. The other ${portalTotal - problems.length} are in the sessions that covered them, here or in Assignments.`
     : null,
   problems: problems
     .map((key) => {

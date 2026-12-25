@@ -36,6 +36,12 @@ describe("assignment list", () => {
     expect(requiredKeys.size).toBe(45); // 32 in the tracker + 24 on the portal - 11 in both
   });
 
+  it("shows the mock and the portal sets on the Juspay OA tab", () => {
+    const juspay = assignments.filter((a) => a.section === "juspay-oa");
+    expect(juspay.map((a) => a.slug)).toEqual(["mock-oa-1", "juspay-oa-set", "juspay-hackathon-set"]);
+    expect(assignments.every((a) => ["juspay-oa", "dsa-space"].includes(a.section))).toBe(true);
+  });
+
   it("puts problems asked in a Juspay OA first", () => {
     for (const { problems } of assignments) {
       const order = problems.map((p) => ["direct", "variation", "practice"].indexOf(p.priority));

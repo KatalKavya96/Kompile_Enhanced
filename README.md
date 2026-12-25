@@ -136,7 +136,7 @@ Awards are permanent and can't be edited or deleted. After a student's first awa
 
 ## Assignments
 
-The Assignments page lists the Juspay and DSA Space problems by session, with problems asked in a Juspay OA first. Each problem appears in one assignment only: the first session that covered it. The OA Problem Set holds the portal problems no session has covered yet. Assignments don't count towards milestones.
+The Assignments page lists the DSA Space problems by session. The Juspay OA page holds Mock OA 1, the OA Problem Set and the Hackathon Set. A golden ring and a countdown point students to it from the home page and the sidebar until the drive on 5 January 2027 (`client/src/lib/juspay.js`). Both pages list problems asked in a Juspay OA first. Each problem appears in one assignment only: the first session that covered it. The OA Problem Set holds the portal problems no session has covered yet. Assignments don't count towards milestones.
 
 - **LeetCode problems** are confirmed from the student's verified account: during every profile sync, and when they press **Check my LeetCode**. LeetCode shows only an account's 20 most recent accepted submissions, so older solves have to be ticked by hand or submitted again.
 - **Newton portal problems** are ticked by the student and shown as self-reported, because the portal has no API.
