@@ -7,8 +7,10 @@ import { Resource } from "../models/resource.models.js";
 import { EventScore, MilestoneAward, MilestoneEvent, MilestoneSubmission } from "../models/milestone.models.js";
 import { Sheet } from "../models/sheet.models.js";
 import { SheetQuestion } from "../models/sheetQuestion.models.js";
+import { AssignmentProgress } from "../models/assignmentProgress.models.js";
 import { UserSheetProgress } from "../models/userSheetProgress.models.js";
 import { evaluateUserMilestones, getMilestoneLevels } from "../services/milestone.service.js";
+import { requiredKeys } from "../config/assignments.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 
 export const DEMO_PASSWORD = "kompile-demo";
@@ -75,6 +77,17 @@ function leetcodeProfile(userId, handle, questions, peakRating, idleDays) {
   };
 }
 
+// The more questions a student has solved, the further into the assignments.
+// Portal problems are self-reported, and so is every fourth LeetCode one.
+function assignmentProgress(userId, questions) {
+  const keys = [...requiredKeys].slice(0, Math.round(questions / 14));
+  const at = new Date(today() - DAY);
+  return {
+    _id: userId,
+    solved: Object.fromEntries(keys.map((key, i) => [key, { at, verified: key.startsWith("lc-") && i % 4 !== 3 }])),
+  };
+}
+
 // Scores and sheets behind milestones 2 and up, so the page adds up.
 async function meetRequirements(userId, top, score, adminId) {
   const levels = await getMilestoneLevels();
@@ -124,6 +137,7 @@ export async function addSampleStudents() {
       });
       await HandleClaim.create({ platform: "leetcode", handleKey: handle, handle, userId: user._id });
       await PlatformProfile.create(leetcodeProfile(user._id, handle, questions, peak, idle));
+      await AssignmentProgress.create(assignmentProgress(user._id, questions));
       await recomputeUserStats(user._id);
       await RosterEntry.create({ email: user.email, fullname: name, group, graduationYear: 2028 });
       if (score !== null) {

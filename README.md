@@ -134,12 +134,22 @@ Each level has two kinds of requirements. LeetCode requirements (question count,
 
 Awards are permanent and can't be edited or deleted. After a student's first award, their LeetCode account is locked. Everyone can see a student's achieved milestone; only the student and admins see the predicted one. Default levels live in `server/src/config/milestoneDefaults.js` and are copied to the database the first time they're needed.
 
+## Assignments
+
+The Assignments page lists the Juspay and DSA Space problems by session, with problems asked in a Juspay OA first. Each problem appears in one assignment only: the first session that covered it. The OA Problem Set holds the portal problems no session has covered yet. Assignments don't count towards milestones.
+
+- **LeetCode problems** are confirmed from the student's verified account: during every profile sync, and when they press **Check my LeetCode**. LeetCode shows only an account's 20 most recent accepted submissions, so older solves have to be ticked by hand or submitted again.
+- **Newton portal problems** are ticked by the student and shown as self-reported, because the portal has no API.
+
+The problems live in `server/src/config/assignments.js`. To add a session, edit that file and deploy. If the session covers a problem from the OA Problem Set, move it; ticks are kept.
+
 ## Admin console
 
-Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has five sections:
+Admins see an **Admin** link in the workspace sidebar (`/workspace/admin`). It has six sections:
 - **Reviews:** approve milestone requests, or decline them with a note.
 - **Newton scores:** create contests and mocks, then upload a CSV with `email` (or `username`) and `score` columns.
 - **Students:** search and filter, see each student's progress and history, and change a locked LeetCode account with a reason. Upload the official student list (`email`, and optionally `name`, `group`, `batch`, such as 2024-28) to see who hasn't joined, and download everyone's progress as a CSV.
+- **Assignments:** how many assignment problems each student has solved, and how many LeetCode confirmed.
 - **Audit log:** a read-only list of every sensitive change.
 - **Setup:** checks from the live server, such as whether it can reach LeetCode and when the last nightly sync ran.
 

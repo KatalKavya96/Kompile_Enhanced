@@ -4,6 +4,7 @@ import { fetchLeetcodeRawData } from "./leetcode.service.js";
 import { transformLeetcodeResponse } from "../transformers/leetcode.transformer.js";
 import { transformCodeforcesResponse } from "../transformers/codeforces.transformer.js";
 
+import { recordLeetcodeSolves } from "./assignment.service.js";
 import { sameHandle } from "../utils/handles.js";
 
 export const platformSyncers = {
@@ -46,8 +47,12 @@ export async function syncPlatform({ userId, platform, username, fetchRaw, trans
     update.$set.peakRating = null;
   }
 
-  return PlatformProfile.findOneAndUpdate({ userId, platform }, update, {
+  const profile = await PlatformProfile.findOneAndUpdate({ userId, platform }, update, {
     upsert: true,
     returnDocument: "after",
   });
+  if (platform === "leetcode") {
+    await recordLeetcodeSolves(userId, username, transformed.recentAcSubmissions ?? []);
+  }
+  return profile;
 }

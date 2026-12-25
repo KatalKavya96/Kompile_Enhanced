@@ -14,6 +14,7 @@ import {
   Award,
   ShieldCheck,
   Library,
+  ClipboardList,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 
@@ -36,6 +37,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
       label: "Profile",
       to: `/workspace/profile/${user?.username ?? ""}`,
     },
+    { icon: ClipboardList, label: "Assignments", to: "/workspace/assignments" },
     { icon: Award, label: "Milestones", to: "/workspace/milestones" },
     { icon: Library, label: "Resources", to: "/workspace/resources" },
     { icon: FileText, label: "Sheets", to: "/workspace/sheets" },
