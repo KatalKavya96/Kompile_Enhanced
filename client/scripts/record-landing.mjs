@@ -30,6 +30,7 @@ const SIZES = {
 const HIDE = `
   nav > .gold-ring, li:has(> * > * > a[href="/workspace/juspay-oa"]), a[href="/workspace/juspay-oa"] { display: none !important; }
   .fixed.cursor-pointer > button { display: none !important; } /* the opening's Skip */
+  .li-bar { display: none !important; } /* the LinkedIn follow bar */
   [data-rht-toaster] { display: none !important; } /* the sample accounts can't sync */
   ::-webkit-scrollbar { display: none; }
   #demo-cursor { position: fixed; left: 0; top: 0; z-index: 99; width: 22px; pointer-events: none; }

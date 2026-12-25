@@ -1,0 +1,96 @@
+/* The LinkedIn logo springs up, sends out two ripples, and the bar unfolds from
+   it. Only transform and opacity move, so the page is never repainted. */
+.li-bar { --li-blue: #0a66c2; --li-radius: 1.125rem; }
+
+.li-logo {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: 4rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--li-radius);
+  background: var(--li-blue);
+  pointer-events: none;
+  animation: li-spring 0.7s linear(0, 0.35 12%, 0.82 25%, 1.09 38%, 1.12 45%, 1.03 60%, 0.985 74%, 1) both;
+}
+.li-ripple {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4rem;
+  border: 2px solid var(--li-blue);
+  border-radius: var(--li-radius);
+  opacity: 0;
+  animation: li-ripple 0.9s ease-out 0.3s;
+}
+.li-ripple-late { animation-delay: 0.5s; }
+
+/* The window slides right while its content slides left by the same amount, so
+   the bar grows out of the logo and the text stays put. Both must keep the
+   same timing. */
+.li-window {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--li-radius);
+  animation: li-from-left 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
+}
+.li-body {
+  position: relative;
+  border-radius: var(--li-radius);
+  background: linear-gradient(90deg, var(--li-blue) 4rem, #004182);
+  animation: li-from-right 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.5s both;
+}
+.li-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--li-radius);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  animation: li-fade 0.4s ease-out 1s both;
+}
+
+.li-rise { animation: li-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.75s both; }
+.li-rise-late { animation-delay: 0.87s; }
+
+.li-network {
+  position: absolute;
+  top: 0;
+  right: 10rem;
+  height: 100%;
+  opacity: 0.45;
+}
+.li-network line { stroke: #fff; stroke-width: 1; opacity: 0.45; }
+.li-network circle {
+  fill: #fff;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: li-pulse 3s ease-in-out infinite;
+}
+
+.li-follow { color: var(--li-blue); }
+.li-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgb(10 102 194 / 0.3) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: li-shine 4s ease-in-out 1.4s infinite;
+}
+
+.li-bar[data-leaving="true"] { animation: li-leave 0.35s ease-in both; }
+
+@keyframes li-spring { from { transform: translateY(7rem) scale(0.6); } to { transform: none; } }
+@keyframes li-ripple { from { opacity: 0.7; transform: none; } to { opacity: 0; transform: scale(1.9); } }
+@keyframes li-from-left { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes li-from-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes li-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes li-fade-out { to { opacity: 0; } }
+@keyframes li-rise { from { opacity: 0; transform: translateY(0.75rem); } to { opacity: 1; transform: none; } }
+@keyframes li-pulse { 0%, 40%, 100% { transform: none; } 15% { transform: scale(1.7); } }
+@keyframes li-shine { 0% { transform: translateX(-100%); } 25%, 100% { transform: translateX(100%); } }
+@keyframes li-leave { to { opacity: 0; transform: translateY(2rem); } }
+
+/* With less motion the bar only fades in and out. */
+@media (prefers-reduced-motion: reduce) {
+  .li-bar { animation: li-fade 0.3s ease-out both; }
+  .li-bar[data-leaving="true"] { animation: li-fade-out 0.2s ease-in both; }
+  .li-bar :is(.li-logo, .li-ripple, .li-window, .li-body, .li-shadow, .li-rise, .li-shine, circle) { animation: none; }
+}
