@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { parse } from "yaml";
 import { siteWatch } from "../../../scripts/site-watch.mjs";
 
 const HOUR = 3_600_000;
@@ -14,6 +16,10 @@ function world(overrides = {}) {
     nightly: () => "ok",
     commit: { message: "Add a page", committer: { date: new Date(START - 2 * HOUR).toISOString() } },
     deployment: "success",
+    providers: { google: true, email: false, domains: ["college.example"] },
+    toGoogle: "https://accounts.google.com/o/oauth2/v2/auth?client_id=x",
+    google: () => new Response("Choose an account"),
+    api: () => json({}, 401),
     ...overrides,
   };
   const github = (path, { method = "GET", body }) => {
@@ -39,12 +45,16 @@ function world(overrides = {}) {
       return new Response(null, { status: 204 });
     }
     if (url === "https://beat.example") return (w.heartbeats += 1), new Response("ok");
+    if (url.startsWith("https://accounts.google.com/")) return w.google();
+    if (url.endsWith("/auth/providers")) return json({ data: w.providers });
+    if (url.endsWith("/auth/google")) return new Response(null, { status: 302, headers: { Location: w.toGoogle } });
+    if (url.includes("/api/v1/") && !url.includes("/healthcheck/")) return w.api(url, options);
     if (url.endsWith("/ready")) return w.ready();
     if (url.endsWith("/nightly")) return json({ data: { state: w.nightly() } });
     return w.home();
   };
   w.run = (env = {}) => siteWatch({
-    env: { SITE_URL: "https://site.example", GITHUB_REPOSITORY: "kavya/site", GITHUB_REPOSITORY_OWNER: "kavya", HEARTBEAT_URL: "https://beat.example", ...env },
+    env: { SITE_URL: "https://site.example", SIGN_IN_DOMAINS: "college.example", GITHUB_REPOSITORY: "kavya/site", GITHUB_REPOSITORY_OWNER: "kavya", HEARTBEAT_URL: "https://beat.example", ...env },
     fetch: w.fetch, sleep: async (ms) => { w.clock += ms; }, now: () => w.clock, log: () => {},
   });
   w.open = () => w.issues.filter((i) => i.state === "open").map((i) => i.title);
@@ -162,5 +172,57 @@ describe("site watch", () => {
     const w = world({ ready: down });
     await w.run({ SEND_TEST: "true" });
     expect(w.issues).toMatchObject([{ title: "Test alert from LCC DSA", state: "closed" }]);
+  });
+
+  const googleSaysNo = () => new Response(null, { status: 302, headers: { Location: "https://accounts.google.com/signin/oauth/error?authError=x" } });
+  it.each([
+    ["the Google button is gone", { providers: { google: false, domains: ["college.example"] } }, "button is missing"],
+    ["anyone's email is accepted", { providers: { google: true, domains: ["college.example", "gmail.com"] } }, "outside the college"],
+    ["the button leads elsewhere", { toGoogle: "/login?error=x" }, "doesn't lead to Google"],
+    ["Google refuses the request", { google: googleSaysNo }, "Google refuses"],
+  ])("alerts when %s, then closes it", async (_, broken, reason) => {
+    const w = world(broken);
+    await w.run();
+    expect(w.open()).toEqual(["Students can't sign in to LCC DSA properly"]);
+    expect(w.issues[0].body).toContain(reason);
+    const { providers, toGoogle, google } = world();
+    Object.assign(w, { providers, toGoogle, google });
+    await w.run();
+    expect(w.open()).toEqual([]);
+  });
+
+  it("doesn't compare allowed emails while an older version is still live", async () => {
+    const w = world({ deployment: "in_progress", providers: { google: true, domains: ["old.example"] } });
+    w.commit.committer.date = new Date(START - 5 * 60_000).toISOString();
+    await w.run();
+    expect(w.issues).toEqual([]);
+  });
+
+  it.each([
+    ["to a visitor", (url) => url.endsWith("/milestones/me/scores")],
+    ["to a made-up admin token", (url, options) => url.endsWith("/admin/students") && options.headers.Authorization],
+  ])("alerts when a private page opens %s, without saying which", async (_, opens) => {
+    const w = world({ api: (url, options) => (opens(url, options) ? json({ data: "61.73" }) : json({}, 401)) });
+    await w.run();
+    expect(w.open()).toEqual(["URGENT: LCC DSA needs a security fix"]);
+    expect(w.issues[0].body).not.toMatch(/61\.73|milestones|admin/);
+  });
+
+  it("neither alerts nor closes an alert when the private pages can't be checked", async () => {
+    const w = world({ api: () => json({}, 200) });
+    await w.run();
+    w.api = () => json({}, 429);
+    await w.run();
+    expect(w.open()).toEqual(["URGENT: LCC DSA needs a security fix"]);
+    const quiet = world({ api: () => json({}, 503) });
+    await quiet.run();
+    expect(quiet.issues).toEqual([]);
+  });
+
+  it("expects the same email domains as render.yaml", () => {
+    const read = (path) => parse(readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8"));
+    const { env } = read(".github/workflows/site-watch.yml").jobs.watch.steps.at(-1);
+    const { value } = read("render.yaml").services[0].envVars.find(({ key }) => key === "ALLOWED_EMAIL_DOMAINS");
+    expect(env.SIGN_IN_DOMAINS).toBe(value);
   });
 });

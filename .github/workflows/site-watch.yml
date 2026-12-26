@@ -1,6 +1,6 @@
 name: Site watch
 
-# Looks at the live site from outside once an hour and opens an issue assigned to
+# Looks at the live site from outside once an hour and after each deployment, and opens an issue assigned to
 # the repository owner, which GitHub emails, when something is broken. What it
 # checks and why is in scripts/site-watch.mjs.
 #
@@ -9,6 +9,7 @@ name: Site watch
 on:
   schedule:
     - cron: "23 * * * *" # not on the hour, when GitHub is busiest
+  deployment_status: # sent by Render when a deployment starts, succeeds or fails
   workflow_dispatch:
     inputs:
       test:
@@ -21,11 +22,11 @@ permissions:
   deployments: read
   issues: write
 
-concurrency:
-  group: site-watch
-
 jobs:
   watch:
+    if: github.event_name != 'deployment_status' || contains(fromJSON('["success", "failure", "error"]'), github.event.deployment_status.state)
+    concurrency:
+      group: site-watch
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -35,6 +36,8 @@ jobs:
       - run: node scripts/site-watch.mjs
         env:
           SITE_URL: https://lcc-dsa.onrender.com
+          # Must match ALLOWED_EMAIL_DOMAINS in render.yaml; a test checks that.
+          SIGN_IN_DOMAINS: nst.rishihood.edu.in
           GH_TOKEN: ${{ github.token }}
           SEND_TEST: ${{ inputs.test }}
           HEARTBEAT_URL: ${{ secrets.WATCH_HEARTBEAT_URL }}
