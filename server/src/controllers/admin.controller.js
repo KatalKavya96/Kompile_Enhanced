@@ -17,6 +17,8 @@ import { RosterEntry } from "../models/roster.models.js";
 import { findStudents, notJoined, progressCsv, progressRows, readyStudentIds } from "../services/studentProgress.service.js";
 import { batchDropOff } from "../services/dropOff.service.js";
 import { studentsNeedingHelp } from "../services/needsHelp.service.js";
+import { clearListAccess, listAccessReport, setListOnly } from "../services/listAccess.service.js";
+import { clearRankingsCache } from "../services/rankings.service.js";
 import { systemChecks } from "../services/systemCheck.service.js";
 
 const toId = (v) => {
@@ -92,6 +94,23 @@ export const listNotJoined = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { students: await notJoined() }, "Not joined yet"));
 });
 
+export const getListAccess = asyncHandler(async (req, res) => {
+  return res.status(200).json(new ApiResponse(200, await listAccessReport(), "Who can use the site"));
+});
+
+// Body: { on }. Shuts out, or lets back in, everyone who isn't on the student
+// list. It never touches an account or its data.
+export const setListAccess = asyncHandler(async (req, res) => {
+  const on = req.body?.on;
+  if (typeof on !== "boolean") throw new ApiError(400, "on must be true or false");
+  const before = await listAccessReport();
+  if (on && !before.listed) throw new ApiError(409, "Upload the student list first");
+  await setListOnly(on);
+  clearRankingsCache();
+  await recordAudit({ req, action: "access.list_only", targetType: "roster", before: { on: before.on }, after: { on, listed: before.listed, unlisted: before.unlisted.length } });
+  return res.status(200).json(new ApiResponse(200, { ...before, on }, on ? "Only students on the list can use the site" : "Any college account can use the site"));
+});
+
 const MAX_ROSTER_ROWS = 100;
 const rosterText = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
@@ -163,6 +182,8 @@ export const uploadRoster = asyncHandler(async (req, res) => {
       })),
     );
     added = result.upsertedCount;
+    clearListAccess();
+    clearRankingsCache();
     await recordAudit({ req, action: "roster.upload", targetType: "roster", after: { added, received: updates.size } });
   }
   return res.status(200).json(
@@ -170,11 +191,14 @@ export const uploadRoster = asyncHandler(async (req, res) => {
   );
 });
 
-// For someone uploaded by mistake or who has left. Never touches an account.
+// For someone uploaded by mistake or who has left. Never deletes an account, but
+// it can't be used while only students on the list may use the site.
 export const removeFromRoster = asyncHandler(async (req, res) => {
   const email = String(req.params.email).toLowerCase();
   const removed = await RosterEntry.findOneAndDelete({ email }).lean();
   if (!removed) throw new ApiError(404, "That email isn't on the student list");
+  clearListAccess();
+  clearRankingsCache();
   await recordAudit({ req, action: "roster.remove", targetType: "roster", before: { email, enrollmentNo: removed.enrollmentNo } });
   return res.status(200).json(new ApiResponse(200, {}, "Removed from the student list"));
 });

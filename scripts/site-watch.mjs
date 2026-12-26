@@ -30,6 +30,7 @@ export const PRIVATE_ADDRESSES = [
   "/admin/students/not-joined",
   "/admin/students/needs-help",
   "/admin/students/drop-off",
+  "/admin/access",
   "/admin/report",
   "/admin/report.pdf",
   "/admin/report.xlsx",

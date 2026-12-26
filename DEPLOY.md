@@ -55,8 +55,9 @@ Then sign in on an iPhone, verify a real LeetCode account, and take one student 
 ## 6. Bring students in
 
 1. **Admin**, then **Students**, then **Upload student list**.
-2. Start with one group of 10 to 15 for a few days, then invite everyone.
-3. **Copy emails** under "Not joined yet" gives you who to remind.
+2. In **Who can join**, look through the accounts that aren't on the list, add any who should be, then press **Allow only my list**. **Open to every batch** undoes it.
+3. Start with one group of 10 to 15 for a few days, then invite everyone.
+4. **Copy emails** under "Not joined yet" gives you who to remind.
 
 ## Room for 600 students
 

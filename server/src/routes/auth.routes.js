@@ -25,7 +25,7 @@ import {
   userRegisterValidator,
   userResetForgotPasswordValidator,
 } from "../validators/index.js";
-import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { verifyJWT, verifySession } from "../middlewares/auth.middleware.js";
 
 import { authLimiter, changePasswordLimiter, loginLimiter } from "../middlewares/security.middleware.js";
 
@@ -90,8 +90,8 @@ router
   .post(authLimiter, userResetForgotPasswordValidator(), validate, resetForgotPassword);
 
 //secure routes
-router.route("/logout").post(verifyJWT, logoutUser);
-router.route("/current-user").get(verifyJWT, getCurrentUser);
+router.route("/logout").post(verifySession, logoutUser);
+router.route("/current-user").get(verifySession, getCurrentUser);
 router
   .route("/change-password")
   .post(

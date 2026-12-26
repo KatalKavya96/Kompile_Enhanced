@@ -1,3 +1,4 @@
+import { onlyAllowed } from "./listAccess.service.js";
 import { findStudents, studentFacts } from "./studentProgress.service.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -41,7 +42,7 @@ export function helpReasons({ onboarded, handle, evaluation, lastActiveAt, now =
 }
 
 export async function studentsNeedingHelp(now = new Date()) {
-  const facts = await studentFacts(await findStudents({ role: "student" }));
+  const facts = await studentFacts(await findStudents(await onlyAllowed({ role: "student" })));
   const students = facts.flatMap(({ user, evaluation, lc, onRoster, handle }) => {
     const reasons = helpReasons({
       onboarded: Boolean(user.onboardingCompletedAt),

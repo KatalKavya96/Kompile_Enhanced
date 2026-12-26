@@ -9,6 +9,7 @@ import VerifyReminder from "./components/VerifyReminder.jsx";
 
 // Every page is its own chunk, so a visitor downloads only the code for the
 // page they open. The workspace shell stays small and pages stream in.
+const NotOnList = lazy(() => import("./pages/auth/NotOnList.jsx"));
 const NotFound = lazy(() => import("./pages/NotFound.jsx"));
 const PublicProfile = lazy(() => import("./pages/profile/PublicProfile.jsx"));
 const LandingPage = lazy(() => import("./pages/LandingPage/LandingPage.jsx"));
@@ -68,6 +69,8 @@ const ProtectedRoute = ({ children, skipOnboarding = false }) => {
   if (!user.isEmailVerified && user.authProvider !== "google") {
     return <Navigate to="/verify-email" replace />;
   }
+
+  if (user.notOnList) return <NotOnList />;
 
   if (!skipOnboarding && needsOnboarding(user)) {
     return <Navigate to="/onboarding" replace />;

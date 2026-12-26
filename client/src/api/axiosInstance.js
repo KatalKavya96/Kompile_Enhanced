@@ -13,6 +13,7 @@ const axiosInstance = axios.create({
 // Several requests can fail together, and each refresh token works only once,
 // so they all wait for the same refresh. The lock does that across tabs too.
 export const SIGNED_OUT = "kompile:signed-out";
+export const NOT_ON_LIST = "kompile:not-on-list";
 let refreshing = null;
 
 const refreshSession = () => {
@@ -51,6 +52,10 @@ axiosInstance.interceptors.response.use(
       window.location.pathname !== "/onboarding"
     ) {
       window.location.assign("/onboarding");
+    }
+    // An admin limited the site to the student list while this page was open.
+    if (error?.response?.status === 403 && error.response.data?.code === "NOT_ON_LIST") {
+      window.dispatchEvent(new Event(NOT_ON_LIST)); // UserProvider shows the notice
     }
     return Promise.reject(error);
   },

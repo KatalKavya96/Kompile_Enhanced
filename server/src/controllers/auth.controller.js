@@ -1,5 +1,6 @@
 import { asyncHandler } from "../utils/async-handler.js";
 import { earnedLevels } from "../services/milestone.service.js";
+import { mayUseSite } from "../services/listAccess.service.js";
 import { applyHeldScores } from "../services/heldScore.service.js";
 import { collegeOnlyMessage, isAllowedEmail } from "../utils/email-domain.js";
 import { ApiResponse } from "../utils/api-response.js";
@@ -31,10 +32,11 @@ const setSessionCookies = (res, tokens) => {
   return res;
 };
 
-// The site shows the signed-in student's own name with their milestone.
+// The site shows the signed-in student's own name with their milestone. Someone
+// who isn't on the student list sees a page that says so instead.
 async function withMilestone(user) {
-  const levelOf = await earnedLevels([user._id]);
-  return { ...user.toJSON(), milestone: levelOf(user._id) };
+  const [levelOf, listed] = await Promise.all([earnedLevels([user._id]), mayUseSite(user)]);
+  return { ...user.toJSON(), milestone: levelOf(user._id), notOnList: !listed };
 }
 
 // Signing in must still work if this fails; opening Milestones tries again.

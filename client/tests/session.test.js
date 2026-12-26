@@ -82,3 +82,11 @@ it("sends a student who hasn't finished setting up to onboarding", async () => {
   await expect(api.get("/b")).rejects.toThrow();
   expect(assign).toHaveBeenCalledTimes(1);
 });
+
+it("tells the page when the student isn't on the list, without reloading or signing out", async () => {
+  answer = (config) => reply(config, 403, { code: "NOT_ON_LIST" });
+  await expect(api.get("/a")).rejects.toThrow();
+  expect(events).toEqual(["kompile:not-on-list"]);
+  expect(assign).not.toHaveBeenCalled();
+  expect(calls).toEqual(["/a"]);
+});

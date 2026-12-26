@@ -1,6 +1,6 @@
 import { createContext, useState, useEffect } from "react";
 import { getCurrentUser } from "../api/auth.api";
-import { SIGNED_OUT } from "../api/axiosInstance";
+import { NOT_ON_LIST, SIGNED_OUT } from "../api/axiosInstance";
 
 export const UserContext = createContext();
 
@@ -60,6 +60,7 @@ export const UserProvider = ({ children }) => {
         authProvider: data.authProvider || prev.authProvider || "local",
         role: data.role || prev.role || "student",
         onboardingComplete: data.onboardingComplete ?? prev.onboardingComplete ?? false,
+        notOnList: data.notOnList ?? prev.notOnList ?? false,
         graduationYear: data.education?.graduationYear ?? prev.graduationYear,
         milestone: data.milestone ?? prev.milestone ?? 0,
         avatar: data.avatar?.url ?? prev.avatar,
@@ -92,6 +93,12 @@ export const UserProvider = ({ children }) => {
   useEffect(() => {
     window.addEventListener(SIGNED_OUT, logout);
     return () => window.removeEventListener(SIGNED_OUT, logout);
+  }, []);
+
+  useEffect(() => {
+    const onNotListed = () => setUser((prev) => ({ ...prev, notOnList: true }));
+    window.addEventListener(NOT_ON_LIST, onNotListed);
+    return () => window.removeEventListener(NOT_ON_LIST, onNotListed);
   }, []);
 
   const markLeetcodeVerified = () => {
