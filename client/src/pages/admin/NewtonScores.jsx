@@ -8,7 +8,8 @@ import { PLACES } from "../../lib/scores";
 import Empty from "./Empty.jsx";
 import EventResult from "../../components/milestones/EventResult";
 
-const BATCH = 200;
+// The server takes 16 KB at a time, which 200 emails with attendance go over.
+const BATCH = 100;
 
 function NewEventForm({ levels, onCreated }) {
   const [form, setForm] = useState({ level: "1", kind: "contest", title: "", heldAt: "", maxScore: "100" });
