@@ -1,0 +1,11 @@
+/* The road fills up to where the student is when the page opens, and each badge
+   lands as it is reached. --at is the milestone's place on the road. Only
+   transform and opacity change, so the page is never repainted. */
+.path-road { transform-origin: left; }
+.path-animated .path-road { animation: path-fill 450ms ease-out calc((var(--at) - 1) * 450ms + 200ms) both; }
+.path-animated .path-badge { animation: path-land 400ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--at) * 450ms) both; }
+@keyframes path-fill { from { transform: scaleX(0); } }
+@keyframes path-land { from { transform: scale(0.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .path-animated .path-road, .path-animated .path-badge { animation: none; }
+}
