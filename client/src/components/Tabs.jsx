@@ -1,6 +1,6 @@
 const STYLES = {
   line: {
-    row: "gap-7 border-b border-border",
+    row: "gap-7 max-sm:gap-5 border-b border-border",
     tab: "border-b-2 pb-3",
     on: "border-brand text-foreground",
     off: "border-transparent text-muted-foreground hover:text-foreground",
