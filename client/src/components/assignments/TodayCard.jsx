@@ -1,45 +1,36 @@
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, RefreshCw } from "lucide-react";
 import { toast } from "react-hot-toast";
-import { Link } from "react-router-dom";
 import { checkLeetcodeSolves, getToday, setProblemProgress, setProblemRevision } from "../../api/assignments.api";
-import { DIFFICULTY, PRIORITY, sectionPath } from "../../lib/assignments";
+import { DIFFICULTY, PRIORITY } from "../../lib/assignments";
 import QuestionCompletionCheckbox from "../workspace/sheetsDash/QuestionCompletionCheckbox";
 import OutLink from "./OutLink";
 
 const days = (n) => (n === 1 ? "1 day" : `${n} days`);
 
 function Row({ problem, saving, onToggle }) {
-  const { title, kind, priority, difficulty, topic, topicSolved, revision, assignment, link, done, verified } = problem;
-  const label = kind === "revise" ? `Revision ${revision.number} of ${revision.of}` : PRIORITY[priority].label;
+  const { title, kind, priority, difficulty, revision, link, done, verified } = problem;
+  const why = kind === "revise"
+    ? `Revision ${revision.number} of ${revision.of}, last solved ${days(revision.daysAgo)} ago`
+    : PRIORITY[priority].label;
   return (
-    <li className="flex items-start gap-4 border-t border-border py-4">
+    <li className="flex items-start gap-4 border-t border-border py-[18px]">
       <span className="pt-0.5">
         <QuestionCompletionCheckbox title={title} completed={done} disabled={saving || verified} onToggle={onToggle} />
       </span>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0">
-          <p className={`break-words text-sm font-medium ${done ? "text-muted-foreground" : "text-foreground"}`}>{title}</p>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-            <span className={`font-medium ${kind === "revise" ? "text-foreground/85" : PRIORITY[priority].className}`}>{label}</span>
-            <span className={`capitalize ${DIFFICULTY[difficulty]}`}>{difficulty}</span>
-            {kind === "revise"
-              ? <span>Last solved {days(revision.daysAgo)} ago</span>
-              : <span>{topic}{topicSolved !== null && `, ${topicSolved} solved on LeetCode`}</span>}
+      <div className="min-w-0 flex-1">
+        <p className={`break-words text-sm font-medium ${done ? "text-muted-foreground" : "text-foreground"}`}>{title}</p>
+        <p className="mt-1.5 text-xs text-muted-foreground">
+          <span className={`mr-3 capitalize ${DIFFICULTY[difficulty]}`}>{difficulty}</span>
+          {why}
+        </p>
+        {verified && (
+          <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-success">
+            <BadgeCheck size={14} aria-hidden="true" /> LeetCode confirmed
           </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {verified && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-success">
-              <BadgeCheck size={14} aria-hidden="true" /> LeetCode confirmed
-            </span>
-          )}
-          <Link to={sectionPath(assignment.section)} className="rounded px-1 py-1 text-xs text-muted-foreground hover:text-brand">
-            In {assignment.title}
-          </Link>
-          <OutLink link={link} title={title} strong />
-        </div>
+        )}
       </div>
+      <span className="shrink-0"><OutLink link={link} title={title} strong /></span>
     </li>
   );
 }
@@ -116,7 +107,7 @@ export default function TodayCard({ onChange }) {
             type="button"
             onClick={check}
             disabled={checking}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3.5 py-2 text-sm font-medium hover:bg-accent disabled:cursor-wait disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-2 py-1 text-sm font-medium text-muted-foreground hover:text-foreground disabled:cursor-wait disabled:opacity-60"
           >
             <RefreshCw size={14} className={checking ? "animate-spin" : ""} aria-hidden="true" />
             {checking ? "Checking..." : "Check my LeetCode"}

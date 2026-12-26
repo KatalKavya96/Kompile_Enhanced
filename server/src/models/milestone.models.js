@@ -48,6 +48,8 @@ const milestoneEventSchema = new Schema(
     kind: { type: String, enum: ["contest", "mock", "oa"], required: true },
     title: { type: String, required: true, trim: true, maxlength: 120 },
     heldAt: { type: Date, default: null }, // null while the date isn't confirmed
+    // Without a start time, heldAt is only a day: midnight UTC of it.
+    hasStartTime: { type: Boolean, default: false },
     // False while more scores may still come, so a student without one is told
     // it is still to be updated.
     resultsFinal: { type: Boolean, default: false },

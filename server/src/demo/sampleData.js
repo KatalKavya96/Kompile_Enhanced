@@ -143,6 +143,10 @@ export async function addSampleStudents() {
     const retest = await MilestoneEvent.create({
       level: 1, kind: "contest", title: "M1 contest 2 (sample)", heldAt: new Date(today() - 5 * DAY), maxScore: 100, createdBy: admin._id,
     });
+    // Milestone 1 has a next date; the others show "Date to be announced".
+    await MilestoneEvent.create({
+      level: 1, kind: "contest", title: "M1 contest 3 (sample)", heldAt: new Date(today().getTime() + 21 * DAY + 4.5 * 60 * 60 * 1000), hasStartTime: true, maxScore: 100, createdBy: admin._id,
+    });
     const oaMocks = await MilestoneEvent.create([60, 60, 80].map((maxScore, i) => ({
       kind: "oa", title: `Mock OA ${i + 1} (sample)`, heldAt: new Date(today() - (9 - 3 * i) * DAY), resultsFinal: true, maxScore, createdBy: admin._id,
     })));

@@ -38,7 +38,7 @@ export default function LinkedInBar() {
   return (
     <aside
       aria-label="Follow LCC on LinkedIn"
-      className="li-bar fixed inset-x-4 bottom-4 z-40 mx-auto max-w-xl text-white sm:bottom-6"
+      className="li-bar above-bottom-bar fixed inset-x-4 z-40 mx-auto max-w-xl text-white"
       data-leaving={phase === "leaving"}
       onAnimationEnd={(event) => {
         if (phase === "leaving" && event.target === event.currentTarget) setPhase("gone");

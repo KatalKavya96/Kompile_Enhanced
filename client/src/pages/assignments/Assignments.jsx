@@ -5,8 +5,8 @@ import { AlertTriangle, ArrowRight, BadgeCheck, ChevronDown, RefreshCw } from "l
 import { checkLeetcodeSolves, getAssignments, setProblemProgress } from "../../api/assignments.api.js";
 import { DIFFICULTY, PRIORITY, countProblems, inSection, tally } from "../../lib/assignments";
 import OutLink from "../../components/assignments/OutLink";
-import Countdown from "../../components/juspay/Countdown";
-import { DRIVE_LABEL, JUSPAY_PATH } from "../../lib/juspay";
+import Countdown from "../../components/Countdown";
+import { DRIVE_LABEL, JUSPAY_PATH, OA_STARTS, driveIsOver } from "../../lib/juspay";
 import { OaScores } from "../../components/milestones/ScoreSections";
 import { getMyScores } from "../../api/milestones.api.js";
 import PageHeader from "../../components/PageHeader";
@@ -135,8 +135,8 @@ function JuspayLink({ assignments }) {
   );
 }
 
-// The Assignments page, with a tab for each type, and the Juspay OA page, which
-// is `section="juspay-oa"`. Each problem is listed in one place only.
+// The Assignments tab in Practice, with a tab for each type, and the Juspay OA
+// page, which is `section="juspay-oa"`. Each problem is listed in one place only.
 export default function Assignments({ section }) {
   const [params, setParams] = useSearchParams();
   const [data, setData] = useState(null);
@@ -199,28 +199,30 @@ export default function Assignments({ section }) {
     : assignments.filter((a) => a.date).at(-1)
   )?.slug ?? assignments[0]?.slug;
 
+  const checkButton = leetcodeVerified && (
+    <button
+      type="button"
+      onClick={check}
+      disabled={checking}
+      className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-wait disabled:opacity-60"
+    >
+      <RefreshCw size={15} className={checking ? "animate-spin" : ""} aria-hidden="true" />
+      {checking ? "Checking..." : "Check my LeetCode"}
+    </button>
+  );
+
   return (
     <div className="flex flex-col gap-6 text-foreground">
-      <PageHeader
-        title={isJuspay ? "Juspay OA" : "Assignments"}
-        text={isJuspay ? `Juspay drive: ${DRIVE_LABEL}.` : null}
-      >
-        {isJuspay && <Countdown />}
-        {leetcodeVerified && (
-          <button
-            type="button"
-            onClick={check}
-            disabled={checking}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-wait disabled:opacity-60"
-          >
-            <RefreshCw size={15} className={checking ? "animate-spin" : ""} aria-hidden="true" />
-            {checking ? "Checking..." : "Check my LeetCode"}
-          </button>
-        )}
-      </PageHeader>
-
-      {!isJuspay && (
-        <Tabs label="Assignment types" tabs={types} value={type} onChange={(id) => setParams({ type: id })} />
+      {isJuspay ? (
+        <PageHeader title="Juspay OA" text={`Juspay drive: ${DRIVE_LABEL}.`}>
+          {!driveIsOver() && <Countdown to={OA_STARTS} name="the Juspay OA" />}
+          {checkButton}
+        </PageHeader>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <Tabs look="pill" label="Assignment types" tabs={types} value={type} onChange={(id) => setParams({ type: id })} className="min-w-0" />
+          {checkButton}
+        </div>
       )}
 
       {!leetcodeVerified && (

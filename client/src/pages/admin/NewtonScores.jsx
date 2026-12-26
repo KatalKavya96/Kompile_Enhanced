@@ -4,13 +4,14 @@ import { Upload } from "lucide-react";
 import { listEvents, createEvent, updateEvent, deleteEvent, listEventResults, recordScores, setPassMark } from "../../api/admin.api.js";
 import { hasEnrollment, parseCsv, toScoreRows } from "../../lib/csv.js";
 import { card, input, primary, danger, ghost, errMsg } from "./ui.js";
+import { dayOf, heldAtFrom, startOf } from "../../lib/contests";
 import { inBatches, PLACES } from "../../lib/scores";
 import Empty from "./Empty.jsx";
 import SheetSync from "./SheetSync.jsx";
 import EventResult from "../../components/milestones/EventResult";
 
 function NewEventForm({ levels, onCreated }) {
-  const [form, setForm] = useState({ level: "1", kind: "contest", title: "", heldAt: "", maxScore: "100" });
+  const [form, setForm] = useState({ level: "1", kind: "contest", title: "", day: "", time: "", maxScore: "100" });
   const [saving, setSaving] = useState(false);
   const isOa = form.level === "oa";
   const set = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -18,9 +19,10 @@ function NewEventForm({ levels, onCreated }) {
     e.preventDefault();
     setSaving(true);
     try {
-      await createEvent({ ...form, level: isOa ? null : Number(form.level), kind: isOa ? "oa" : form.kind, maxScore: Number(form.maxScore) });
+      const { day, time, ...details } = form;
+      await createEvent({ ...details, heldAt: heldAtFrom(day, time), level: isOa ? null : Number(form.level), kind: isOa ? "oa" : form.kind, maxScore: Number(form.maxScore) });
       toast.success("Event created");
-      setForm((f) => ({ ...f, title: "", heldAt: "" }));
+      setForm((f) => ({ ...f, title: "", day: "", time: "" }));
       onCreated();
     } catch (err) {
       toast.error(errMsg(err, "Couldn't create event"));
@@ -29,8 +31,8 @@ function NewEventForm({ levels, onCreated }) {
     }
   };
   return (
-    <form onSubmit={submit} className={`${card} grid gap-5 sm:grid-cols-6`}>
-      <h3 className="sm:col-span-6 font-semibold">New contest or mock</h3>
+    <form onSubmit={submit} className={`${card} grid gap-5 sm:grid-cols-7`}>
+      <h3 className="sm:col-span-7 font-semibold">New contest or mock</h3>
       <select name="level" aria-label="What it is for" value={form.level} onChange={set} className={`${input} ${isOa ? "sm:col-span-2" : ""}`}>
         {levels.map((l) => <option key={l.level} value={l.level}>{l.name}</option>)}
         <option value="oa">Juspay mock OA, no milestone</option>
@@ -42,9 +44,10 @@ function NewEventForm({ levels, onCreated }) {
         </select>
       )}
       <input name="title" required maxLength={120} placeholder={isOa ? "Title, e.g. Mock OA 1" : "Title, e.g. M1 contest (retest)"} value={form.title} onChange={set} className={`${input} sm:col-span-2`} />
-      <input name="heldAt" type="date" title="Date, or empty until it is confirmed" value={form.heldAt} onChange={set} className={input} />
+      <input name="day" type="date" aria-label="Date" title="Date, or empty until it is confirmed" value={form.day} onChange={set} className={input} />
+      <input name="time" type="time" aria-label="Start time" title="Start time, or empty until it is known" value={form.time} onChange={set} className={input} />
       <input name="maxScore" type="number" min="1" required value={form.maxScore} onChange={set} className={input} title="Maximum score" />
-      <button disabled={saving} className={`${primary} sm:col-span-6 justify-self-start`}>{saving ? "Creating..." : "Create event"}</button>
+      <button disabled={saving} className={`${primary} sm:col-span-7 justify-self-start`}>{saving ? "Creating..." : "Create event"}</button>
     </form>
   );
 }
@@ -94,7 +97,8 @@ function PassMarks({ levels, onSaved }) {
 
 function EditEvent({ event, onSaved }) {
   const [title, setTitle] = useState(event.title);
-  const [heldAt, setHeldAt] = useState(event.heldAt?.slice(0, 10) ?? "");
+  const [day, setDay] = useState(dayOf(event));
+  const [time, setTime] = useState(startOf(event));
   const [resultsFinal, setResultsFinal] = useState(Boolean(event.resultsFinal));
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -102,7 +106,7 @@ function EditEvent({ event, onSaved }) {
     e.preventDefault();
     setSaving(true);
     try {
-      await updateEvent(event._id, { title, heldAt, resultsFinal });
+      await updateEvent(event._id, { title, heldAt: heldAtFrom(day, time), resultsFinal });
       toast.success("Event updated");
       onSaved();
     } catch (err) {
@@ -124,7 +128,8 @@ function EditEvent({ event, onSaved }) {
   return (
     <form onSubmit={submit} className="mt-3 flex flex-wrap gap-3">
       <input aria-label="Title" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className={`${input} flex-1 min-w-48`} />
-      <input aria-label="Date" type="date" title="Leave empty until it is confirmed" value={heldAt} onChange={(e) => setHeldAt(e.target.value)} className={input} />
+      <input aria-label="Date" type="date" title="Leave empty until it is confirmed" value={day} onChange={(e) => setDay(e.target.value)} className={input} />
+      <input aria-label="Start time" type="time" title="Leave empty until it is known" value={time} onChange={(e) => setTime(e.target.value)} className={input} />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={resultsFinal} onChange={(e) => setResultsFinal(e.target.checked)} /> All results are in
       </label>

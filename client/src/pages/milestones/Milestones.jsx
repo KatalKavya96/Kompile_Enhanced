@@ -3,7 +3,6 @@ import { toast } from "react-hot-toast";
 import { CheckCircle2, Circle, Lock, Award, Clock } from "lucide-react";
 import { getMyMilestones, submitMilestone } from "../../api/milestones.api.js";
 import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard";
-import PageHeader from "../../components/PageHeader";
 import MilestoneBadge from "../../components/milestones/MilestoneBadge";
 import EventList from "../../components/milestones/EventList";
 import EventResult from "../../components/milestones/EventResult";
@@ -110,24 +109,22 @@ function Milestones() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Milestones"
-        text="An admin approves each level once you meet it."
-      >
-        <div className="flex gap-6 text-center">
-          <div>
-            <p className="text-xs text-subtle-foreground">Achieved</p>
-            <p className="flex items-center justify-center gap-1 text-2xl font-bold">
-              {data.actual > 0 && <MilestoneBadge level={data.actual} size={32} />}
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        <p className="text-sm text-muted-foreground">An admin approves each level once you meet it.</p>
+        <dl className="flex gap-8 text-sm">
+          <div className="flex items-center gap-2">
+            <dt className="text-muted-foreground">Achieved</dt>
+            <dd className="flex items-center gap-1 text-lg font-bold">
+              {data.actual > 0 && <MilestoneBadge level={data.actual} size={28} />}
               {data.actual ? `M${data.actual}` : "-"}
-            </p>
+            </dd>
           </div>
-          <div title="Only you and admins can see this">
-            <p className="text-xs text-subtle-foreground">Predicted</p>
-            <p className="text-2xl font-bold text-brand">{data.predicted ? `M${data.predicted}` : "-"}</p>
+          <div className="flex items-center gap-2" title="Only you and admins can see this">
+            <dt className="text-muted-foreground">Predicted</dt>
+            <dd className="text-lg font-bold text-brand">{data.predicted ? `M${data.predicted}` : "-"}</dd>
           </div>
-        </div>
-      </PageHeader>
+        </dl>
+      </div>
 
       {!data.leetcode.verified && data.leetcode.handle && (
         <LeetcodeVerifyCard handle={data.leetcode.handle} />

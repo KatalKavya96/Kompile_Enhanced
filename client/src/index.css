@@ -157,6 +157,12 @@
   @apply rounded-xl border border-(--panel-edge) bg-card p-7 text-foreground max-sm:p-5;
 }
 
+/* Floating messages sit in the corner, clear of the menu at the bottom of a
+   phone's screen when the page has one. */
+.above-bottom-bar { bottom: 1rem; }
+@media (min-width: 40rem) { .above-bottom-bar { bottom: 1.5rem; } }
+@media (width < 80rem) { :root:has(.bottom-bar) .above-bottom-bar { bottom: 5rem; } }
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

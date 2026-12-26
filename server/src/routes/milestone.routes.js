@@ -7,6 +7,7 @@ import {
   listLevels,
   getMyMilestones,
   getMyProgress,
+  getMyHome,
   getMyScores,
   submitNextLevel,
   getUserMilestones,
@@ -33,6 +34,7 @@ milestoneRouter.use("/me", (req, res, next) => {
 });
 milestoneRouter.get("/me", verifyJWT, requireOnboarding, getMyMilestones);
 milestoneRouter.get("/me/progress", verifyJWT, requireOnboarding, getMyProgress);
+milestoneRouter.get("/me/home", verifyJWT, requireOnboarding, getMyHome);
 milestoneRouter.get("/me/scores", verifyJWT, requireOnboarding, getMyScores);
 milestoneRouter.post("/submit", verifyJWT, requireOnboarding, submitLimiter, submitNextLevel);
 milestoneRouter.get("/user/:username", optionalJWT, getUserMilestones);
