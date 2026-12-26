@@ -14,6 +14,7 @@ import {
   resetForgotPassword,
   verifyEmail,
 } from "../controllers/auth.controller.js";
+import { returnFromSheetAccess } from "../controllers/scoreSheet.controller.js";
 import { isEmailConfigured } from "../utils/mail.js";
 import { allowedEmailDomains } from "../utils/email-domain.js";
 import { validate } from "../middlewares/validator.middleware.js";
@@ -68,6 +69,7 @@ router.route("/google").get(
 );
 router.route("/google/callback").get(
   requireGoogle,
+  returnFromSheetAccess,
   (req, res, next) =>
     passport.authenticate("google", { session: false }, (err, user, info) => {
       if (err) return next(err);

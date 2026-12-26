@@ -14,6 +14,7 @@ import "../models/milestone.models.js";
 import "../models/resource.models.js";
 import "../models/roster.models.js";
 import "../models/contestEvent.models.js";
+import "../models/scoreSheet.models.js";
 import "../models/sheet.models.js";
 import "../models/sheetQuestion.models.js";
 import "../models/sheetTopic.models.js";

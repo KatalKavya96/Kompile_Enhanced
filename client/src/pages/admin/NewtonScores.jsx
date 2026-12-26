@@ -4,12 +4,10 @@ import { Upload } from "lucide-react";
 import { listEvents, createEvent, updateEvent, deleteEvent, listEventResults, recordScores, setPassMark } from "../../api/admin.api.js";
 import { hasEnrollment, parseCsv, toScoreRows } from "../../lib/csv.js";
 import { card, input, primary, danger, ghost, errMsg } from "./ui.js";
-import { PLACES } from "../../lib/scores";
+import { inBatches, PLACES } from "../../lib/scores";
 import Empty from "./Empty.jsx";
+import SheetSync from "./SheetSync.jsx";
 import EventResult from "../../components/milestones/EventResult";
-
-// The server takes 16 KB at a time, which 200 emails with attendance go over.
-const BATCH = 100;
 
 function NewEventForm({ levels, onCreated }) {
   const [form, setForm] = useState({ level: "1", kind: "contest", title: "", heldAt: "", maxScore: "100" });
@@ -164,8 +162,8 @@ function UploadScores({ event, onDone }) {
     setUploading(true);
     const total = { saved: 0, unchanged: 0, held: 0, unknown: [], invalid: [] };
     try {
-      for (let i = 0; i < parsed.ok.length; i += BATCH) {
-        const { data } = await recordScores(event._id, parsed.ok.slice(i, i + BATCH));
+      for (const batch of inBatches(parsed.ok)) {
+        const { data } = await recordScores(event._id, batch);
         total.saved += data.saved;
         total.unchanged += data.unchanged;
         total.held += data.held;
@@ -278,6 +276,7 @@ function NewtonScores() {
 
   return (
     <div className="flex flex-col gap-6">
+      <SheetSync onApplied={load} />
       {levels.length > 0 && <NewEventForm levels={levels} onCreated={load} />}
       {levels.length > 0 && <PassMarks levels={levels} onSaved={load} />}
       {!events ? <Empty>Loading...</Empty> : !events.length ? <Empty>No events yet.</Empty> : events.map((ev) => (

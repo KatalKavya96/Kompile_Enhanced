@@ -10,6 +10,11 @@ const LABELS = {
 // Where a score came from. NA: the results don't say.
 export const PLACES = { present: "Class", home: "Home", unknown: "NA", absent: "Absent" };
 
+// The server takes 16 KB at a time, which 200 emails with attendance go over.
+const BATCH = 100;
+export const inBatches = (rows) =>
+  Array.from({ length: Math.ceil(rows.length / BATCH) }, (_, i) => rows.slice(i * BATCH, (i + 1) * BATCH));
+
 export const statusLabel = ({ status, waitingFor }) =>
   status === "not_eligible_yet"
     ? `Not eligible yet${waitingFor ? `, ${waitingFor} score to be updated` : ""}`

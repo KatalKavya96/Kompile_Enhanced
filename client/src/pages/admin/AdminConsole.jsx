@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
 import { getOverview } from "../../api/admin.api.js";
 import PageHeader from "../../components/PageHeader";
 import Tabs from "../../components/Tabs";
@@ -37,7 +38,9 @@ function Stat({ label, value }) {
 }
 
 function AdminConsole() {
-  const [tab, setTab] = useState("reviews");
+  // Google sends the admin back here in the middle of a marks sync.
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(params.has("sheetState") ? "scores" : "reviews");
   const [overview, setOverview] = useState(null);
   const loadOverview = useCallback(() => getOverview().then(setOverview).catch(() => {}), []);
   useEffect(() => { loadOverview(); }, [loadOverview]);
