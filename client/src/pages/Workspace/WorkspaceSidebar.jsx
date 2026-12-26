@@ -37,7 +37,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
   return (
     <aside
       className={cn(
-        "fixed left-0 top-[72px] z-40 hidden h-[calc(100vh-72px)] flex-col border-r border-border bg-background transition-all duration-300 xl:flex",
+        "fixed left-0 top-[72px] z-40 hidden h-[calc(100vh-72px)] flex-col border-r border-border bg-background transition-[width] duration-200 ease-out motion-reduce:transition-none xl:flex",
         collapsed ? "w-[68px]" : "w-60",
       )}
     >

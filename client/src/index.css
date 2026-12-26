@@ -151,6 +151,13 @@
   background-repeat: no-repeat;
 }
 
+/* Things that open over the page must not disturb it. The scrollbar's space is
+   always kept, so nothing shifts sideways when it comes or goes, and the page
+   stays still behind a pop-up. Don't blur what is behind a bar or a pop-up:
+   names and badges keep moving there, so the blur is redrawn on every frame. */
+html { scrollbar-gutter: stable; }
+html:has(.covers-page, dialog:modal) { overflow: hidden; }
+
 /* Every box on the site. In dark mode its own shade sets it apart, so it has
    no visible edge. Don't put a box inside another; use space or a thin line. Add p-0 when a table fills it edge to edge. */
 @utility panel {

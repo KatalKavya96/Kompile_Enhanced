@@ -44,7 +44,7 @@ function StudentDetail({ id, onClose, onChanged }) {
   const milestoneEvents = data?.events.filter((e) => e.kind !== "oa") ?? [];
   const lc = data?.user.connectedPlatforms?.find((p) => p.platform === "leetcode");
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex justify-end" onClick={onClose}>
+    <div className="covers-page fixed inset-0 z-50 bg-black/60 flex justify-end" onClick={onClose}>
       <div className="w-full max-w-xl h-full overflow-y-auto bg-background border-l border-border p-8 max-sm:p-5 text-foreground flex flex-col gap-6" onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-between items-start">
           <div>
