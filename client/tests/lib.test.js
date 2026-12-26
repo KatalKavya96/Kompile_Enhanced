@@ -2,7 +2,7 @@
 // batch a year is, and when timed things appear.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { batchLabel, batchOptions, graduationYearFromBatch, studyYear } from "../src/lib/batch.js";
-import { countProblems, inSection, tally } from "../src/lib/assignments.js";
+import { countProblems, inSection, nextProblem, tally } from "../src/lib/assignments.js";
 import { hasEnrollment, parseCsv, toRosterRows, toScoreRows } from "../src/lib/csv.js";
 import { indiaDay, indiaIso, indiaTime } from "../src/lib/indiaTime.js";
 import { driveIsOver, markOpenedToday, openedToday } from "../src/lib/juspay.js";
@@ -234,5 +234,21 @@ describe("the Scores page", () => {
     expect(latestScored([contest, event("contest", 10, null), oa])).toBe(contest);
     expect(latestScored([oa])).toBe(oa);
     expect([percentOf(contest), percentOf(oa), statusLabel(oa)]).toEqual([70, null, "Absent"]);
+  });
+});
+
+describe("the problem to solve next", () => {
+  const problem = (key, priority, completed = false) => ({ key, priority, completed });
+  const sets = (...lists) => lists.map((problems, i) => ({ slug: `set-${i + 1}`, title: `Set ${i + 1}`, problems }));
+
+  it("is one asked in a Juspay OA, even from a later set", () => {
+    const next = nextProblem(sets([problem("a", "practice")], [problem("b", "direct", true), problem("c", "direct")]));
+    expect(next).toMatchObject({ key: "c", from: "Set 2", set: "set-2" });
+  });
+
+  it("is otherwise the first unsolved one, and nothing once all are solved", () => {
+    expect(nextProblem(sets([problem("a", "practice", true), problem("b", "variation")])).key).toBe("b");
+    expect(nextProblem(sets([problem("a", "direct", true)]))).toBeNull();
+    expect(nextProblem([])).toBeNull();
   });
 });

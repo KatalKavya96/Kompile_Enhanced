@@ -21,3 +21,10 @@ export function countProblems(assignments, keep = () => true) {
 
 // The same, without the optional assignments.
 export const tally = (assignments, keep) => countProblems(requiredOnly(assignments), keep);
+
+// The one to solve now: problems asked in a real Juspay OA first, then the sets
+// in their order. `from` and `set` say where it is listed. Null once all are solved.
+export function nextProblem(assignments) {
+  const left = assignments.flatMap((a) => a.problems.filter((p) => !p.completed).map((p) => ({ ...p, from: a.title, set: a.slug })));
+  return left.find((p) => p.priority === "direct") ?? left[0] ?? null;
+}
