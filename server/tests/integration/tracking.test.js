@@ -16,6 +16,7 @@ const { fetchLeetcodeOwnershipProfile } = await import("../../src/services/leetc
 const { syncPlatform } = await import("../../src/services/profileSync.service.js");
 const { catchUpMissedSync } = await import("../../src/jobs/profileSync.job.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
+const { readSheet } = await import("read-excel-file/node");
 const { default: mongoose } = await import("mongoose");
 const { default: parseCsv } = await import("csv-parse/sync").then((m) => ({ default: m.parse }));
 
@@ -36,7 +37,7 @@ describe("student list", () => {
   it.each([
     ["put", "/roster"], ["delete", "/roster/a@b.c"], ["get", "/setup"],
     ["get", "/students/export"], ["get", "/students/not-joined"], ["get", "/students/needs-help"],
-    ["get", "/students/drop-off"],
+    ["get", "/students/drop-off"], ["get", "/report"], ["get", "/report.pdf"], ["get", "/report.xlsx"],
   ])("%s %s is admin-only", async (method, path) => {
     expect((await request(app)[method](`/api/v1/admin${path}`)).status).toBe(401);
     const agent = await loginAs(app, await createUser());
@@ -139,6 +140,56 @@ describe("where the batch drops off", () => {
     expect(byName.Joined).toMatchObject({ userId: String(joined._id), enrollmentNo: "9999010001", stop: null, home: [{ title: "OA 1", score: 55, maxScore: 100 }] });
     expect(byName.Later).toMatchObject({ userId: null, stop: { step: "sit", reason: "home", best: 90 }, home: [{ title: "C1", score: 45, maxScore: 50 }] });
     expect(byName.Silent).toMatchObject({ stop: { step: "sit", reason: "none", best: null }, home: [] });
+  });
+});
+
+describe("the batch report", () => {
+  const download = async (agent, format) =>
+    agent.get(`/api/v1/admin/report.${format}`).buffer(true).parse((res, done) => {
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c)).on("end", () => done(null, Buffer.concat(chunks)));
+    });
+
+  it("agrees with the drop-off page, and only the Excel file has names", async () => {
+    const contest = await MilestoneEvent.create({ level: 1, kind: "contest", title: "C1", maxScore: 50, resultsFinal: true });
+    const oa = await MilestoneEvent.create({ kind: "oa", title: "OA 3", maxScore: 80 });
+    const joined = await student("one", { fullname: "=1+1" });
+    await RosterEntry.create([
+      { email: joined.email, enrollmentNo: "9999010001" }, { email: `later@${D}`, fullname: "Later" }, { email: `silent@${D}`, fullname: "Silent" },
+    ]);
+    await EventScore.create({ eventId: contest._id, userId: joined._id, level: 1, kind: "contest", score: 40, percent: 80, attendance: "present" });
+    await HeldScore.create([
+      { eventId: contest._id, email: `later@${D}`, score: 0, attendance: "absent" }, { eventId: oa._id, email: `later@${D}`, score: 20, attendance: "home" },
+    ]);
+
+    const agent = await admin();
+    const report = (await agent.get("/api/v1/admin/report")).body.data;
+    const dropOff = (await agent.get("/api/v1/admin/students/drop-off")).body.data;
+    expect(report).toMatchObject({ total: 3, joined: 1, verified: 1, steps: dropOff.steps });
+    expect(report.steps.map((s) => s.count)).toEqual([3, 1, 1]);
+    expect(report.stops).toMatchObject([{ count: 2, reasons: [{ id: "absent", count: 1 }, { id: "none", count: 1 }] }]);
+    expect(report.events).toMatchObject([{ title: "C1", absent: 1, none: 1, firstPasses: 1 }, { title: "OA 3", home: 1, absent: 0, none: 2, firstPasses: null }]);
+    for (const own of ["Later", "Silent", D, "9999010001"]) expect(JSON.stringify(report)).not.toContain(own);
+
+    const pdf = await download(agent, "pdf");
+    expect(pdf.headers["content-type"]).toBe("application/pdf");
+    expect(pdf.body.subarray(0, 5).toString()).toBe("%PDF-");
+
+    const sheet = await download(agent, "xlsx");
+    expect(sheet.headers["content-disposition"]).toMatch(/attachment; filename="lcc-dsa-report-.*\.xlsx"/);
+    expect(sheet.headers["cache-control"]).toBe("no-store");
+    const rows = await readSheet(sheet.body, "Students");
+    const cells = (name) => Object.fromEntries(rows[0].map((title, i) => [title, rows.find((r) => r[0] === name)[i]]));
+    expect(rows).toHaveLength(4);
+    expect(cells("=1+1")).toMatchObject({ "Enrollment no": "9999010001", "C1 (out of 50)": 40, "C1: where": "Class", "Best M1 contest": 0.8, "OA 3: where": "No result", Questions: 200 });
+    expect(cells("Later")).toMatchObject({ "C1 (out of 50)": null, "C1: where": "Absent", "OA 3 (out of 80)": 20, Why: "Absent", "Joined the site": "No" });
+    expect(await AuditLog.countDocuments({ action: "report.export" })).toBe(2);
+  });
+
+  it("works before anything has been held", async () => {
+    const agent = await admin();
+    expect((await agent.get("/api/v1/admin/report")).body.data).toMatchObject({ total: 0, stages: [], events: [] });
+    for (const format of ["pdf", "xlsx"]) expect((await download(agent, format)).status).toBe(200);
   });
 });
 

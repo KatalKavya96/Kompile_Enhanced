@@ -1,19 +1,7 @@
 import { PLACES } from "./scores.js";
 
-// Turns the drop-off report from the server into the steps and lists the admin
-// page shows. The rules for who counts where are on the server.
+// Turns the drop-off report from the server into the lists the admin page shows. The rules for who counts where are on the server.
 export const stageName = ({ level, kind }) => `M${level} ${kind}`;
-
-// { id, label, count, from, lost, lostText }, starting with everyone.
-export function dropOffSteps({ total, stages }) {
-  return [
-    { id: "all", label: "All students", count: total, from: total, lost: 0 },
-    ...stages.flatMap((s) => [
-      { id: `${s.id}:sit`, label: `Sat the ${stageName(s)}`, count: s.sat, from: s.from, lost: s.from - s.sat, lostText: `never sat the ${stageName(s)} in class` },
-      { id: `${s.id}:pass`, label: `Passed the ${stageName(s)}`, count: s.passed, from: s.sat, lost: s.sat - s.passed, lostText: `sat the ${stageName(s)} but didn't pass` },
-    ]),
-  ];
-}
 
 const round = (n) => Math.round(n * 100) / 100;
 const attemptText = ({ title, percent, attendance }) =>

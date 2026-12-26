@@ -4,52 +4,12 @@ import { Copy } from "lucide-react";
 import { getDropOff } from "../../api/admin.api.js";
 import Tabs from "../../components/Tabs";
 import { batchLabel } from "../../lib/batch.js";
-import { dropOffLists, dropOffSteps, stageName } from "../../lib/dropOff.js";
+import { dropOffLists } from "../../lib/dropOff.js";
 import { PLACES } from "../../lib/scores.js";
-import { card, input, ghost, errMsg } from "./ui.js";
+import { card, input, ghost, errMsg, share } from "./ui.js";
 import Empty from "./Empty.jsx";
+import Steps from "./Steps.jsx";
 import StudentDetail from "./StudentDetail.jsx";
-
-const share = (count, total) => (total ? `${Math.round((count / total) * 100)}%` : "-");
-
-function Steps({ steps, stages }) {
-  const total = steps[0].count;
-  const biggest = steps.reduce((max, s) => (s.lost > max.lost ? s : max));
-  const outside = stages.filter((s) => s.outside);
-  return (
-    <section className={card} aria-label="Where the batch drops off">
-      <h2 className="text-lg font-bold">
-        {biggest.lost ? `Biggest drop: ${biggest.lost} of ${biggest.from} ${biggest.lostText}` : "Nobody has dropped off yet"}
-      </h2>
-      <p className="mt-1.5 text-sm text-muted-foreground">
-        Percentages are of all {total} students. Attempts from home don&apos;t count.
-      </p>
-      <ol className="mt-7 flex flex-col gap-5">
-        {steps.map((s) => (
-          <li key={s.id} className="grid gap-x-6 gap-y-2 md:grid-cols-[13rem_1fr] md:items-center">
-            <div className="flex items-baseline justify-between gap-4 text-sm md:block">
-              <p className="font-medium">{s.label}</p>
-              {s.lost > 0 && <p className="text-xs text-subtle-foreground md:mt-0.5">{s.lost} fewer</p>}
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="h-5 min-w-0.5 rounded-r bg-brand" style={{ width: `${total ? (s.count / total) * 100 : 0}%` }} />
-              </div>
-              <p className="w-24 shrink-0 text-right text-sm tabular-nums">
-                <span className="font-bold">{s.count}</span> <span className="text-subtle-foreground">{share(s.count, total)}</span>
-              </p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      {outside.map((s) => (
-        <p key={s.id} className="mt-5 text-xs text-subtle-foreground">
-          {s.outside} more sat the {stageName(s)} without passing the step before it, so they aren&apos;t counted there.
-        </p>
-      ))}
-    </section>
-  );
-}
 
 const COLUMNS = [["expected", "Needed it"], ...["present", "home", "unknown", "absent"].map((place) => [place, PLACES[place]]), ["none", "No result"], ["passed", "Passed"]];
 
@@ -182,7 +142,7 @@ function DropOff({ onOverviewChanged }) {
   return (
     <div className="flex flex-col gap-6">
       {data.stages.length
-        ? <><Steps steps={dropOffSteps(data)} stages={data.stages} /><Attendance stages={data.stages} /></>
+        ? <><Steps steps={data.steps} stages={data.stages} /><Attendance stages={data.stages} /></>
         : <div className={card}><Empty>This fills in once a milestone contest or mock has scores.</Empty></div>}
       {lists.length > 0 && <FollowUp lists={lists} onOpen={setSelected} />}
       {selected && <StudentDetail id={selected} onClose={() => setSelected(null)} onChanged={() => { load(); onOverviewChanged(); }} />}

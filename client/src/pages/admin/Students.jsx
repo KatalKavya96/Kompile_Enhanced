@@ -3,6 +3,7 @@ import { toast } from "react-hot-toast";
 import { BadgeCheck, Download } from "lucide-react";
 import { downloadProgress, listStudents } from "../../api/admin.api.js";
 import { batchLabel, batchOptions } from "../../lib/batch.js";
+import { saveFile } from "../../lib/saveFile.js";
 import { card, input, primary, ghost, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 import StudentDetail from "./StudentDetail.jsx";
@@ -33,12 +34,7 @@ function Students({ onOverviewChanged }) {
   const download = async () => {
     setDownloading(true);
     try {
-      const url = URL.createObjectURL(await downloadProgress());
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `lcc-dsa-progress-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      saveFile(await downloadProgress(), `lcc-dsa-progress-${new Date().toISOString().slice(0, 10)}.csv`);
     } catch {
       toast.error("Couldn't download the progress file");
     } finally {
