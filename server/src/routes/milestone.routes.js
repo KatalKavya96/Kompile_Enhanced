@@ -25,6 +25,11 @@ import {
 
 export const milestoneRouter = Router();
 milestoneRouter.get("/levels", cacheFor(300), listLevels);
+// A shared computer must not keep one student's marks for the next.
+milestoneRouter.use("/me", (req, res, next) => {
+  res.set("Cache-Control", "private, no-store");
+  next();
+});
 milestoneRouter.get("/me", verifyJWT, requireOnboarding, getMyMilestones);
 milestoneRouter.get("/me/progress", verifyJWT, requireOnboarding, getMyProgress);
 milestoneRouter.get("/me/scores", verifyJWT, requireOnboarding, getMyScores);

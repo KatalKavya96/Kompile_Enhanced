@@ -4,7 +4,7 @@ import { CheckCircle2, Lock, XCircle } from "lucide-react";
 import Card from "../Profile/stats/Card.jsx";
 import Rows from "../Profile/stats/Rows.jsx";
 import EventList from "./EventList";
-import ScoreRing from "./ScoreRing";
+import ScoreRing, { AverageRing } from "./ScoreRing";
 import { milestoneColor } from "../../lib/milestoneColor";
 
 const KINDS = { contest: "Contests", mock: "Mocks" };
@@ -38,6 +38,54 @@ function RingRow({ label, held, taken, average, highest, passMark = null, color,
   );
 }
 
+function MilestoneButtons({ milestones, level, onPick, isLocked = () => false }) {
+  return (
+    <div role="group" aria-label="Milestone" className="mb-6 grid grid-cols-5 gap-2">
+      {milestones.map((m) => {
+        const selected = m.level === level;
+        const color = milestoneColor(m.level);
+        return (
+          <button
+            key={m.level}
+            type="button"
+            aria-pressed={selected}
+            aria-label={isLocked(m) ? `${m.name}, locked` : m.name}
+            onClick={() => onPick(m.level)}
+            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-2 text-sm font-semibold ${selected ? "" : "border-border text-muted-foreground hover:text-foreground"}`}
+            style={selected ? { borderColor: color, background: `color-mix(in oklab, ${color} 15%, transparent)` } : undefined}
+          >
+            M{m.level}{isLocked(m) && <Lock size={12} aria-hidden="true" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// The same card on a classmate's profile: only averages. The server leaves out
+// any that would give a single mark away, so the card can't say why one is missing.
+export function MilestoneAverages({ milestones }) {
+  const [picked, setPicked] = useState(null);
+  const current = milestones.find((m) => m.level === picked) ?? milestones.findLast((m) => m.averages.length) ?? milestones[0];
+  if (!current) return null;
+  const { level, name, averages } = current;
+  return (
+    <Card title="Milestone averages">
+      <MilestoneButtons milestones={milestones} level={level} onPick={setPicked} />
+      <h3 className="mb-4 text-sm font-semibold">{name}</h3>
+      {!averages.length && <p className="text-sm text-subtle-foreground">No average to show yet.</p>}
+      <div className="flex flex-wrap gap-x-12 gap-y-6">
+        {averages.map(({ kind, average }) => (
+          <div key={kind} className="flex items-center gap-7">
+            <AverageRing label={`${name} ${KINDS[kind].toLowerCase()}`} average={average} color={milestoneColor(level)} />
+            <p className="text-sm text-muted-foreground">{KINDS[kind]}</p>
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
 // One card for every milestone; the buttons switch it. It opens on the
 // milestone the student is working towards; later ones are locked unless they
 // already hold a score. Scores are private: the server
@@ -51,25 +99,7 @@ export function MilestoneScores({ milestones, actual, linked = false }) {
   const locked = isLocked(current);
   return (
     <Card title="Milestone scores">
-      <div role="group" aria-label="Milestone" className="mb-6 grid grid-cols-5 gap-2">
-        {milestones.map((m) => {
-          const selected = m.level === level;
-          const color = milestoneColor(m.level);
-          return (
-            <button
-              key={m.level}
-              type="button"
-              aria-pressed={selected}
-              aria-label={isLocked(m) ? `${m.name}, locked` : m.name}
-              onClick={() => setPicked(m.level)}
-              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-2 text-sm font-semibold ${selected ? "" : "border-border text-muted-foreground hover:text-foreground"}`}
-              style={selected ? { borderColor: color, background: `color-mix(in oklab, ${color} 15%, transparent)` } : undefined}
-            >
-              M{m.level}{isLocked(m) && <Lock size={12} aria-hidden="true" />}
-            </button>
-          );
-        })}
-      </div>
+      <MilestoneButtons milestones={milestones} level={level} onPick={setPicked} isLocked={isLocked} />
       <h3 className="mb-4 text-sm font-semibold">{name}</h3>
       {locked && (
         <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">

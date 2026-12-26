@@ -121,6 +121,21 @@ export function scoreSections(events, levels) {
   };
 }
 
+// What a classmate sees: each milestone's average, and nothing it was made from.
+// One result's average is that mark, so there is none below two. It is a whole
+// number, because comparing exact averages before and after a contest would give
+// that contest's mark. Mock OAs are left out.
+const SHARED_FROM = 2;
+export function sharedAverages(events, levels) {
+  return scoreSections(events, levels).milestones.map(({ level, name, kinds }) => ({
+    level,
+    name,
+    averages: kinds
+      .filter((k) => k.taken >= SHARED_FROM)
+      .map(({ kind, average }) => ({ kind, average: Math.round(average) })),
+  }));
+}
+
 // What a student sees for each contest or mock that has been held, with or
 // without a score of their own. `events` hold { _id, level, kind, title,
 // maxScore, resultsFinal, score, attendance } where score is null when there is none.
