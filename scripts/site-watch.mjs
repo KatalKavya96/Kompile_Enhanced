@@ -170,7 +170,7 @@ export async function siteWatch({ env, fetch = globalThis.fetch, sleep = wait, n
     if (state === "failing") {
       return alert("nightly", {
         title: "The nightly LeetCode update is failing",
-        text: `The last update ran but couldn't read many of the students' profiles. LeetCode or Codeforces may have changed something.\n\n${setup}`,
+        text: `The last update ran but couldn't read many of the students' LeetCode profiles. LeetCode may have changed something.\n\n${setup}`,
       });
     }
     // "running", or no answer: too early to tell, so nothing opens or closes.

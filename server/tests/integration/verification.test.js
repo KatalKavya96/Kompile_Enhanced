@@ -326,6 +326,33 @@ describe("nightly profile sync", () => {
     vi.restoreAllMocks();
   });
 
+  it("tries Codeforces students again when it refuses, and doesn't call that a LeetCode failure", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const users = [];
+    for (const username of ["cf1", "cf2", "cf3"]) users.push(await createUser({ connectedPlatforms: [{ platform: "codeforces", username }] }));
+    const { platformSyncers } = await import("../../src/services/profileSync.service.js");
+    const original = { ...platformSyncers.codeforces };
+    const busy = Object.assign(new Error("busy"), { code: "UPSTREAM_BUSY" });
+    let calls = 0;
+    platformSyncers.codeforces.transform = () => ({ stats: { totalQuestions: 40 }, peakRating: 1200 });
+    // Refuses the whole first pass and the start of the first retry.
+    platformSyncers.codeforces.fetchRaw = async () => { calls += 1; if (calls <= 4) throw busy; return {}; };
+    try {
+      expect(await runNightlyProfileSync({ pauseMs: 0, retryAfterMs: 0 })).toMatchObject({ attempted: 3, failed: 0 });
+      expect(await PlatformProfile.countDocuments({ platform: "codeforces", syncStatus: "success" })).toBe(3);
+      expect((await User.findById(users[2]._id).lean()).stats.totalQuestions).toBe(40);
+
+      await PlatformProfile.deleteMany({});
+      platformSyncers.codeforces.fetchRaw = async () => { throw busy; };
+      const refused = await runNightlyProfileSync({ pauseMs: 0, retryAfterMs: 0 });
+      expect(refused).toMatchObject({ failed: 3, leetcodeFailed: 0 });
+      expect(refused.stopped).toBeUndefined();
+    } finally {
+      Object.assign(platformSyncers.codeforces, original);
+      vi.restoreAllMocks();
+    }
+  });
+
   it("does not run twice at once", async () => {
     expect(await acquireJobLock("nightly-profile-sync", "other-server", 60_000)).toBe(true);
     expect(await runNightlyProfileSync({ pauseMs: 0 })).toEqual({ skippedLocked: true });

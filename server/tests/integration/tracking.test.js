@@ -268,6 +268,20 @@ describe("setup checks", () => {
   });
 });
 
+describe("nightly sync on the setup page", () => {
+  it("is fine with mistyped usernames and Codeforces trouble, and says how many", async () => {
+    const agent = await admin();
+    await AuditLog.create({
+      actorType: "system", action: "sync.nightly", targetType: "job",
+      after: { students: 12, attempted: 12, fresh: 7, failed: 5, leetcodeFailed: 2, leetcodeNotFound: 2 },
+    });
+    const { checks } = (await agent.get("/api/v1/admin/setup")).body.data;
+    const sync = checks.find((c) => c.name === "Nightly sync");
+    expect(sync.ok).toBe(true);
+    expect(sync.detail).toContain("failed: 5 (2 with a LeetCode username that doesn't exist)");
+  });
+});
+
 describe("missed nightly sync", () => {
   it("runs when the last one is over a day old, and not before", async () => {
     const now = new Date();
@@ -281,7 +295,7 @@ describe("missed nightly sync", () => {
 describe("nightly sync state for the outside watcher", () => {
   const hours = (n) => new Date(Date.now() + n * 60 * 60 * 1000);
   const ran = (after) => AuditLog.create({ actorType: "system", action: "sync.nightly", targetType: "job", after });
-  const full = { students: 20, attempted: 20, fresh: 0, failed: 0, notFound: 0 };
+  const full = { students: 20, attempted: 20, fresh: 0, failed: 0, leetcodeFailed: 0, leetcodeNotFound: 0 };
 
   it("answers visitors with one word and nothing else", async () => {
     await ran(full);
@@ -306,11 +320,12 @@ describe("nightly sync state for the outside watcher", () => {
   });
 
   it.each([
-    ["a few mistyped usernames", { failed: 6, notFound: 6 }, "ok"],
-    ["two real failures", { failed: 2 }, "ok"],
-    ["a fifth or more refused", { failed: 5 }, "failing"],
-    ["nearly everyone not found", { failed: 18, notFound: 18 }, "failing"],
-    ["a run from before not-found was counted", { failed: 1, notFound: undefined }, "ok"],
+    ["a few mistyped usernames", { failed: 6, leetcodeFailed: 6, leetcodeNotFound: 6 }, "ok"],
+    ["two real failures", { failed: 2, leetcodeFailed: 2 }, "ok"],
+    ["Codeforces refusing everyone", { failed: 20 }, "ok"],
+    ["a fifth or more refused", { failed: 5, leetcodeFailed: 5 }, "failing"],
+    ["nearly everyone not found", { failed: 18, leetcodeFailed: 18, leetcodeNotFound: 18 }, "failing"],
+    ["a run from before LeetCode was counted apart", { failed: 5, leetcodeFailed: undefined, leetcodeNotFound: undefined }, "ok"],
   ])("%s", async (_, counts, state) => {
     await ran({ ...full, ...counts });
     expect(await nightlySyncState()).toBe(state);
