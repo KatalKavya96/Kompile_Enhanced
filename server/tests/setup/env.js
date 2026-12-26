@@ -19,6 +19,7 @@ process.env.AUTH_RATE_LIMIT ||= "1000";
 process.env.SYNC_RATE_LIMIT ||= "1000";
 process.env.WRITE_RATE_LIMIT ||= "1000";
 process.env.VERIFY_RATE_LIMIT ||= "1000";
+process.env.SUBMISSION_CHECK_RATE_LIMIT ||= "1000";
 process.env.AUTH_IP_RATE_LIMIT ||= "10000";
 process.env.API_RATE_LIMIT ||= "100000";
 process.env.API_IP_RATE_LIMIT ||= "100000";

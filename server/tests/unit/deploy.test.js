@@ -55,6 +55,8 @@ describe("serving the site", () => {
     const res = await request(app).get("/workspace/milestones");
     expect(res.text).toContain("the app");
     expect(res.headers["cache-control"]).toBe("no-cache");
+    // Anything stricter stops the page from closing the LeetCode tab it opened.
+    expect(res.headers["cross-origin-opener-policy"]).toBe("same-origin-allow-popups");
     expect(res.headers["content-security-policy"]).toMatch(/script-src 'self';.*img-src 'self' https:/);
   });
 

@@ -130,7 +130,7 @@ function Milestones() {
       </PageHeader>
 
       {!data.leetcode.verified && data.leetcode.handle && (
-        <LeetcodeVerifyCard handle={data.leetcode.handle} onVerified={load} />
+        <LeetcodeVerifyCard handle={data.leetcode.handle} />
       )}
       {lastRejected?.note && (
         <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-6 py-5 text-sm text-destructive">

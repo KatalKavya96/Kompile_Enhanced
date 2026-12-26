@@ -128,7 +128,12 @@ npm run migrate:milestone-mocks -- --apply # write changes
 
 ## LeetCode verification and nightly sync
 
-Students prove they own their LeetCode account by pasting a one-time code (valid for 30 minutes) into the ReadMe of their LeetCode profile. Only verified accounts count toward milestones, and the database allows each LeetCode account to be verified by one student only. Typing a username without verifying it reserves nothing: when the real owner verifies it, it is removed from anyone else who typed it. Until they verify, a reminder floats on every page except Milestones, which has the steps. Students can shrink it to a button but not close it.
+Students prove they own their LeetCode account in one of two ways:
+
+- **Submit on LeetCode** (quicker): the server picks a problem from `server/src/config/verifyProblems.js`, the student presses Submit on it within 10 minutes, and any answer counts, even a wrong one. Only the account's owner can submit from it, and LeetCode lists recent submissions publicly. The page asks the server every 8 seconds while it is on screen and every 15 to 30 seconds while the student is on LeetCode; students asking within the same second share one request to LeetCode. When the submission appears, the site closes the LeetCode tab and opens the student's profile. A browser that has cut the two tabs apart leaves the LeetCode tab open, and the student switches back.
+- **ReadMe code:** the student pastes a one-time code (valid for 30 minutes) into the ReadMe of their LeetCode profile and presses Check.
+
+Only verified accounts count toward milestones, and the database allows each LeetCode account to be verified by one student only. Typing a username without verifying it reserves nothing: when the real owner verifies it, it is removed from anyone else who typed it. Until they verify, a red reminder floats on every page. Students can shrink it to a button but not close it.
 
 Every night at 03:00 India time, the server re-syncs every onboarded student whose profile is more than 20 hours old. It syncs a few students at a time and records a summary in the audit log. If several server instances run, a lock makes sure only one of them does the sync. If the server was asleep or restarting at that time, it catches up a minute after it next starts. `npm run sync:profiles` runs the same sync by hand. The settings are in `server/.env.example`.
 

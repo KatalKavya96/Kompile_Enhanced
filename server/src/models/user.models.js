@@ -131,6 +131,13 @@ const userSchema = new Schema(
       default: undefined,
       select: false,
     },
+    // The other way to prove it: a submission on a problem the server picked,
+    // made between these two times.
+    leetcodeSubmissionCheck: {
+      type: { problem: String, handle: String, startedAt: Date, expiresAt: Date },
+      default: undefined,
+      select: false,
+    },
     stats: {
       totalQuestions: { type: Number, default: 0 },
       totalActiveDays: { type: Number, default: 0 },

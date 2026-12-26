@@ -26,6 +26,9 @@ const siteHeaders = helmet({
     },
   },
   referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+  // Verifying LeetCode opens it in a new tab and closes that tab afterwards. The
+  // stricter default would cut our page off from the tab it opened.
+  crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
   xFrameOptions: { action: "deny" },
 });
 
