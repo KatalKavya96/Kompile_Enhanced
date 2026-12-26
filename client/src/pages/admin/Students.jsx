@@ -7,6 +7,7 @@ import { saveFile } from "../../lib/saveFile.js";
 import { card, input, primary, ghost, errMsg } from "./ui.js";
 import Empty from "./Empty.jsx";
 import StudentDetail from "./StudentDetail.jsx";
+import ListAccess from "./ListAccess.jsx";
 import StudentList from "./StudentList.jsx";
 import StudentName from "../../components/milestones/StudentName";
 
@@ -16,6 +17,7 @@ function Students({ onOverviewChanged }) {
   const [filters, setFilters] = useState({ q: "", verified: "", year: "", ready: "", page: 1 });
   const [data, setData] = useState(null);
   const [selected, setSelected] = useState(null);
+  const [listVersion, setListVersion] = useState(0); // reloads "Who can join"
   const [downloading, setDownloading] = useState(false);
 
   const load = useCallback(async () => {
@@ -30,6 +32,11 @@ function Students({ onOverviewChanged }) {
     const t = setTimeout(load, 250);
     return () => clearTimeout(t);
   }, [load]);
+
+  const refresh = () => {
+    load();
+    onOverviewChanged?.();
+  };
 
   const download = async () => {
     setDownloading(true);
@@ -117,8 +124,9 @@ function Students({ onOverviewChanged }) {
           <button disabled={filters.page >= pages} onClick={() => setFilters((f) => ({ ...f, page: f.page + 1 }))} className={ghost}>Next</button>
         </div>
       )}
-      <StudentList onChanged={() => { load(); onOverviewChanged?.(); }} />
-      {selected && <StudentDetail id={selected} onClose={() => setSelected(null)} onChanged={() => { load(); onOverviewChanged?.(); }} />}
+      <ListAccess key={listVersion} onChanged={refresh} />
+      <StudentList onChanged={() => { setListVersion((v) => v + 1); refresh(); }} />
+      {selected && <StudentDetail id={selected} onClose={() => setSelected(null)} onChanged={refresh} />}
     </div>
   );
 }

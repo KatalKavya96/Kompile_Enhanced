@@ -11,6 +11,8 @@ import {
   listNotJoined,
   listNeedsHelp,
   getDropOff,
+  getListAccess,
+  setListAccess,
   uploadRoster,
   removeFromRoster,
   getSystemChecks,
@@ -44,6 +46,7 @@ router.get("/report.xlsx", downloadReportSheet);
 router.get("/assignments", getAssignmentReport);
 router.route("/announcements").get(listAllAnnouncements).post(createAnnouncement);
 router.route("/announcements/:id").patch(updateAnnouncement).delete(deleteAnnouncement);
+router.route("/access").get(getListAccess).put(setListAccess);
 router.put("/roster", uploadRoster);
 router.delete("/roster/:email", removeFromRoster);
 router.get("/setup", getSystemChecks);

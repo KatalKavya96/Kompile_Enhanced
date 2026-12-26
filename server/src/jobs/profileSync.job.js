@@ -4,6 +4,7 @@ import { User, PlatformProfile } from "../models/user.models.js";
 import { JobLock, acquireJobLock, extendJobLock, releaseJobLock } from "../models/jobLock.models.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 import { platformSyncers, syncPlatform } from "../services/profileSync.service.js";
+import { onlyAllowed } from "../services/listAccess.service.js";
 import { AuditLog } from "../models/auditLog.models.js";
 import { recordAudit } from "../utils/audit.js";
 import { sameHandle } from "../utils/handles.js";
@@ -17,8 +18,8 @@ const FRESH_FOR_MS = 20 * 60 * 60 * 1000;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Re-syncs every onboarded student's connected profiles that weren't synced
-// in the last 20 hours. Runs a few students at a time with a pause between
+// Re-syncs the connected profiles of every onboarded student who may use the
+// site, unless they were synced in the last 20 hours. Runs a few students at a time with a pause between
 // batches so LeetCode doesn't rate-limit us. Only one server instance runs it.
 // If LeetCode refuses us anyway, the run stops there (summary.stopped) and the
 // next check carries on with the students that are left. Codeforces refuses more
@@ -37,7 +38,7 @@ export async function runNightlyProfileSync({
   const summary = { students: 0, attempted: 0, fresh: 0, failed: 0, leetcodeFailed: 0, leetcodeNotFound: 0 };
   const refused = []; // Codeforces accounts to try again
   try {
-    const cursor = User.find({ onboardingCompletedAt: { $ne: null }, "connectedPlatforms.0": { $exists: true } })
+    const cursor = User.find(await onlyAllowed({ onboardingCompletedAt: { $ne: null }, "connectedPlatforms.0": { $exists: true } }))
       .select("_id connectedPlatforms")
       .lean()
       .cursor();

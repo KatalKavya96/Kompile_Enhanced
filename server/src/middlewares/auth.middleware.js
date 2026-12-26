@@ -1,6 +1,7 @@
 import { PRIVATE_FIELDS, User } from "../models/user.models.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import { ApiError } from "../utils/api-error.js";
+import { mayUseSite, notOnListError } from "../services/listAccess.service.js";
 import jwt from "jsonwebtoken";
 
 export const readToken = (req) =>
@@ -32,7 +33,9 @@ async function userFromToken(token) {
   return user && (decoded.sv ?? 0) === (user.sessionVersion || 0) ? user : null;
 }
 
-export const verifyJWT = asyncHandler(async (req, res, next) => {
+// Anyone signed in, even an account that isn't on the student list. Only for
+// saying who is signed in and for signing out; every other route uses verifyJWT.
+export const verifySession = asyncHandler(async (req, res, next) => {
   const token = readToken(req);
   if (!token) throw new ApiError(401, "Unauthorized request");
   const user = await userFromToken(token);
@@ -41,10 +44,17 @@ export const verifyJWT = asyncHandler(async (req, res, next) => {
   next();
 });
 
+const requireListed = asyncHandler(async (req, res, next) => {
+  if (!(await mayUseSite(req.user))) throw notOnListError();
+  next();
+});
+export const verifyJWT = [verifySession, requireListed];
+
 // Loads req.user when a valid access token is present, and carries on as a
 // visitor otherwise. For public pages that show more to the owner or an admin.
 export const optionalJWT = asyncHandler(async (req, res, next) => {
   const token = readToken(req);
-  if (token) req.user = (await userFromToken(token)) || undefined;
+  const user = token && (await userFromToken(token));
+  if (user && (await mayUseSite(user))) req.user = user;
   next();
 });

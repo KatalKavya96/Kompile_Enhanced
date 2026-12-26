@@ -1,9 +1,10 @@
 import { User, PlatformProfile } from "../models/user.models.js";
 import { MilestoneAward } from "../models/milestone.models.js";
 import { getMilestoneLevels } from "./milestone.service.js";
+import { onlyAllowed } from "./listAccess.service.js";
 import { remember } from "../utils/remember.js";
 
-// The pod leaderboard lists everyone with an account, admins included, because
+// The pod leaderboard lists everyone who may use the site, admins included, because
 // pod leads are students too. LeetCode numbers count towards a rank only once the
 // account is verified; until then anyone could type a stranger's username and come
 // first. They are still shown, marked `verified: false`. Room boards leave
@@ -55,7 +56,7 @@ export async function loadRows({ userIds = null, verifiedOnly = false } = {}) {
     : { isEmailVerified: true };
   if (userIds) userMatch._id = { $in: userIds };
 
-  const users = await User.find(userMatch)
+  const users = await User.find(await onlyAllowed(userMatch))
     .select("username fullname role avatar education.graduationYear connectedPlatforms")
     .lean();
   if (!users.length) return [];

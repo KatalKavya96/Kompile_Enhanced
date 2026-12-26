@@ -12,7 +12,7 @@ export default function MilestoneEffects() {
   const { user, isAuthLoading } = useContext(UserContext);
   const enabled = useEffectsEnabled();
   const [opening, setOpening] = useState(null);
-  const level = enabled ? Math.min(user?.milestone || 0, DRAWN_LEVELS) : 0;
+  const level = enabled && !user?.notOnList ? Math.min(user?.milestone || 0, DRAWN_LEVELS) : 0;
   const userId = user?.id;
 
   useEffect(() => {
