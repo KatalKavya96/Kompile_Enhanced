@@ -1,7 +1,8 @@
 # Dependabot opens a pull request when a package this site uses has a published
-# security problem and a fixed version exists. It never merges: merging to main
-# deploys the site. It needs "Dependabot alerts" and "Dependabot security
-# updates" switched on in Settings > Advanced Security.
+# security problem and a fixed version exists. Small fixes for development tools
+# merge by themselves (scripts/auto-merge.mjs); a person merges the rest, because
+# merging to main deploys the site. It needs "Dependabot alerts" and
+# "Dependabot security updates" switched on in Settings > Advanced Security.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -14,8 +15,13 @@ updates:
     # 0 turns off routine updates. Security updates ignore this limit.
     open-pull-requests-limit: 0
     groups:
-      # Small fixes for both folders share one pull request. A fix that needs a
-      # new major version can break things, so it gets its own.
+      # Small fixes for both folders share one pull request, with development
+      # tools apart so that those can merge by themselves. A fix that needs a new
+      # major version can break things, so it gets its own.
+      development-security-fixes:
+        applies-to: security-updates
+        dependency-type: development
+        update-types: [minor, patch]
       security-fixes:
         applies-to: security-updates
         patterns: ["*"]

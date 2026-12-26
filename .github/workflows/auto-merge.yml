@@ -1,0 +1,39 @@
+name: Auto-merge
+
+# Merges Dependabot's small security fixes for development tools once all checks
+# are green. The rules are in scripts/auto-merge.mjs. It runs after CI finishes on
+# a Dependabot pull request, and once a day for versions that had to get older.
+#
+# Both triggers run main's copy of the code with a token that can merge, so never
+# check out or run a pull request's code here.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ["dependabot/**"]
+  schedule:
+    - cron: "37 3 * * *" # 9:07 AM in India
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write # starts CI on main after a merge
+      checks: read
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/auto-merge.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}

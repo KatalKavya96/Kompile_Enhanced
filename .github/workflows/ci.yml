@@ -7,6 +7,12 @@ on:
   pull_request:
     branches:
       - main
+  # auto-merge.yml starts it on main, because GitHub doesn't for its merges.
+  workflow_dispatch:
+
+# The pull request's own code runs here, so its token can only read.
+permissions:
+  contents: read
 
 jobs:
   # The same check runs before each commit on a developer's computer. This one
@@ -26,8 +32,46 @@ jobs:
         if: ${{ !cancelled() }}
         run: node scripts/private-files.mjs --range "$BEFORE..$AFTER"
         env:
-          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before || format('{0}~1', github.sha) }}
           AFTER: ${{ github.event.pull_request.head.sha || github.sha }}
+  # Looks only at packages that a pull request adds or updates. On main it has
+  # nothing to compare and passes, because Render waits for every job.
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Refuse packages with known high-severity flaws
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          fail-on-scopes: runtime, development, unknown
+      - name: Refuse versions under 3 days old, or that differ from npm's
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: node scripts/package-changes.mjs --base "$BASE"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+  # GitHub's scanner for security mistakes in the code. Findings are listed under
+  # Security > Code scanning, which only people with write access can open.
+  code-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript, actions
+      - uses: github/codeql-action/analyze@v4
   client:
     runs-on: ubuntu-latest
     steps:
