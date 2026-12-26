@@ -3,3 +3,35 @@ node_modules
 .env
 .env.*
 !.env.example
+
+# Private files. scripts/private-files.mjs refuses the ones that get past this.
+*.env
+*.csv
+!server/src/seeders/data/company-sheets/*.csv
+*.tsv
+*.xls
+*.xlsx
+*.xlsm
+*.ods
+*.numbers
+*.pdf
+*.sql
+*.sqlite
+*.db
+*.bson
+*.archive
+*.dump
+*.bak
+*.zip
+*.gz
+*.pem
+*.key
+.demo-db/
+backup/
+backups/
+dump/
+client_secret*.json
+service-account*.json
+lcc-dsa-report-*
+lcc-dsa-progress-*
+Screenshot *

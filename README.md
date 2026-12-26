@@ -61,6 +61,15 @@ It prints the address and the demo sign-ins. `npm run demo -- --reset` starts ov
 
 The landing page plays short recordings of the demo. Make them again after the site's look changes: with the demo running, follow the steps at the top of `client/scripts/record-landing.mjs`. Keep each video under 700 KB, because the free server sends only 5 GB a month.
 
+## Private files stay out
+
+This repository is public, and git keeps old versions of deleted files. So `npm ci`, `npm install`, `npm run dev` and `npm run demo` switch on a check that refuses a commit or a push containing marks, student lists, spreadsheets, PDFs, database backups, `.env` files, screenshots, real college emails, enrollment numbers, passwords or keys. The message names the file and the reason. GitHub runs the same check on every pull request, and a failed check stops the deploy.
+
+- After a fresh clone, run `npm ci` in `server` or `client` before your first commit. Until then the check is off.
+- In tests and examples, use made-up students: emails without digits and enrollment numbers starting with 9999.
+- The check can't read pictures. Look at every new image yourself before committing it.
+- If a safe file is refused, add it to `ALLOWED` in `scripts/private-files.mjs`. Don't use `git commit --no-verify`, which skips the check.
+
 ## Getting started
 
 Use Node.js 22.12 or later, npm, and a local or hosted MongoDB instance.
