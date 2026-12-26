@@ -39,6 +39,17 @@ describe("uploaded files", () => {
     }
   });
 
+  it("passes attendance on, and lists absent students without a mark", () => {
+    const { ok, bad } = toScoreRows(parseCsv("Email,Score,Attendance\na@x.in,80,Home\nb@x.in,,Absent\nc@x.in,,Present\nd@x.in,9,Absent\ne@x.in,7,").rows);
+    expect(ok).toEqual([
+      { email: "a@x.in", score: 80, attendance: "Home" },
+      { email: "b@x.in", score: 0, attendance: "Absent" },
+      { email: "d@x.in", score: 9, attendance: "Absent" }, // the server refuses it
+      { email: "e@x.in", score: 7 },
+    ]);
+    expect(bad.map((b) => b.rowNumber)).toEqual([3]);
+  });
+
   it("reads the student list with the column names colleges use", () => {
     const { rows } = parseCsv("College Email,Full Name,Batch,Section\na@x.in,Asha,2024-28,A\n,No Email,2024,B\nc@x.in,Chen,Group C,");
     expect(toRosterRows(rows)).toEqual({

@@ -14,7 +14,7 @@ export default function ScoreRing({ label, average, passMark = null, color, even
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const tipId = useId();
-  const taken = events.filter((e) => e.score != null);
+  const taken = events.filter((e) => e.score != null && e.attendance !== "home");
   const text = average == null ? "NA" : `${short(average)}%`;
 
   // A tap has no "leave", so a tap elsewhere closes it.
@@ -77,7 +77,7 @@ export default function ScoreRing({ label, average, passMark = null, color, even
                 ))}
               </ul>
               <p className="mt-2 flex justify-between gap-3 border-t border-border pt-2"><span>Average</span><span className="font-semibold">{average}%</span></p>
-              {taken.length < events.length && <p className="mt-1 text-subtle-foreground">NA scores are left out.</p>}
+              {taken.length < events.length && <p className="mt-1 text-subtle-foreground">NA scores and attempts from home don't count.</p>}
             </>
           ) : (
             <p className="text-muted-foreground">{events.length ? "No score yet, so there is no average." : "None held yet."}</p>

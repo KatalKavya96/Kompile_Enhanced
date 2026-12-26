@@ -8,6 +8,7 @@ import {
   EventScore,
   MilestoneEvent,
   MilestoneAward,
+  NOT_COUNTED,
 } from "../models/milestone.models.js";
 import { DEFAULT_MILESTONE_LEVELS } from "../config/milestoneDefaults.js";
 import { badgeRank } from "../config/contestBadges.js";
@@ -70,10 +71,11 @@ async function sheetProgress(userIds, slugs) {
 }
 
 // Best and average percentage per (level, kind) across all events. Retests
-// count the best; the average is only shown.
+// count the best; the average is only shown. Absences and
+// attempts from home are left out.
 async function eventPercents(userIds) {
   const rows = await EventScore.aggregate([
-    { $match: { userId: { $in: userIds } } },
+    { $match: { userId: { $in: userIds }, attendance: { $nin: NOT_COUNTED } } },
     { $group: { _id: { userId: "$userId", level: "$level", kind: "$kind" }, best: { $max: "$percent" }, average: { $avg: "$percent" }, attempts: { $sum: 1 } } },
   ]);
   const byUser = new Map();
@@ -165,12 +167,15 @@ export async function studentEvents(userId, evaluation) {
       .select("level kind title heldAt maxScore resultsFinal")
       .sort({ level: 1, heldAt: 1, createdAt: 1 })
       .lean(),
-    EventScore.find({ userId }).select("eventId score").lean(),
+    EventScore.find({ userId }).select("eventId score attendance").lean(),
   ]);
-  const scoreOf = new Map(scores.map((s) => [String(s.eventId), s.score]));
+  const scoreOf = new Map(scores.map((s) => [String(s.eventId), s]));
   // MongoDB sorts a missing date first; an unconfirmed one belongs last.
   events.sort((a, b) => a.level - b.level || !a.heldAt - !b.heldAt);
-  return describeEvents(events.map((e) => ({ ...e, score: scoreOf.get(String(e._id)) ?? null })), evaluation.levels);
+  return describeEvents(events.map((e) => {
+    const { score = null, attendance = null } = scoreOf.get(String(e._id)) ?? {};
+    return { ...e, score: attendance === "absent" ? null : score, attendance };
+  }), evaluation.levels);
 }
 
 // The approved milestone of each student, for showing next to their name:

@@ -208,8 +208,8 @@ export const deleteEvent = asyncHandler(async (req, res) => {
   const event = await MilestoneEvent.findById(req.params.eventId).lean();
   if (!event) throw new ApiError(404, "Event not found");
   const [scores, held] = await Promise.all([
-    EventScore.find({ eventId: event._id }).select("-_id userId score").lean(),
-    HeldScore.find({ eventId: event._id }).select("-_id email score").lean(),
+    EventScore.find({ eventId: event._id }).select("-_id userId score attendance").lean(),
+    HeldScore.find({ eventId: event._id }).select("-_id email score attendance").lean(),
   ]);
   const { level, kind, title, heldAt, maxScore } = event;
   await recordAudit({
@@ -254,7 +254,17 @@ export function parseScore(value) {
   return typeof value === "string" && value.trim() ? Number(value) : NaN;
 }
 
-// Body: { scores: [{ email | username | enrollmentNo, score }] }. Enrollment
+// How a student took the contest; only "present" counts. Left out, a score
+// keeps being marked as taken at home, and only real marks end an absence. Any
+// other word is refused: guessing could count a score that shouldn't.
+const ATTENDANCE = new Set(["present", "home", "absent"]);
+function parseAttendance(value) {
+  if (value === undefined || value === null || value === "") return undefined;
+  const word = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return ATTENDANCE.has(word) ? word : null;
+}
+
+// Body: { scores: [{ email | username | enrollmentNo, score, attendance? }] }. Enrollment
 // numbers are looked up on the student list. A score for a student who
 // already has one on this event replaces it, and the change is audited. A
 // college email without an account is held until that student signs in.
@@ -281,11 +291,14 @@ export const recordScores = asyncHandler(async (req, res) => {
       : typeof row?.username === "string" ? { username: row.username.trim().toLowerCase() }
       : emailOf.has(enrollmentNo) ? { email: emailOf.get(enrollmentNo) }
       : null;
-    const score = parseScore(row?.score);
+    const attendance = parseAttendance(row?.attendance);
+    const absent = attendance === "absent";
+    // An absent student may be listed with a blank or a 0, but not with marks.
+    const score = absent ? parseScore(row.score) || 0 : parseScore(row?.score);
     const who = enrollmentNo || key?.email || key?.username || null;
     if (!key && enrollmentNo) result.unknown.push(who);
-    else if (!key || !Number.isFinite(score) || score < 0 || score > event.maxScore) result.invalid.push(who ?? row);
-    else valid.push({ key, who, score });
+    else if (!key || attendance === null || (absent && score !== 0) || !Number.isFinite(score) || score < 0 || score > event.maxScore) result.invalid.push(who ?? row);
+    else valid.push({ key, who, score, attendance });
   }
 
   // Everything is read and written in a few calls: one call per student made
@@ -297,16 +310,17 @@ export const recordScores = asyncHandler(async (req, res) => {
     .lean();
   const studentOf = new Map(students.flatMap((s) => [[`e:${s.email}`, s], [`u:${s.username}`, s]]));
   const [saved, held] = await Promise.all([
-    EventScore.find({ eventId: event._id, userId: { $in: students.map((s) => s._id) } }).select("userId score").lean(),
-    HeldScore.find({ eventId: event._id, email: { $in: emails } }).select("email score").lean(),
+    EventScore.find({ eventId: event._id, userId: { $in: students.map((s) => s._id) } }).select("userId score attendance").lean(),
+    HeldScore.find({ eventId: event._id, email: { $in: emails } }).select("email score attendance").lean(),
   ]);
-  const savedScore = new Map(saved.map((s) => [String(s.userId), s.score]));
-  const heldScore = new Map(held.map((h) => [h.email, h.score]));
+  const stored = ({ score, attendance = "present" }) => ({ score, attendance });
+  const savedScore = new Map(saved.map((s) => [String(s.userId), stored(s)]));
+  const heldScore = new Map(held.map((h) => [h.email, stored(h)]));
 
   const eventId = event._id;
   const enteredBy = req.user._id;
   const [scoreWrites, heldWrites, audits] = [[], [], []];
-  for (const { key, who, score } of valid) {
+  for (const { key, who, score, attendance: given } of valid) {
     const student = studentOf.get(key.email ? `e:${key.email}` : `u:${key.username}`);
     if (!student && (!key.email || !isAllowedEmail(key.email) || /\s/.test(key.email))) {
       result.unknown.push(who);
@@ -314,17 +328,19 @@ export const recordScores = asyncHandler(async (req, res) => {
     }
     const [scores, id] = student ? [savedScore, String(student._id)] : [heldScore, key.email];
     const before = scores.get(id);
-    if (before === score) {
+    const keep = before?.attendance === "home" || (before?.attendance === "absent" && score === 0);
+    const attendance = given ?? (keep ? before.attendance : "present");
+    if (before?.score === score && before.attendance === attendance) {
       result.unchanged += 1;
       continue;
     }
-    scores.set(id, score); // the same student can be in the file twice
+    scores.set(id, { score, attendance }); // the same student can be in the file twice
     if (student) {
       const percent = scorePercent(score, event.maxScore);
       scoreWrites.push({
         updateOne: {
           filter: { eventId, userId: student._id },
-          update: { $set: { score, percent, level: event.level, kind: event.kind, enteredBy } },
+          update: { $set: { score, percent, attendance, level: event.level, kind: event.kind, enteredBy } },
           upsert: true,
         },
       });
@@ -332,19 +348,19 @@ export const recordScores = asyncHandler(async (req, res) => {
         action: before === undefined ? "milestone.score.add" : "milestone.score.change",
         targetType: "user",
         targetId: student._id,
-        before: before === undefined ? null : { eventId, score: before },
-        after: { eventId, score, percent },
+        before: before === undefined ? null : { eventId, ...before },
+        after: { eventId, score, percent, attendance },
       });
       result.saved += 1;
     } else {
       heldWrites.push({
-        updateOne: { filter: { eventId, email: key.email }, update: { $set: { score, enteredBy } }, upsert: true },
+        updateOne: { filter: { eventId, email: key.email }, update: { $set: { score, attendance, enteredBy } }, upsert: true },
       });
       audits.push({
         action: "milestone.score.hold",
         targetType: "heldScore",
-        before: before === undefined ? null : { eventId, email: key.email, score: before },
-        after: { eventId, email: key.email, score },
+        before: before === undefined ? null : { eventId, email: key.email, ...before },
+        after: { eventId, email: key.email, score, attendance },
       });
       result.held += 1;
     }

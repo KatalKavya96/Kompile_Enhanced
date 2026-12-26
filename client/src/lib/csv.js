@@ -36,7 +36,8 @@ const pick = (r, ...names) => names.map((n) => r[n]).find(Boolean) || undefined;
 const ENROLLMENT = ["enrollment no", "enrollment number", "enrollment no.", "enrollment", "enrolment no", "enrolment number", "enroll no"];
 export const hasEnrollment = (headers) => headers.some((h) => ENROLLMENT.includes(h));
 
-// Maps CSV rows to { email | username | enrollmentNo, score }, reporting rows it can't use.
+// Maps CSV rows to { email | username | enrollmentNo, score, attendance? },
+// reporting rows it can't use.
 export function toScoreRows(rows) {
   const ok = [];
   const bad = [];
@@ -45,9 +46,11 @@ export function toScoreRows(rows) {
       : pick(r, ...ENROLLMENT) ? { enrollmentNo: pick(r, ...ENROLLMENT) } : null;
     const mark = r.score ?? r.marks;
     const score = Number(mark);
+    const attendance = r.attendance || undefined;
+    if (id && attendance?.toLowerCase() === "absent" && !score) return ok.push({ ...id, score: 0, attendance });
     // An empty cell is a student without a mark, and Number("") is 0.
     if (!id || mark === "" || !Number.isFinite(score)) bad.push({ rowNumber: i + 1, row: r }); // 1-based, header and blank lines not counted
-    else ok.push({ ...id, score });
+    else ok.push({ ...id, score, ...(attendance && { attendance }) });
   });
   return { ok, bad };
 }

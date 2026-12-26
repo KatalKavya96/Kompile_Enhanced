@@ -97,12 +97,13 @@ export function evaluateMilestones(input) {
 
 // Groups a student's events, as described below, for the profile: one section
 // per milestone and one for OA mocks. `held` counts every event held; the
-// average covers only the ones with a score, because NA is never a zero. A
+// average covers only the ones with a score, because NA is never a zero, and
+// leaves out attempts from home, which don't count. A
 // milestone lists each kind it asks for or has held; passMark is null when the
 // kind isn't a requirement. `levels` is the evaluation from evaluateMilestones.
 export function scoreSections(events, levels) {
   const summary = (rows) => {
-    const percents = rows.filter((e) => e.score != null).map((e) => (e.score / e.maxScore) * 100);
+    const percents = rows.filter((e) => e.score != null && e.attendance !== "home").map((e) => (e.score / e.maxScore) * 100);
     const average = percents.length ? percents.reduce((sum, p) => sum + p, 0) / percents.length : null;
     const round = (p) => (p == null ? null : Math.round(p * 100) / 100);
     return { held: rows.length, taken: percents.length, average: round(average), highest: percents.length ? round(Math.max(...percents)) : null };
@@ -121,10 +122,12 @@ export function scoreSections(events, levels) {
 
 // What a student sees for each contest or mock that has been held, with or
 // without a score of their own. `events` hold { _id, level, kind, title,
-// maxScore, resultsFinal, score } where score is null when there is none.
+// maxScore, resultsFinal, score, attendance } where score is null when there is none.
 // `levels` is the evaluation from evaluateMilestones.
 //
 // status: "scored"
+//         "at_home"           a score that doesn't count, as it was taken at home
+//         "absent"            the results mark the student absent
 //         "pending"           no score yet, results still coming in
 //         "missing"           no score, and the results are all in
 //         "not_eligible"      the level before wasn't passed
@@ -139,7 +142,7 @@ export function describeEvents(events, levels) {
     let waiting = null;
     for (const c of previous.criteria.filter((x) => x.type === "event_score" && !x.met)) {
       const held = events.filter((e) => e.level === previous.level && e.kind === c.eventKind);
-      const open = held.find((e) => e.score == null && !e.resultsFinal);
+      const open = held.find((e) => e.score == null && e.attendance !== "absent" && !e.resultsFinal);
       if (held.length && !open) return { status: "not_eligible" };
       waiting ??= { status: "not_eligible_yet", waitingFor: open?.title ?? null };
     }
@@ -147,7 +150,8 @@ export function describeEvents(events, levels) {
   };
 
   return events.map((event) => {
-    if (event.score != null) return { ...event, status: "scored" };
+    if (event.attendance === "absent") return { ...event, status: "absent" };
+    if (event.score != null) return { ...event, status: event.attendance === "home" ? "at_home" : "scored" };
     return { ...event, ...(eligibility(event.level) ?? { status: event.resultsFinal ? "missing" : "pending" }) };
   });
 }
