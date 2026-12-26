@@ -9,6 +9,25 @@ on:
       - main
 
 jobs:
+  # The same check runs before each commit on a developer's computer. This one
+  # catches uploads made on github.com and commits made without the hook.
+  private-files:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/private-files.mjs --all
+      - name: Check every new commit, including files deleted again later
+        if: ${{ !cancelled() }}
+        run: node scripts/private-files.mjs --range "$BEFORE..$AFTER"
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          AFTER: ${{ github.event.pull_request.head.sha || github.sha }}
   client:
     runs-on: ubuntu-latest
     steps:

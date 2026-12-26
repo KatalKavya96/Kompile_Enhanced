@@ -4,6 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "prepare": "node ../scripts/private-files.mjs --install",
+    "predev": "node ../scripts/private-files.mjs --install",
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",

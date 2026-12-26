@@ -4,6 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "prepare": "node ../scripts/private-files.mjs --install",
+    "predev": "node ../scripts/private-files.mjs --install",
+    "predemo": "node ../scripts/private-files.mjs --install",
     "test": "vitest run",
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
