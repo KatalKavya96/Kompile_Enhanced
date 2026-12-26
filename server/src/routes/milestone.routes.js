@@ -22,6 +22,7 @@ import {
   awardStudent,
   rejectSubmission,
 } from "../controllers/milestone.controller.js";
+import { getScoreSheet, previewSheetSync, startSheetSync } from "../controllers/scoreSheet.controller.js";
 
 export const milestoneRouter = Router();
 milestoneRouter.get("/levels", cacheFor(300), listLevels);
@@ -43,6 +44,9 @@ adminMilestoneRouter.use(verifyJWT, requireRole("admin"), (req, res, next) => {
 });
 adminMilestoneRouter.patch("/levels/:level/pass-mark", setPassMark);
 adminMilestoneRouter.route("/events").get(listEvents).post(createEvent);
+adminMilestoneRouter.get("/sheet", getScoreSheet);
+adminMilestoneRouter.post("/sheet/start", startSheetSync);
+adminMilestoneRouter.post("/sheet/preview", previewSheetSync);
 adminMilestoneRouter.post("/events/:eventId/scores", recordScores);
 adminMilestoneRouter.route("/events/:eventId").patch(updateEvent).delete(deleteEvent);
 adminMilestoneRouter.get("/events/:eventId/results", listEventResults);

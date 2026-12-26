@@ -14,13 +14,11 @@ import {
 import { earnedLevels, evaluateUserMilestones, getMilestoneLevels, studentEvents } from "../services/milestone.service.js";
 import { nextMilestone } from "../services/nextMilestone.js";
 import { scoreSections, sharedAverages } from "../services/milestone.evaluator.js";
-import { parseAttendance } from "../config/attendance.js";
 import { applyHeldScores, scorePercent } from "../services/heldScore.service.js";
+import { planScores } from "../services/scorePlan.service.js";
 import { eventResults } from "../services/eventResults.service.js";
 import { sectionProgress } from "../services/assignment.service.js";
 import { RosterEntry } from "../models/roster.models.js";
-import { normalizeEnrollmentNo } from "../utils/enrollment.js";
-import { isAllowedEmail } from "../utils/email-domain.js";
 import { recordAudit, recordAudits } from "../utils/audit.js";
 import { batchRank, clearRankingsCache } from "../services/rankings.service.js";
 
@@ -260,13 +258,6 @@ export const listEventResults = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { results: await eventResults(event) }, "Results"));
 });
 
-// Number("") and Number(null) are both 0, so a blank cell in the CSV would
-// silently replace a real score. Only a number, or text holding one, counts.
-export function parseScore(value) {
-  if (typeof value === "number") return value;
-  return typeof value === "string" && value.trim() ? Number(value) : NaN;
-}
-
 // Body: { scores: [{ email | username | enrollmentNo, score, attendance? }] }. Enrollment
 // numbers are looked up on the student list. A score for a student who
 // already has one on this event replaces it, and the change is audited. A
@@ -281,90 +272,39 @@ export const recordScores = asyncHandler(async (req, res) => {
     throw new ApiError(400, `Send at most ${MAX_SCORES_PER_REQUEST} scores per request`);
   }
 
-  const numbers = rows.map((r) => normalizeEnrollmentNo(r?.enrollmentNo)).filter(Boolean);
-  const listed = await RosterEntry.find({ enrollmentNo: { $in: numbers } }).select("email enrollmentNo").lean();
-  const emailOf = new Map(listed.map((r) => [r.enrollmentNo, r.email]));
-
-  const result = { saved: 0, unchanged: 0, held: 0, unknown: [], invalid: [] };
-  const valid = [];
-  for (const row of rows) {
-    const enrollmentNo = normalizeEnrollmentNo(row?.enrollmentNo);
-    const key =
-      typeof row?.email === "string" ? { email: row.email.trim().toLowerCase() }
-      : typeof row?.username === "string" ? { username: row.username.trim().toLowerCase() }
-      : emailOf.has(enrollmentNo) ? { email: emailOf.get(enrollmentNo) }
-      : null;
-    const attendance = parseAttendance(row?.attendance);
-    const absent = attendance === "absent";
-    // An absent student may be listed with a blank or a 0, but not with marks.
-    const score = absent ? parseScore(row.score) || 0 : parseScore(row?.score);
-    const who = enrollmentNo || key?.email || key?.username || null;
-    if (!key && enrollmentNo) result.unknown.push(who);
-    else if (!key || attendance === null || (absent && score !== 0) || !Number.isFinite(score) || score < 0 || score > event.maxScore) result.invalid.push(who ?? row);
-    else valid.push({ key, who, score, attendance });
-  }
-
-  // Everything is read and written in a few calls: one call per student made
-  // a list of 200 take most of a minute.
-  const emails = valid.map((v) => v.key.email).filter(Boolean);
-  const usernames = valid.map((v) => v.key.username).filter(Boolean);
-  const students = await User.find({ $or: [{ email: { $in: emails } }, { username: { $in: usernames } }] })
-    .select("email username")
-    .lean();
-  const studentOf = new Map(students.flatMap((s) => [[`e:${s.email}`, s], [`u:${s.username}`, s]]));
-  const [saved, held] = await Promise.all([
-    EventScore.find({ eventId: event._id, userId: { $in: students.map((s) => s._id) } }).select("userId score attendance").lean(),
-    HeldScore.find({ eventId: event._id, email: { $in: emails } }).select("email score attendance").lean(),
-  ]);
-  const stored = ({ score, attendance = "unknown" }) => ({ score, attendance });
-  const savedScore = new Map(saved.map((s) => [String(s.userId), stored(s)]));
-  const heldScore = new Map(held.map((h) => [h.email, stored(h)]));
-
+  const { changes, unchanged, unknown, invalid } = await planScores(event, rows);
+  const result = { saved: 0, unchanged, held: 0, unknown, invalid };
   const eventId = event._id;
   const enteredBy = req.user._id;
   const [scoreWrites, heldWrites, audits] = [[], [], []];
-  for (const { key, who, score, attendance: given } of valid) {
-    const student = studentOf.get(key.email ? `e:${key.email}` : `u:${key.username}`);
-    if (!student && (!key.email || !isAllowedEmail(key.email) || /\s/.test(key.email))) {
-      result.unknown.push(who);
-      continue;
-    }
-    const [scores, id] = student ? [savedScore, String(student._id)] : [heldScore, key.email];
-    const before = scores.get(id);
-    // Without the column a score stays as it was marked; only real marks end an absence.
-    const keep = before && (before.attendance !== "absent" || score === 0);
-    const attendance = given ?? (keep ? before.attendance : "unknown");
-    if (before?.score === score && before.attendance === attendance) {
-      result.unchanged += 1;
-      continue;
-    }
-    scores.set(id, { score, attendance }); // the same student can be in the file twice
-    if (student) {
+  for (const { userId, email, before, score, attendance } of changes) {
+    const past = before && { eventId, ...before };
+    if (userId) {
       const percent = scorePercent(score, event.maxScore);
       scoreWrites.push({
         updateOne: {
-          filter: { eventId, userId: student._id },
+          filter: { eventId, userId },
           update: { $set: { score, percent, attendance, level: event.level, kind: event.kind, enteredBy } },
           upsert: true,
         },
       });
       audits.push({
-        action: before === undefined ? "milestone.score.add" : "milestone.score.change",
+        action: before ? "milestone.score.change" : "milestone.score.add",
         targetType: "user",
-        targetId: student._id,
-        before: before === undefined ? null : { eventId, ...before },
+        targetId: userId,
+        before: past,
         after: { eventId, score, percent, attendance },
       });
       result.saved += 1;
     } else {
       heldWrites.push({
-        updateOne: { filter: { eventId, email: key.email }, update: { $set: { score, attendance, enteredBy } }, upsert: true },
+        updateOne: { filter: { eventId, email }, update: { $set: { score, attendance, enteredBy } }, upsert: true },
       });
       audits.push({
         action: "milestone.score.hold",
         targetType: "heldScore",
-        before: before === undefined ? null : { eventId, email: key.email, ...before },
-        after: { eventId, email: key.email, score, attendance },
+        before: past && { eventId, email, ...before },
+        after: { eventId, email, score, attendance },
       });
       result.held += 1;
     }

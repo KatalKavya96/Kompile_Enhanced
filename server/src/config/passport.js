@@ -13,7 +13,7 @@ export const isGoogleAuthConfigured = (env = process.env) =>
 export const COLLEGE_ONLY = "college_only";
 
 const STATE_COOKIE = "oauthState";
-const stateCookieOptions = () => ({
+export const stateCookieOptions = () => ({
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "lax",
