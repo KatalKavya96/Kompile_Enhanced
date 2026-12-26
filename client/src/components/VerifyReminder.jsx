@@ -1,7 +1,8 @@
 import { useContext, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ChevronDown, ShieldAlert, X } from "lucide-react";
 import { UserContext } from "../context/UserContext.jsx";
+import { onOpenVerify } from "../lib/openVerify";
 import { isVerified, needsVerification } from "../lib/verification";
 import LeetcodeVerifyCard from "./Profile/LeetcodeVerifyCard.jsx";
 import "./Profile/verify.css";
@@ -81,7 +82,7 @@ function VerifiedMessage({ handle, onDone }) {
   return (
     <div
       role="status"
-      className="verify-done fixed bottom-4 right-4 z-50 flex w-[22rem] max-w-[calc(100vw-2rem)] items-center gap-4 rounded-xl border border-border bg-popover p-5 text-foreground shadow-2xl sm:bottom-6 sm:right-6"
+      className="verify-done above-bottom-bar fixed right-4 z-50 flex w-[22rem] max-w-[calc(100vw-2rem)] items-center gap-4 rounded-xl border border-border bg-popover p-5 text-foreground shadow-2xl sm:right-6"
     >
       <svg viewBox="0 0 40 40" className="size-11 shrink-0" aria-hidden="true">
         <circle cx="20" cy="20" r="20" />
@@ -98,9 +99,11 @@ function VerifiedMessage({ handle, onDone }) {
 }
 
 // Floats over every page until a student verifies their LeetCode account. It
-// can be shrunk but not closed, because milestones need a verified account.
+// can be shrunk but not closed, because milestones need a verified account. The
+// home page has its own card for it, so there only the dialog is used.
 export default function VerifyReminder() {
   const { user } = useContext(UserContext);
+  const onHome = /^\/workspace\/?$/.test(useLocation().pathname);
   const [shrunk, setShrunk] = useState(readShrunk);
   const [dialog, setDialog] = useState("unused"); // then "open" or "closed"
   const [done, setDone] = useState(false);
@@ -112,6 +115,8 @@ export default function VerifyReminder() {
     setDialog("unused");
     setDone(!needed && isVerified(user)); // signing out ends it too
   }
+
+  useEffect(() => onOpenVerify(() => setDialog("open")), []);
 
   const handle = user.platform_data?.leetcode?.username;
   if (done) return <VerifiedMessage handle={handle} onDone={() => setDone(false)} />;
@@ -125,11 +130,11 @@ export default function VerifyReminder() {
   return (
     <>
       {/* Room to scroll the end of the page clear of the message. */}
-      <div aria-hidden="true" className={shrunk ? "h-16" : "h-60"} />
-      {shrunk ? (
+      {!onHome && <div aria-hidden="true" className={shrunk ? "h-16" : "h-60"} />}
+      {onHome ? null : shrunk ? (
         <button
           onClick={() => resize(false)}
-          className="verify-notice fixed bottom-4 right-4 z-40 flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-2xl sm:bottom-6 sm:right-6"
+          className="verify-notice above-bottom-bar fixed right-4 z-40 flex min-h-11 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold shadow-2xl sm:right-6"
         >
           <ShieldAlert size={18} aria-hidden="true" />
           Verify LeetCode
@@ -137,7 +142,7 @@ export default function VerifyReminder() {
       ) : (
         <aside
           aria-label="Verify your LeetCode account"
-          className="verify-notice fixed bottom-4 right-4 z-40 w-[22rem] max-w-[calc(100vw-2rem)] rounded-xl p-5 shadow-2xl sm:bottom-6 sm:right-6"
+          className="verify-notice above-bottom-bar fixed right-4 z-40 w-[22rem] max-w-[calc(100vw-2rem)] rounded-xl p-5 shadow-2xl sm:right-6"
         >
           <div className="flex items-start gap-3">
             <ShieldAlert className="mt-0.5 shrink-0" size={20} aria-hidden="true" />

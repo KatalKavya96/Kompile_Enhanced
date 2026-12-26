@@ -1,0 +1,43 @@
+/* Juspay is gold and a Newton contest is Newton's blue. Neither follows the
+   student's milestone theme, so each stays recognisable in all of them.
+   The light is a square behind the content, wide enough to cover every corner
+   as it turns. Only its transform changes, so the page is never repainted. */
+.event-ring {
+  --ring-color: #b98a1e;
+  --ring-light: #f3cf6b;
+  --tile: #8a6410;
+  --tile-ink: #fff;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 2px;
+  border-radius: var(--radius-xl);
+  background: var(--ring-color);
+}
+.dark .event-ring { --ring-color: #ad8428; --ring-light: #fff0bd; --tile: #f3cf6b; --tile-ink: #231a05; }
+.event-ring[data-tone="newton"] { --ring-color: #0673f9; --ring-light: #9fcbff; --tile: #0673f9; --tile-ink: #fff; }
+.dark .event-ring[data-tone="newton"] { --ring-light: #cfe5ff; }
+.event-ring[data-moving="true"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  width: 110%;
+  aspect-ratio: 1;
+  background: conic-gradient(var(--ring-color) 0 12%, var(--ring-light) 32%, var(--ring-color) 36% 62%, var(--ring-light) 82%, var(--ring-color) 86%);
+  transform: translate(-50%, -50%);
+  animation: event-ring-turn 4s linear infinite;
+}
+@keyframes event-ring-turn {
+  from { transform: translate(-50%, -50%) rotate(0); }
+  to { transform: translate(-50%, -50%) rotate(1turn); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .event-ring[data-moving="true"]::before { animation: none; }
+}
+
+.event-body { border-radius: calc(var(--radius-xl) - 2px); background: var(--card); }
+.event-ring[data-tone="newton"] .event-body { background: color-mix(in srgb, #0673f9 9%, var(--card)); }
+.event-tile { background: var(--tile); color: var(--tile-ink); }
+.event-tile[data-undated="true"] { border: 2px dashed var(--ring-color); background: none; color: var(--foreground); }

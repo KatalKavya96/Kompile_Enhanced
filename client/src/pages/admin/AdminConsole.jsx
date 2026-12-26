@@ -4,6 +4,7 @@ import { getOverview } from "../../api/admin.api.js";
 import PageHeader from "../../components/PageHeader";
 import Tabs from "../../components/Tabs";
 import ReviewQueue from "./ReviewQueue.jsx";
+import ContestDates from "./ContestDates.jsx";
 import NewtonScores from "./NewtonScores.jsx";
 import Students from "./Students.jsx";
 import BatchReport from "./BatchReport.jsx";
@@ -18,6 +19,7 @@ import { card } from "./ui.js";
 const TABS = [
   { id: "reviews", label: "Reviews" },
   { id: "report", label: "Report" },
+  { id: "dates", label: "Contest dates" },
   { id: "scores", label: "Newton scores" },
   { id: "students", label: "Students" },
   { id: "dropoff", label: "Drop-off" },
@@ -67,6 +69,7 @@ function AdminConsole() {
       />
       {tab === "reviews" && <ReviewQueue onChanged={loadOverview} />}
       {tab === "report" && <BatchReport />}
+      {tab === "dates" && <ContestDates />}
       {tab === "scores" && <NewtonScores />}
       {tab === "students" && <Students onOverviewChanged={loadOverview} />}
       {tab === "dropoff" && <DropOff onOverviewChanged={loadOverview} />}

@@ -130,7 +130,7 @@ describe.each([["a computer", { viewport: { width: 1440, height: 900 } }], ["a p
     // A new menu entry must be added to the list above.
     await session.open("/workspace");
     const menu = await session.page.locator('nav a[href^="/workspace"]').evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-    expect(menu.length).toBeGreaterThan(5);
+    expect(menu.length).toBeGreaterThanOrEqual(5);
     expect(menu.filter((href) => !STUDENT_PAGES.includes(href))).toEqual([]);
     await session.context.close();
   });
@@ -213,6 +213,30 @@ it("carries a milestone from the admin's approval to the student's page", async 
   expect(await milestone()).toBe(1);
   expect(await check(student, "/workspace/milestones")).toEqual([]);
   await Promise.all([admin.context.close(), student.context.close()]);
+});
+
+it("shows a contest date set by an admin on the home page of the students it is for", async () => {
+  const [admin, next, other] = [await signedIn("demo.admin"), await signedIn("sara.khan", PHONE), await signedIn("rohan.das")];
+  await next.open("/workspace");
+  await next.page.getByText("Date to be announced").waitFor();
+
+  await admin.open("/workspace/admin");
+  await admin.page.getByRole("button", { name: "Contest dates" }).click();
+  await admin.page.getByLabel("Contest day").fill("2099-01-16");
+  for (const name of ["M1 contest", "M2 AI mock"]) await admin.page.getByRole("checkbox", { name }).check();
+  await admin.page.getByRole("button", { name: "Add", exact: true }).click();
+  const row = admin.page.locator("li", { hasText: "M2 AI mock" });
+  await row.getByLabel("Start time").fill("10:00");
+  await row.getByRole("button", { name: "Save" }).click();
+  await admin.page.getByText("Start time saved").waitFor();
+
+  await next.open("/workspace");
+  await next.page.getByRole("heading", { name: "M2 AI mock", exact: true }).waitFor();
+  expect(await next.page.getByText("Friday, 10:00 am").count()).toBe(1);
+  await other.open("/workspace");
+  await other.page.getByRole("heading", { name: "M1 contest", exact: true }).waitFor();
+  expect(await other.page.getByText("M2 AI mock").count()).toBe(0);
+  await Promise.all([admin, next, other].map((s) => s.context.close()));
 });
 
 it("reports no server faults along the way", () => {

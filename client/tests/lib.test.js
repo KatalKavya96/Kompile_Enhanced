@@ -2,7 +2,7 @@
 // batch a year is, and when timed things appear.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { batchLabel, batchOptions, graduationYearFromBatch, studyYear } from "../src/lib/batch.js";
-import { countProblems, inSection, sectionPath, tally } from "../src/lib/assignments.js";
+import { countProblems, inSection, tally } from "../src/lib/assignments.js";
 import { hasEnrollment, parseCsv, toRosterRows, toScoreRows } from "../src/lib/csv.js";
 import { indiaDay, indiaIso, indiaTime } from "../src/lib/indiaTime.js";
 import { driveIsOver, markOpenedToday, openedToday } from "../src/lib/juspay.js";
@@ -106,7 +106,6 @@ it("counts assignment progress without the optional ones", () => {
   expect(tally(list)).toEqual({ done: 1, verified: 1, total: 2 });
   expect(countProblems(list)).toEqual({ done: 2, verified: 1, total: 3 });
   expect(inSection(list, "dsa-space")).toEqual([list[1]]);
-  expect([sectionPath("juspay-oa"), sectionPath("dsa-space")]).toEqual(["/workspace/juspay-oa", "/workspace/assignments?type=dsa-space"]);
 });
 
 it("reminds only students who still have to verify LeetCode", () => {

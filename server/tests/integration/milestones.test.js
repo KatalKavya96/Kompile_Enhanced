@@ -158,6 +158,31 @@ describe("full milestone flow", () => {
     expect(await seen()).toEqual([["M1 contest", 0, "scored"], ["M1 retest", null, "missing"], ["M2 mock", null, "not_eligible"]]);
   });
 
+  it("the home page shows a student their own next contest, what is left and their rank", async () => {
+    const [s, passed] = [await student({ questions: 160 }), await student({ questions: 300, peak: 1700 })];
+    await MilestoneAward.create({ userId: passed._id, level: 1 });
+    const aAgent = await loginAs(app, await admin());
+    const events = "/api/v1/admin/milestones/events";
+    const first = await newtonEvent(aAgent);
+    await aAgent.post(`${events}/${first}/scores`).send({ scores: [{ email: s.email, score: 57 }] });
+    const [sAgent, passedAgent] = [await loginAs(app, s), await loginAs(app, passed)];
+    const home = async (agent) => (await agent.get("/api/v1/milestones/me/home")).body.data;
+
+    const before = await home(sAgent);
+    expect(before.contest).toMatchObject({ level: 1, kind: "contest", heldAt: null, passMark: 70 });
+    expect(before.progress.tasks.find((t) => t.type === "event_score")).toMatchObject({ current: 57, marksLeft: 13 });
+    expect(before).toMatchObject({ canSubmit: false, waitingForReview: false });
+
+    const retest = (await aAgent.post(events).send({ level: 1, kind: "contest", title: "M1 contest 3", heldAt: "2099-01-16T10:00+05:30", maxScore: 100 })).body.data.event;
+    expect(retest).toMatchObject({ heldAt: "2099-01-16T04:30:00.000Z", hasStartTime: true });
+    expect((await home(sAgent)).contest).toMatchObject({ level: 1, heldAt: "2099-01-16T04:30:00.000Z", hasStartTime: true });
+    expect((await home(passedAgent)).contest).toMatchObject({ level: 2, kind: "mock", heldAt: null });
+
+    await aAgent.patch(`${events}/${retest._id}`).send({ title: "M1 contest 3", heldAt: "2099-01-17" });
+    expect((await home(sAgent)).contest).toMatchObject({ heldAt: "2099-01-17T00:00:00.000Z", hasStartTime: false });
+    expect((await request(app).get("/api/v1/milestones/me/home")).status).toBe(401);
+  });
+
   it("an admin can change one pass mark, and it applies at once", async () => {
     const s = await student({ questions: 300, peak: 1700 });
     await MilestoneAward.create({ userId: s._id, level: 1 });

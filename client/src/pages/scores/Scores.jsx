@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Minus, TrendingDown, TrendingUp, XCircle } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import { getMyScores } from "../../api/milestones.api.js";
-import PageHeader from "../../components/PageHeader";
 import Rows from "../../components/Profile/stats/Rows.jsx";
 import { JUSPAY_PATH } from "../../lib/juspay";
 import { milestoneColor } from "../../lib/milestoneColor";
@@ -159,7 +158,7 @@ export default function Scores() {
 
   return (
     <div className="flex flex-col gap-6 text-foreground">
-      <PageHeader title="Scores" text="Only you and admins can see these." />
+      <p className="text-sm text-muted-foreground">Only you and admins can see these.</p>
       {!events.length ? (
         <p className="panel text-sm text-muted-foreground">No contests or mocks held yet.</p>
       ) : (

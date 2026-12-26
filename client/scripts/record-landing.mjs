@@ -28,7 +28,7 @@ const SIZES = {
 
 // Juspay is left out because this page is public, and the drive ends.
 const HIDE = `
-  nav > .gold-ring, li:has(> * > * > a[href="/workspace/juspay-oa"]), a[href="/workspace/juspay-oa"] { display: none !important; }
+  .event-ring, li:has(> * > * > a[href="/workspace/juspay-oa"]), a[href="/workspace/juspay-oa"] { display: none !important; }
   .fixed.cursor-pointer > button { display: none !important; } /* the opening's Skip */
   .li-bar { display: none !important; } /* the LinkedIn follow bar */
   [data-rht-toaster] { display: none !important; } /* the sample accounts can't sync */

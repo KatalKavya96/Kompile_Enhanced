@@ -13,6 +13,7 @@ import {
 } from "../models/milestone.models.js";
 import { earnedLevels, evaluateUserMilestones, getMilestoneLevels, studentEvents } from "../services/milestone.service.js";
 import { nextMilestone } from "../services/nextMilestone.js";
+import { nextContest, withMarksLeft } from "../services/nextContest.js";
 import { scoreSections, sharedAverages } from "../services/milestone.evaluator.js";
 import { applyHeldScores, scorePercent } from "../services/heldScore.service.js";
 import { planScores } from "../services/scorePlan.service.js";
@@ -59,6 +60,27 @@ export const getMyScores = asyncHandler(async (req, res) => {
 export const getMyProgress = asyncHandler(async (req, res) => {
   const evaluation = await evaluateUserMilestones(req.user);
   return res.status(200).json(new ApiResponse(200, nextMilestone(evaluation), "Your progress"));
+});
+
+// Everything about the student that the home page opens with.
+export const getMyHome = asyncHandler(async (req, res) => {
+  await applyHeldScores(req.user);
+  const evaluation = await evaluateUserMilestones(req.user);
+  const progress = nextMilestone(evaluation);
+  const level = progress.next?.level ?? null;
+  const [events, pending, rank] = await Promise.all([
+    level === null ? [] : MilestoneEvent.find({ level: { $gte: level } }).select("level kind heldAt hasStartTime maxScore").lean(),
+    level === null ? null : MilestoneSubmission.exists({ userId: req.user._id, level, status: "pending" }),
+    batchRank(req.user._id),
+  ]);
+  const data = {
+    progress: withMarksLeft(progress, events),
+    contest: nextContest(evaluation.levels, events),
+    canSubmit: evaluation.canSubmit && !pending,
+    waitingForReview: Boolean(pending),
+    rank,
+  };
+  return res.status(200).json(new ApiResponse(200, data, "Your home page"));
 });
 
 export const submitNextLevel = asyncHandler(async (req, res) => {
@@ -162,14 +184,15 @@ export const setPassMark = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, {}, "Pass mark updated"));
 });
 
-// The date may be left empty until it is confirmed.
+// The date may be left empty until it is confirmed. "2027-01-16" is a day whose
+// start time isn't known, and "2027-01-16T10:00+05:30" has one.
 function eventDetails({ title, heldAt, resultsFinal }) {
   if (typeof title !== "string" || !title.trim() || title.trim().length > 120) {
     throw new ApiError(400, "Title is required (up to 120 characters)");
   }
   const date = heldAt === "" || heldAt === null ? null : new Date(typeof heldAt === "string" ? heldAt : NaN);
   if (date && Number.isNaN(date.getTime())) throw new ApiError(400, "Enter a valid date, or leave it empty");
-  const details = { title: title.trim(), heldAt: date };
+  const details = { title: title.trim(), heldAt: date, hasStartTime: Boolean(date) && heldAt.includes("T") };
   if (typeof resultsFinal === "boolean") details.resultsFinal = resultsFinal;
   return details;
 }
@@ -206,7 +229,7 @@ export const updateEvent = asyncHandler(async (req, res) => {
     action: "milestone.event.change",
     targetType: "milestoneEvent",
     targetId: before._id,
-    before: { title: before.title, heldAt: before.heldAt, resultsFinal: before.resultsFinal },
+    before: { title: before.title, heldAt: before.heldAt, hasStartTime: before.hasStartTime, resultsFinal: before.resultsFinal },
     after: details,
   });
   return res.status(200).json(new ApiResponse(200, { event: { ...before, ...details } }, "Event updated"));
