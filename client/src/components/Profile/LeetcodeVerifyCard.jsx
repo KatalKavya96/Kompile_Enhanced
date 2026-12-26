@@ -29,6 +29,13 @@ const WAYS = [
   },
 ];
 
+// The server doesn't say why a request failed on its side; here it is nearly
+// always LeetCode.
+const reason = (error, otherwise) =>
+  error.response?.status >= 500
+    ? "LeetCode isn't answering right now. Try again in a minute."
+    : error.response?.data?.message || otherwise;
+
 const clock = (time) => new Date(time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 function Choices({ onChoose, busy }) {
@@ -165,7 +172,7 @@ export default function LeetcodeVerifyCard({ handle, className = "rounded-xl bg-
       setWay(id);
       setWaiting(Boolean(data.resumed)); // they may have submitted before a reload
     } catch (e) {
-      setError(e?.response?.data?.message || "Couldn't start verification. Try again.");
+      setError(reason(e, "Couldn't start verification. Try again."));
     } finally {
       setBusy(null);
     }
@@ -195,7 +202,7 @@ export default function LeetcodeVerifyCard({ handle, className = "rounded-xl bg-
       await checkLeetcodeVerification();
       finish();
     } catch (e) {
-      const message = e?.response?.data?.message || "Verification failed. Try again.";
+      const message = reason(e, "Verification failed. Try again.");
       if (e?.response?.status === 410) back(message);
       else setError(message);
     } finally {
