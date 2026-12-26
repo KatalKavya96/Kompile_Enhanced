@@ -48,6 +48,15 @@ export const getMyMilestones = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, { ...evaluation, submissions, events, progress: nextMilestone(evaluation) }, "Your milestones"));
 });
 
+// Every contest, mock and OA held, grouped for the Scores page.
+export const getMyScores = asyncHandler(async (req, res) => {
+  await applyHeldScores(req.user);
+  const { levels } = await evaluateUserMilestones(req.user);
+  const scores = scoreSections(await studentEvents(req.user._id, { levels }), levels);
+  res.set("Cache-Control", "private, no-store");
+  return res.status(200).json(new ApiResponse(200, scores, "Your scores"));
+});
+
 // For the ring in the top bar: the same numbers as above, without the lists.
 export const getMyProgress = asyncHandler(async (req, res) => {
   const evaluation = await evaluateUserMilestones(req.user);

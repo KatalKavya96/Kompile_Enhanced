@@ -7,6 +7,8 @@ import { DIFFICULTY, PRIORITY, countProblems, inSection, tally } from "../../lib
 import OutLink from "../../components/assignments/OutLink";
 import Countdown from "../../components/juspay/Countdown";
 import { DRIVE_LABEL, JUSPAY_PATH } from "../../lib/juspay";
+import { OaScores } from "../../components/milestones/ScoreSections";
+import { getMyScores } from "../../api/milestones.api.js";
 import PageHeader from "../../components/PageHeader";
 import Tabs from "../../components/Tabs";
 import QuestionCompletionCheckbox from "../../components/workspace/sheetsDash/QuestionCompletionCheckbox";
@@ -97,6 +99,18 @@ function Assignment({ assignment, open, savingKey, onToggle }) {
       </ul>
     </details>
   );
+}
+
+// Your marks and attendance in the mock OAs. The problems below still work
+// without them, so a failure stays quiet.
+function MyMockOas() {
+  const [oa, setOa] = useState(null);
+  useEffect(() => {
+    let active = true;
+    getMyScores().then(({ data }) => { if (active) setOa(data.oa); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  return oa?.held ? <div className="@container"><OaScores oa={oa} linked /></div> : null;
 }
 
 const isDirect = (p) => p.priority === "direct";
@@ -218,6 +232,8 @@ export default function Assignments({ section }) {
           </span>
         </div>
       )}
+
+      {isJuspay && <MyMockOas />}
 
       {leadsToJuspay && <JuspayLink assignments={assignments} />}
       {!assignments.length && <p className="panel text-sm text-muted-foreground">Coming soon.</p>}

@@ -54,7 +54,7 @@ function LevelCard({ level, events, state, pending, onSubmit, canSubmit, submitt
       )}
       {events.length > 0 && (
         <div className="mt-3 rounded-lg bg-foreground/5 px-4 py-3">
-          <EventList events={events} />
+          <EventList events={events} linked />
         </div>
       )}
       {state === "next" && (

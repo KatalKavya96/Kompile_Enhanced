@@ -510,6 +510,7 @@ describe("scores on a profile", () => {
     expect(own.oa.events[0]).toMatchObject({ title: "OA 1", score: 95 });
     expect(own.milestones[0]).toMatchObject({ level: 1, kinds: [{ kind: "contest", held: 1, taken: 1, average: 40 }] });
     expect((await aAgent.get(url)).body.data.scores).toEqual(own);
+    expect((await sAgent.get("/api/v1/milestones/me/scores")).body.data).toEqual(own);
 
     await RosterEntry.create({ email: s.email, enrollmentNo: "9999010001" });
     await AssignmentProgress.create({ _id: s._id, solved: { "nst-0alal6v84fqd": { verified: false }, "lc-maximal-network-rank": { verified: true }, "lc-sum-of-distances-in-tree": { verified: true } } });
@@ -517,6 +518,9 @@ describe("scores on a profile", () => {
     expect(mine).toMatchObject({ enrollmentNo: "9999010001", next: { level: 1 }, practice: { juspay: { done: 1 }, assignments: { done: 1 } } });
 
     const classmate = await loginAs(app, await student());
+    const theirs = (await classmate.get("/api/v1/milestones/me/scores")).body.data;
+    expect(theirs.oa).toMatchObject({ held: 1, taken: 0, average: null, events: [{ title: "OA 1", score: null }] });
+    expect((await request(app).get("/api/v1/milestones/me/scores")).status).toBe(401);
     for (const viewer of [classmate, request(app)]) {
       const { data } = (await viewer.get(url)).body;
       for (const key of ["scores", "next", "practice", "enrollmentNo", "predicted"]) expect(data).not.toHaveProperty(key);

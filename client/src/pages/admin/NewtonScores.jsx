@@ -4,7 +4,6 @@ import { Upload } from "lucide-react";
 import { listEvents, createEvent, updateEvent, deleteEvent, listEventResults, recordScores, setPassMark } from "../../api/admin.api.js";
 import { hasEnrollment, parseCsv, toScoreRows } from "../../lib/csv.js";
 import { card, input, primary, danger, ghost, errMsg } from "./ui.js";
-import { SHOW_OA_MOCKS } from "../../lib/features.js";
 import Empty from "./Empty.jsx";
 import EventResult from "../../components/milestones/EventResult";
 
@@ -34,7 +33,7 @@ function NewEventForm({ levels, onCreated }) {
       <h3 className="sm:col-span-6 font-semibold">New contest or mock</h3>
       <select name="level" aria-label="What it is for" value={form.level} onChange={set} className={`${input} ${isOa ? "sm:col-span-2" : ""}`}>
         {levels.map((l) => <option key={l.level} value={l.level}>{l.name}</option>)}
-        {SHOW_OA_MOCKS && <option value="oa">OA mock, no milestone</option>}
+        <option value="oa">Juspay mock OA, no milestone</option>
       </select>
       {!isOa && (
         <select name="kind" aria-label="Contest or mock" value={form.kind} onChange={set} className={input}>
@@ -42,7 +41,7 @@ function NewEventForm({ levels, onCreated }) {
           <option value="mock">Mock</option>
         </select>
       )}
-      <input name="title" required maxLength={120} placeholder={isOa ? "Title, e.g. OA 1" : "Title, e.g. M1 contest (retest)"} value={form.title} onChange={set} className={`${input} sm:col-span-2`} />
+      <input name="title" required maxLength={120} placeholder={isOa ? "Title, e.g. Mock OA 1" : "Title, e.g. M1 contest (retest)"} value={form.title} onChange={set} className={`${input} sm:col-span-2`} />
       <input name="heldAt" type="date" title="Date, or empty until it is confirmed" value={form.heldAt} onChange={set} className={input} />
       <input name="maxScore" type="number" min="1" required value={form.maxScore} onChange={set} className={input} title="Maximum score" />
       <button disabled={saving} className={`${primary} sm:col-span-6 justify-self-start`}>{saving ? "Creating..." : "Create event"}</button>
@@ -233,7 +232,7 @@ function Results({ event, passMark }) {
         {passMark != null && ` · ${passed} of these ${results.length} passed`}
       </p>
       <p className="text-subtle-foreground">
-        Highest and average cover {event.kind === "oa" ? "every OA mock" : "every attempt at this level"}, except those from home.
+        Highest and average cover {event.kind === "oa" ? "every Juspay mock OA" : "every attempt at this level"}, except those from home.
         {event.heldCount > 0 && ` ${event.heldCount} haven't joined yet, so check those emails for typos.`}
       </p>
       <ul className="mt-2 max-h-96 overflow-y-auto">
@@ -284,7 +283,7 @@ function NewtonScores() {
           <div className="flex flex-wrap justify-between items-center gap-2">
             <div>
               <p className="font-semibold">{ev.title}</p>
-              <p className="text-xs text-subtle-foreground">{ev.kind === "oa" ? "OA mock" : `Milestone ${ev.level} · ${ev.kind}`} · {ev.heldAt ? new Date(ev.heldAt).toLocaleDateString() : "date to be confirmed"} · out of {ev.maxScore} · {ev.resultsFinal ? "all results in" : "more results to come"}</p>
+              <p className="text-xs text-subtle-foreground">{ev.kind === "oa" ? "Juspay mock OA" : `Milestone ${ev.level} · ${ev.kind}`} · {ev.heldAt ? new Date(ev.heldAt).toLocaleDateString() : "date to be confirmed"} · out of {ev.maxScore} · {ev.resultsFinal ? "all results in" : "more results to come"}</p>
               <p className="mt-1 text-sm font-semibold">{passMarkOf(ev) == null ? `Doesn't count towards ${ev.kind === "oa" ? "any milestone" : `Milestone ${ev.level}`}` : `Pass mark ${passMarkOf(ev)}%`}</p>
             </div>
             <div className="flex flex-wrap gap-2">
