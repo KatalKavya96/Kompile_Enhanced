@@ -1,7 +1,7 @@
 import cron from "node-cron";
 import crypto from "crypto";
 import { User, PlatformProfile } from "../models/user.models.js";
-import { acquireJobLock, extendJobLock, releaseJobLock } from "../models/jobLock.models.js";
+import { JobLock, acquireJobLock, extendJobLock, releaseJobLock } from "../models/jobLock.models.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 import { platformSyncers, syncPlatform } from "../services/profileSync.service.js";
 import { AuditLog } from "../models/auditLog.models.js";
@@ -32,7 +32,7 @@ export async function runNightlyProfileSync({
     return { skippedLocked: true };
   }
 
-  const summary = { students: 0, attempted: 0, fresh: 0, failed: 0 };
+  const summary = { students: 0, attempted: 0, fresh: 0, failed: 0, notFound: 0 };
   try {
     const cursor = User.find({ onboardingCompletedAt: { $ne: null }, "connectedPlatforms.0": { $exists: true } })
       .select("_id connectedPlatforms")
@@ -84,6 +84,7 @@ async function syncStudent(user, now, summary) {
       changed = true;
     } catch (err) {
       summary.failed += 1;
+      if (err?.statusCode === 404) summary.notFound += 1;
       if (isBusy(err) && platform === "leetcode") summary.stopped = "LeetCode asked us to slow down";
       console.error(`Nightly sync failed for ${platform}/${username}:`, err?.message || err);
     }
@@ -131,3 +132,23 @@ export const scheduleSyncCatchUp = (delayMs = 60_000) => {
   checkIn(delayMs);
   return { stop: () => clearTimeout(timer) };
 };
+
+const LATE_AFTER_MS = 36 * 60 * 60 * 1000;
+const STUCK_AFTER_MS = 48 * 60 * 60 * 1000;
+
+// For the watcher outside this server (scripts/site-watch.mjs), so it has to
+// stay quiet unless something is broken for the whole batch. A few mistyped
+// usernames fail every night and don't count, unless most are "not found".
+export async function nightlySyncState(now = new Date()) {
+  const last = await AuditLog.findOne({ action: "sync.nightly", "after.stopped": { $exists: false } }).sort({ at: -1 }).lean();
+  const age = last ? now - last.at : Infinity;
+  if (age > LATE_AFTER_MS) {
+    // A run that keeps dying halfway also holds the lock, so this excuse ends.
+    const running = age < STUCK_AFTER_MS && (await JobLock.exists({ _id: LOCK_NAME, lockedUntil: { $gt: now } }));
+    return running ? "running" : "late";
+  }
+  const { students, failed, notFound = 0 } = last.after;
+  const refused = failed - notFound;
+  const failing = (refused >= 3 && refused > students * 0.2) || (notFound >= 3 && notFound > students * 0.5);
+  return failing ? "failing" : "ok";
+}

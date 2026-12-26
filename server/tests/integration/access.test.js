@@ -50,6 +50,7 @@ const allRoutes = routers.flatMap(({ path, router }) =>
 const OPEN = [
   "GET /api/v1/healthcheck",
   "GET /api/v1/healthcheck/ready",
+  "GET /api/v1/healthcheck/nightly",
   "POST /api/v1/auth/register",
   "POST /api/v1/auth/login",
   "GET /api/v1/auth/verify-email/:verificationToken",

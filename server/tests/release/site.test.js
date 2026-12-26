@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { build } from "./host.js";
 
 const STUDENT = "aarav.mehta"; // milestone 3 in the sample data
+const LEAST_TEXT = 40; // characters; every page has more
 const PHONE = { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true };
 
 let mongo, site, server, browser, password;
@@ -56,6 +57,9 @@ async function visitor(options = {}) {
   const open = async (path) => {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
+    // A busy computer can go quiet between loading a page's code and showing
+    // the page. A page that stays empty is reported by check().
+    await page.waitForFunction((least) => document.body.innerText.trim().length >= least, LEAST_TEXT, { timeout: 20_000 }).catch(() => {});
   };
   return { context, page, problems, open };
 }
@@ -81,7 +85,7 @@ async function check({ page, problems, open }, path) {
   if (at.pathname + at.search !== path) found.push(`ended up on ${at.pathname}`);
   const text = await page.locator("body").innerText();
   if (text.includes("Something went wrong on this page")) found.push("the page crashed");
-  if (text.trim().length < 40) found.push("the page is almost empty");
+  if (text.trim().length < LEAST_TEXT) found.push("the page is almost empty");
   return found.map((problem) => `${path}: ${problem}`);
 }
 

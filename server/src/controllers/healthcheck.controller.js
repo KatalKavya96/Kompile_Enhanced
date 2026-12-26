@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { asyncHandler } from "../utils/async-handler.js";
 import { ApiResponse } from "../utils/api-response.js";
+import { nightlySyncState } from "../jobs/profileSync.job.js";
 
 // Liveness: the process is up.
 const healthcheck = asyncHandler(async (req, res) => {
@@ -25,6 +26,13 @@ export const readiness = asyncHandler(async (req, res) => {
     }
   }
   res.status(db ? 200 : 503).json(new ApiResponse(db ? 200 : 503, { db }, db ? "Ready" : "Database unavailable"));
+});
+
+// How the nightly LeetCode update is doing, in one word. Always 200, so a failed
+// update never makes the host think the server is unhealthy.
+export const nightly = asyncHandler(async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.status(200).json(new ApiResponse(200, { state: await nightlySyncState() }));
 });
 
 export default healthcheck;
