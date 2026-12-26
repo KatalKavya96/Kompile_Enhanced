@@ -34,6 +34,7 @@ const Room = lazy(() => import("./components/workspace/room/Room.jsx"));
 const RoomSpace = lazy(() => import("./components/workspace/room/RoomSpace.jsx"));
 const Bookmarks = lazy(() => import("./components/workspace/Bookmarks.jsx"));
 const Milestones = lazy(() => import("./pages/milestones/Milestones.jsx"));
+const Scores = lazy(() => import("./pages/scores/Scores.jsx"));
 const Assignments = lazy(() => import("./pages/assignments/Assignments.jsx"));
 const AdminConsole = lazy(() => import("./pages/admin/AdminConsole.jsx"));
 const Practice = lazy(() => import("./pages/practice/Practice.jsx"));
@@ -249,6 +250,8 @@ function App() {
           <Route path="juspay-oa" element={<Assignments key="juspay-oa" section="juspay-oa" />} />
           <Route path="calendar" element={<Contest />} />
           <Route path="milestones" element={<Milestones />} />
+          <Route path="scores" element={<Scores />} />
+          <Route path="scores/:eventId" element={<Scores />} />
           <Route path="resources" element={<Practice tab="resources" />} />
           <Route path="admin" element={<AdminRoute><AdminConsole /></AdminRoute>} />
         </Route>

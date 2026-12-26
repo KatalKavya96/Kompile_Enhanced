@@ -12,7 +12,7 @@ export async function applyHeldScores(user) {
   const events = await MilestoneEvent.find({ _id: { $in: held.map((h) => h.eventId) } }).lean();
   const eventOf = new Map(events.map((e) => [String(e._id), e]));
 
-  for (const { _id, eventId, score, attendance = "present", enteredBy } of held) {
+  for (const { _id, eventId, score, attendance = "unknown", enteredBy } of held) {
     const event = eventOf.get(String(eventId));
     if (!event) continue;
     const percent = scorePercent(score, event.maxScore);

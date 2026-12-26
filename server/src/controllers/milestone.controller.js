@@ -14,6 +14,7 @@ import {
 import { earnedLevels, evaluateUserMilestones, getMilestoneLevels, studentEvents } from "../services/milestone.service.js";
 import { nextMilestone } from "../services/nextMilestone.js";
 import { scoreSections } from "../services/milestone.evaluator.js";
+import { parseAttendance } from "../config/attendance.js";
 import { applyHeldScores, scorePercent } from "../services/heldScore.service.js";
 import { eventResults } from "../services/eventResults.service.js";
 import { sectionProgress } from "../services/assignment.service.js";
@@ -46,6 +47,15 @@ export const getMyMilestones = asyncHandler(async (req, res) => {
     studentEvents(req.user._id, evaluation),
   ]);
   return res.status(200).json(new ApiResponse(200, { ...evaluation, submissions, events, progress: nextMilestone(evaluation) }, "Your milestones"));
+});
+
+// Every contest, mock and OA held, grouped for the Scores page.
+export const getMyScores = asyncHandler(async (req, res) => {
+  await applyHeldScores(req.user);
+  const { levels } = await evaluateUserMilestones(req.user);
+  const scores = scoreSections(await studentEvents(req.user._id, { levels }), levels);
+  res.set("Cache-Control", "private, no-store");
+  return res.status(200).json(new ApiResponse(200, scores, "Your scores"));
 });
 
 // For the ring in the top bar: the same numbers as above, without the lists.
@@ -254,16 +264,6 @@ export function parseScore(value) {
   return typeof value === "string" && value.trim() ? Number(value) : NaN;
 }
 
-// How a student took the contest; only "present" counts. Left out, a score
-// keeps being marked as taken at home, and only real marks end an absence. Any
-// other word is refused: guessing could count a score that shouldn't.
-const ATTENDANCE = new Set(["present", "home", "absent"]);
-function parseAttendance(value) {
-  if (value === undefined || value === null || value === "") return undefined;
-  const word = typeof value === "string" ? value.trim().toLowerCase() : "";
-  return ATTENDANCE.has(word) ? word : null;
-}
-
 // Body: { scores: [{ email | username | enrollmentNo, score, attendance? }] }. Enrollment
 // numbers are looked up on the student list. A score for a student who
 // already has one on this event replaces it, and the change is audited. A
@@ -313,7 +313,7 @@ export const recordScores = asyncHandler(async (req, res) => {
     EventScore.find({ eventId: event._id, userId: { $in: students.map((s) => s._id) } }).select("userId score attendance").lean(),
     HeldScore.find({ eventId: event._id, email: { $in: emails } }).select("email score attendance").lean(),
   ]);
-  const stored = ({ score, attendance = "present" }) => ({ score, attendance });
+  const stored = ({ score, attendance = "unknown" }) => ({ score, attendance });
   const savedScore = new Map(saved.map((s) => [String(s.userId), stored(s)]));
   const heldScore = new Map(held.map((h) => [h.email, stored(h)]));
 
@@ -328,8 +328,9 @@ export const recordScores = asyncHandler(async (req, res) => {
     }
     const [scores, id] = student ? [savedScore, String(student._id)] : [heldScore, key.email];
     const before = scores.get(id);
-    const keep = before?.attendance === "home" || (before?.attendance === "absent" && score === 0);
-    const attendance = given ?? (keep ? before.attendance : "present");
+    // Without the column a score stays as it was marked; only real marks end an absence.
+    const keep = before && (before.attendance !== "absent" || score === 0);
+    const attendance = given ?? (keep ? before.attendance : "unknown");
     if (before?.score === score && before.attendance === attendance) {
       result.unchanged += 1;
       continue;

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { CheckCircle2, Lock, XCircle } from "lucide-react";
 import Card from "../Profile/stats/Card.jsx";
 import Rows from "../Profile/stats/Rows.jsx";
@@ -41,7 +42,7 @@ function RingRow({ label, held, taken, average, highest, passMark = null, color,
 // milestone the student is working towards; later ones are locked unless they
 // already hold a score. Scores are private: the server
 // sends them only to the student and admins.
-export function MilestoneScores({ milestones, actual }) {
+export function MilestoneScores({ milestones, actual, linked = false }) {
   const [picked, setPicked] = useState(null);
   const current = milestones.find((m) => m.level === (picked ?? actual + 1)) ?? milestones.at(-1);
   if (!current) return null;
@@ -85,20 +86,33 @@ export function MilestoneScores({ milestones, actual }) {
             </div>
           ))}
         </div>
-        {events.length > 0 && <div className="border-t border-border pt-5 @2xl:border-t-0 @2xl:pt-0"><EventList events={events} /></div>}
+        {events.length > 0 && <div className="border-t border-border pt-5 @2xl:border-t-0 @2xl:pt-0"><EventList events={events} linked={linked} /></div>}
       </div>}
     </Card>
   );
 }
 
-export function OaScores({ oa }) {
+// The Juspay mock OAs, which never count towards a milestone. `linked` is for
+// the student's own card: it leads to the Scores page.
+export function OaScores({ oa, linked = false }) {
   return (
-    <Card title="OA mocks">
+    <Card
+      title="Juspay mock OAs"
+      aside={linked && oa.held > 0 && <Link to="/workspace/scores" className="text-sm font-semibold text-brand">All scores</Link>}
+    >
       {!oa.held ? <p className="text-sm text-subtle-foreground">None held yet</p> : (
-        <>
-          <RingRow {...oa} label="OA mocks" color="var(--brand)" />
-          <div className="mt-6 border-t border-border pt-5"><EventList events={oa.events} /></div>
-        </>
+        <div className="grid items-start gap-x-12 gap-y-6 @2xl:grid-cols-2">
+          <div className="flex items-center gap-7">
+            <ScoreRing label="Juspay mock OAs" average={oa.average} color="var(--brand)" events={oa.events} />
+            <Rows
+              rows={[
+                { label: "Highest", value: <Highest highest={oa.highest} passMark={null} /> },
+                { label: "Taken", value: `${oa.taken} of ${oa.held}` },
+              ]}
+            />
+          </div>
+          <div className="border-t border-border pt-5 @2xl:border-t-0 @2xl:pt-0"><EventList events={oa.events} linked={linked} /></div>
+        </div>
       )}
     </Card>
   );

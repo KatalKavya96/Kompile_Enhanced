@@ -4,7 +4,7 @@ import { Upload } from "lucide-react";
 import { listEvents, createEvent, updateEvent, deleteEvent, listEventResults, recordScores, setPassMark } from "../../api/admin.api.js";
 import { hasEnrollment, parseCsv, toScoreRows } from "../../lib/csv.js";
 import { card, input, primary, danger, ghost, errMsg } from "./ui.js";
-import { SHOW_OA_MOCKS } from "../../lib/features.js";
+import { PLACES } from "../../lib/scores";
 import Empty from "./Empty.jsx";
 import EventResult from "../../components/milestones/EventResult";
 
@@ -34,7 +34,7 @@ function NewEventForm({ levels, onCreated }) {
       <h3 className="sm:col-span-6 font-semibold">New contest or mock</h3>
       <select name="level" aria-label="What it is for" value={form.level} onChange={set} className={`${input} ${isOa ? "sm:col-span-2" : ""}`}>
         {levels.map((l) => <option key={l.level} value={l.level}>{l.name}</option>)}
-        {SHOW_OA_MOCKS && <option value="oa">OA mock, no milestone</option>}
+        <option value="oa">Juspay mock OA, no milestone</option>
       </select>
       {!isOa && (
         <select name="kind" aria-label="Contest or mock" value={form.kind} onChange={set} className={input}>
@@ -42,7 +42,7 @@ function NewEventForm({ levels, onCreated }) {
           <option value="mock">Mock</option>
         </select>
       )}
-      <input name="title" required maxLength={120} placeholder={isOa ? "Title, e.g. OA 1" : "Title, e.g. M1 contest (retest)"} value={form.title} onChange={set} className={`${input} sm:col-span-2`} />
+      <input name="title" required maxLength={120} placeholder={isOa ? "Title, e.g. Mock OA 1" : "Title, e.g. M1 contest (retest)"} value={form.title} onChange={set} className={`${input} sm:col-span-2`} />
       <input name="heldAt" type="date" title="Date, or empty until it is confirmed" value={form.heldAt} onChange={set} className={input} />
       <input name="maxScore" type="number" min="1" required value={form.maxScore} onChange={set} className={input} title="Maximum score" />
       <button disabled={saving} className={`${primary} sm:col-span-6 justify-self-start`}>{saving ? "Creating..." : "Create event"}</button>
@@ -188,7 +188,7 @@ function UploadScores({ event, onDone }) {
         <Upload size={14} /> Choose CSV
         <input type="file" accept=".csv,text/csv" className="hidden" onChange={onFile} />
       </label>
-      <p className="text-xs text-subtle-foreground">Columns: <code>email</code> (or <code>enrollment no</code> or <code>username</code>) and <code>score</code> out of {event.maxScore}. An optional <code>attendance</code> column takes Present, Home (the score is shown but doesn&apos;t count) or Absent (no score). Uploading the same file again only changes scores that differ.</p>
+      <p className="text-xs text-subtle-foreground">Columns: <code>email</code> (or <code>enrollment no</code> or <code>username</code>) and <code>score</code> out of {event.maxScore}. An optional <code>attendance</code> column takes Class (or Present), Home, NA (not known) or Absent (no score); left out, a new score shows NA. {event.kind === "oa" ? "Scores from home count here." : "A score from home is shown but doesn't count."} Uploading the same file again only changes scores that differ.</p>
       {parsed && (
         <div className="text-sm">
           <p>{parsed.ok.length} rows ready{parsed.bad.length ? `, ${parsed.bad.length} skipped (data rows ${parsed.bad.slice(0, 10).map((b) => b.rowNumber).join(", ")}${parsed.bad.length > 10 ? "..." : ""})` : ""}.</p>
@@ -209,7 +209,7 @@ function UploadScores({ event, onDone }) {
           <p>Saved {result.saved}, unchanged {result.unchanged}.</p>
           {result.held > 0 && <p>Kept for {result.held} students who haven&apos;t joined yet. Each score is added when the student signs in.</p>}
           {result.unknown.length > 0 && <p className="text-warning">Not saved, no match on the student list or a college email: {result.unknown.join(", ")}</p>}
-          {result.invalid.length > 0 && <p className="text-destructive">Invalid rows (score above {event.maxScore} or missing, or an attendance other than Present, Home or Absent): {result.invalid.length}</p>}
+          {result.invalid.length > 0 && <p className="text-destructive">Invalid rows (score above {event.maxScore} or missing, or an attendance other than Class, Present, Home, NA or Absent): {result.invalid.length}</p>}
         </div>
       )}
     </div>
@@ -233,7 +233,7 @@ function Results({ event, passMark }) {
         {passMark != null && ` · ${passed} of these ${results.length} passed`}
       </p>
       <p className="text-subtle-foreground">
-        Highest and average cover {event.kind === "oa" ? "every OA mock" : "every attempt at this level"}, except those from home.
+        Highest and average cover {event.kind === "oa" ? "every Juspay mock OA" : "every attempt at this level, except those from home"}.
         {event.heldCount > 0 && ` ${event.heldCount} haven't joined yet, so check those emails for typos.`}
       </p>
       <ul className="mt-2 max-h-96 overflow-y-auto">
@@ -242,7 +242,7 @@ function Results({ event, passMark }) {
             <span className="min-w-0 break-words">
               {r.name && <span className="block">{r.name}</span>}
               <span className={r.name ? "text-xs text-subtle-foreground" : ""}>{r.email}{r.enrollmentNo && ` · ${r.enrollmentNo}`}</span>
-              <span className="block text-xs text-subtle-foreground">{r.attendance === "absent" ? "Absent" : `${r.score} / ${event.maxScore} here`}{r.attendance === "home" && ", at home, doesn't count"}{r.joined ? "" : " · not joined yet"}</span>
+              <span className="block text-xs text-subtle-foreground">{r.attendance === "absent" ? "Absent" : `${r.score} / ${event.maxScore} here · ${PLACES[r.attendance]}${r.attendance === "home" && event.kind !== "oa" ? ", doesn't count" : ""}`}{r.joined ? "" : " · not joined yet"}</span>
             </span>
             {passMark != null
               ? <EventResult passMark={passMark} highest={r.highest} average={r.average} />
@@ -284,7 +284,7 @@ function NewtonScores() {
           <div className="flex flex-wrap justify-between items-center gap-2">
             <div>
               <p className="font-semibold">{ev.title}</p>
-              <p className="text-xs text-subtle-foreground">{ev.kind === "oa" ? "OA mock" : `Milestone ${ev.level} · ${ev.kind}`} · {ev.heldAt ? new Date(ev.heldAt).toLocaleDateString() : "date to be confirmed"} · out of {ev.maxScore} · {ev.resultsFinal ? "all results in" : "more results to come"}</p>
+              <p className="text-xs text-subtle-foreground">{ev.kind === "oa" ? "Juspay mock OA" : `Milestone ${ev.level} · ${ev.kind}`} · {ev.heldAt ? new Date(ev.heldAt).toLocaleDateString() : "date to be confirmed"} · out of {ev.maxScore} · {ev.resultsFinal ? "all results in" : "more results to come"}</p>
               <p className="mt-1 text-sm font-semibold">{passMarkOf(ev) == null ? `Doesn't count towards ${ev.kind === "oa" ? "any milestone" : `Milestone ${ev.level}`}` : `Pass mark ${passMarkOf(ev)}%`}</p>
             </div>
             <div className="flex flex-wrap gap-2">

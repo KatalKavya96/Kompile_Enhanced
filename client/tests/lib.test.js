@@ -8,6 +8,7 @@ import { indiaDay, indiaIso, indiaTime } from "../src/lib/indiaTime.js";
 import { driveIsOver, markOpenedToday, openedToday } from "../src/lib/juspay.js";
 import { SHOW_AFTER_MS, isBarDue, markFollowed, markShown } from "../src/lib/linkedin.js";
 import { formatTask } from "../src/lib/nextMilestone.js";
+import { changeSince, heldLine, latestScored, marksShort, percentOf, scoreGroups, statusLabel } from "../src/lib/scores.js";
 import { endsChecking, isVerified, needsVerification, nextCheckIn } from "../src/lib/verification.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -188,5 +189,51 @@ describe("waiting for a submission on LeetCode", () => {
     const verified = { platform_data: { leetcode: { isVerified: true } } };
     expect(isVerified({ ...verified, email: "a@x.in" })).toBe(true);
     expect(isVerified({ ...verified, email: "" })).toBe(false);
+  });
+});
+
+describe("the Scores page", () => {
+  const event = (kind, score, heldAt, extra) => ({ _id: `${kind}-${heldAt}`, kind, score, maxScore: 60, heldAt, ...extra });
+  const contest = event("contest", 42, "2026-12-01");
+  const oa = event("oa", null, "2026-12-12", { status: "absent" });
+  const kinds = [{ kind: "contest", passMark: 70, average: 70 }];
+
+  it("groups by milestone, leaves out empty ones and gives each score its own pass mark", () => {
+    const groups = scoreGroups({
+      milestones: [{ level: 1, name: "Milestone 1", kinds, events: [contest] }, { level: 2, name: "Milestone 2", kinds: [], events: [] }],
+      oa: { held: 1, taken: 0, average: null, events: [oa] },
+    });
+    expect(groups.map((g) => g.id)).toEqual(["m1", "oa"]);
+    expect(groups[0].events[0]).toMatchObject({ about: "Milestone 1 contest", summary: { passMark: 70 } });
+    expect(groups[1].events[0]).toMatchObject({ about: "Juspay mock OA", summary: { passMark: null, held: 1 } });
+  });
+
+  it("says how many marks a pass was missed by, only for scores that count", () => {
+    const short = (score, maxScore, passMark, status = "scored") => marksShort({ score, maxScore, status, summary: { passMark } });
+    expect([short(62, 100, 70), short(70, 100, 70), short(69.5, 100, 70), short(7, 10, 70), short(50, 60, 85)]).toEqual([8, 0, 1, 0, 1]);
+    expect([short(62, 100, 70, "at_home"), short(null, 100, 70, "absent"), short(30, 60, null)]).toEqual([null, null, null]);
+  });
+
+  it("compares with the last attempt that counts, so an absence is never a drop", () => {
+    const attempt = (kind, score, status = "scored") => ({ kind, score, maxScore: 100, status });
+    const first = attempt("contest", 40);
+    const latest = attempt("contest", 62);
+    const missed = attempt("contest", null, "absent");
+    const home = attempt("contest", 90, "at_home");
+    const events = [first, missed, home, attempt("mock", 95), latest];
+    expect(changeSince(latest, events)).toEqual({ points: 22, from: first });
+    expect([first, missed, home].map((e) => changeSince(e, events))).toEqual([null, null, null]);
+  });
+
+  it("says where a score was taken, and NA when nobody knows", () => {
+    const line = (status, attendance) => heldLine({ status, attendance, heldAt: "2026-12-12" });
+    expect([line("scored", "present"), line("scored", "home"), line("scored", "unknown"), line("pending", null)])
+      .toEqual(["12 Dec 2026 · Class", "12 Dec 2026 · Home", "12 Dec 2026 · NA", "12 Dec 2026"]);
+  });
+
+  it("opens the latest one with a score, and never reads an absence as 0%", () => {
+    expect(latestScored([contest, event("contest", 10, null), oa])).toBe(contest);
+    expect(latestScored([oa])).toBe(oa);
+    expect([percentOf(contest), percentOf(oa), statusLabel(oa)]).toEqual([70, null, "Absent"]);
   });
 });

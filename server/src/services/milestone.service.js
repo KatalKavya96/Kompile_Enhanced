@@ -8,7 +8,6 @@ import {
   EventScore,
   MilestoneEvent,
   MilestoneAward,
-  NOT_COUNTED,
 } from "../models/milestone.models.js";
 import { DEFAULT_MILESTONE_LEVELS } from "../config/milestoneDefaults.js";
 import { badgeRank } from "../config/contestBadges.js";
@@ -75,7 +74,7 @@ async function sheetProgress(userIds, slugs) {
 // attempts from home are left out.
 async function eventPercents(userIds) {
   const rows = await EventScore.aggregate([
-    { $match: { userId: { $in: userIds }, attendance: { $nin: NOT_COUNTED } } },
+    { $match: { userId: { $in: userIds }, attendance: { $nin: ["home", "absent"] } } },
     { $group: { _id: { userId: "$userId", level: "$level", kind: "$kind" }, best: { $max: "$percent" }, average: { $avg: "$percent" }, attempts: { $sum: 1 } } },
   ]);
   const byUser = new Map();
@@ -173,7 +172,8 @@ export async function studentEvents(userId, evaluation) {
   // MongoDB sorts a missing date first; an unconfirmed one belongs last.
   events.sort((a, b) => a.level - b.level || !a.heldAt - !b.heldAt);
   return describeEvents(events.map((e) => {
-    const { score = null, attendance = null } = scoreOf.get(String(e._id)) ?? {};
+    const row = scoreOf.get(String(e._id));
+    const { score, attendance } = row ? { attendance: "unknown", ...row } : { score: null, attendance: null };
     return { ...e, score: attendance === "absent" ? null : score, attendance };
   }), evaluation.levels);
 }

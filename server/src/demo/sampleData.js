@@ -11,6 +11,7 @@ import { SheetQuestion } from "../models/sheetQuestion.models.js";
 import { AssignmentProgress } from "../models/assignmentProgress.models.js";
 import { UserSheetProgress } from "../models/userSheetProgress.models.js";
 import { evaluateUserMilestones, getMilestoneLevels } from "../services/milestone.service.js";
+import { scorePercent } from "../services/heldScore.service.js";
 import { requiredKeys } from "../config/assignments.js";
 import { recomputeUserStats } from "../services/userStats.service.js";
 
@@ -142,8 +143,8 @@ export async function addSampleStudents() {
     const retest = await MilestoneEvent.create({
       level: 1, kind: "contest", title: "M1 contest 2 (sample)", heldAt: new Date(today() - 5 * DAY), maxScore: 100, createdBy: admin._id,
     });
-    const oaMocks = await MilestoneEvent.create([1, 2].map((n) => ({
-      kind: "oa", title: `OA ${n} (sample)`, heldAt: new Date(today() - (12 - 4 * n) * DAY), maxScore: 100, createdBy: admin._id,
+    const oaMocks = await MilestoneEvent.create([60, 60, 80].map((maxScore, i) => ({
+      kind: "oa", title: `Mock OA ${i + 1} (sample)`, heldAt: new Date(today() - (9 - 3 * i) * DAY), resultsFinal: true, maxScore, createdBy: admin._id,
     })));
 
     for (const [name, group, questions, peak, idle, score, awarded] of STUDENTS) {
@@ -158,13 +159,19 @@ export async function addSampleStudents() {
       await recomputeUserStats(user._id);
       await RosterEntry.create({ email: user.email, fullname: name, group, graduationYear: 2028, enrollmentNo: `99990100${String(STUDENTS.findIndex(([n]) => n === name) + 1).padStart(2, "0")}` });
       if (score !== null) {
-        await EventScore.create({ eventId: contest._id, userId: user._id, level: 1, kind: "contest", score, percent: score, enteredBy: admin._id });
+        await EventScore.create({ eventId: contest._id, userId: user._id, level: 1, kind: "contest", score, percent: score, attendance: "present", enteredBy: admin._id });
       }
       if (score) {
         const second = Math.max(0, score - 25);
         await EventScore.create({ eventId: retest._id, userId: user._id, level: 1, kind: "contest", score: second, percent: second, enteredBy: admin._id });
-        const oaScore = Math.round(score * 0.8);
-        await EventScore.create({ eventId: oaMocks[0]._id, userId: user._id, kind: "oa", score: oaScore, percent: oaScore, enteredBy: admin._id });
+        // Everyone takes the first in class, misses the second and takes the third at home.
+        for (const [i, percent] of [score - 12, 0, score - 7].entries()) {
+          const oaScore = Math.round((percent / 100) * oaMocks[i].maxScore);
+          await EventScore.create({
+            eventId: oaMocks[i]._id, userId: user._id, kind: "oa", score: oaScore, percent: scorePercent(oaScore, oaMocks[i].maxScore),
+            attendance: ["present", "absent", "home"][i], enteredBy: admin._id,
+          });
+        }
       }
       if (awarded) {
         const status = awarded === "pending" ? "pending" : "approved";

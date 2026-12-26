@@ -14,6 +14,7 @@ import {
   BookOpenCheck,
   ClipboardList,
   Target,
+  Gauge,
 } from "lucide-react";
 import GoldRing from "../../components/juspay/GoldRing";
 import { JUSPAY_PATH, driveIsOver, markOpenedToday, openedToday } from "../../lib/juspay";
@@ -31,7 +32,11 @@ const linkCls = ({ isActive }) =>
 // all of them and on the pages inside them.
 const PRACTICE_PATH = /^\/workspace\/(sheets|company-kit|resources|bookmarks)(\/|$)/;
 const itemCls = (to, pathname) => ({ isActive }) =>
-  linkCls({ isActive: isActive || (to === "/workspace/sheets" && PRACTICE_PATH.test(pathname)) });
+  linkCls({
+    isActive: isActive
+      || (to === "/workspace/sheets" && PRACTICE_PATH.test(pathname))
+      || (to === "/workspace/scores" && pathname.startsWith("/workspace/scores/")),
+  });
 
 // Golden until the Juspay drive is over.
 function JuspayRing({ to, moving, surface, children }) {
@@ -61,6 +66,7 @@ export default function WorkspaceSidebar({ collapsed, setCollapsed }) {
     { icon: ClipboardList, label: "Assignments", to: "/workspace/assignments" },
     { icon: CalendarDays, label: "Calendar", to: "/workspace/calendar" },
     { icon: Award, label: "Milestones", to: "/workspace/milestones" },
+    { icon: Gauge, label: "Scores", to: "/workspace/scores" },
     { icon: BookOpenCheck, label: "Practice", to: "/workspace/sheets" },
     { icon: Users, label: "Leaderboard", to: "/workspace/community" },
     ...(user?.role === "admin" ? [{ icon: ShieldCheck, label: "Admin", to: "/workspace/admin" }] : []),
