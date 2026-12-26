@@ -98,7 +98,7 @@ export function reasonsToAsk(folder, before, after) {
 async function published(name, fetch) {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      const res = await fetch(REGISTRY + name.replace("/", "%2f"), { signal: AbortSignal.timeout(30_000) });
+      const res = await fetch(REGISTRY + encodeURIComponent(name), { signal: AbortSignal.timeout(30_000) });
       if (res.ok) return await res.json();
       if (res.status === 404) return null;
       throw new Error(`npm's registry answered ${res.status} for ${name}`);
