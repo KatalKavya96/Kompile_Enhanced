@@ -5,6 +5,7 @@ import Tabs from "../../components/Tabs";
 import ReviewQueue from "./ReviewQueue.jsx";
 import NewtonScores from "./NewtonScores.jsx";
 import Students from "./Students.jsx";
+import BatchReport from "./BatchReport.jsx";
 import DropOff from "./DropOff.jsx";
 import NeedsHelp from "./NeedsHelp.jsx";
 import AssignmentProgress from "./AssignmentProgress.jsx";
@@ -15,6 +16,7 @@ import { card } from "./ui.js";
 
 const TABS = [
   { id: "reviews", label: "Reviews" },
+  { id: "report", label: "Report" },
   { id: "scores", label: "Newton scores" },
   { id: "students", label: "Students" },
   { id: "dropoff", label: "Drop-off" },
@@ -61,6 +63,7 @@ function AdminConsole() {
         tabs={TABS.map((t) => (t.id === "reviews" && overview?.pendingReviews ? { ...t, label: `${t.label} (${overview.pendingReviews})` } : t))}
       />
       {tab === "reviews" && <ReviewQueue onChanged={loadOverview} />}
+      {tab === "report" && <BatchReport />}
       {tab === "scores" && <NewtonScores />}
       {tab === "students" && <Students onOverviewChanged={loadOverview} />}
       {tab === "dropoff" && <DropOff onOverviewChanged={loadOverview} />}

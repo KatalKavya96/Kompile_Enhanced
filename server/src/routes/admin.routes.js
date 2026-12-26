@@ -15,6 +15,7 @@ import {
   removeFromRoster,
   getSystemChecks,
 } from "../controllers/admin.controller.js";
+import { downloadReportPdf, downloadReportSheet, getReport } from "../controllers/report.controller.js";
 import { getAssignmentReport } from "../controllers/assignment.controller.js";
 import {
   createAnnouncement,
@@ -37,6 +38,9 @@ router.get("/students/needs-help", listNeedsHelp);
 router.get("/students/drop-off", getDropOff);
 router.get("/students/:id", getStudent);
 router.put("/students/:id/leetcode", setStudentLeetcode);
+router.get("/report", getReport);
+router.get("/report.pdf", downloadReportPdf);
+router.get("/report.xlsx", downloadReportSheet);
 router.get("/assignments", getAssignmentReport);
 router.route("/announcements").get(listAllAnnouncements).post(createAnnouncement);
 router.route("/announcements/:id").patch(updateAnnouncement).delete(deleteAnnouncement);

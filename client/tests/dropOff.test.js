@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dropOffLists, dropOffSteps } from "../src/lib/dropOff.js";
+import { dropOffLists } from "../src/lib/dropOff.js";
 
 const stage = { id: "1:contest", level: 1, kind: "contest", passMark: 70, from: 10, sat: 6, passed: 2 };
 const person = (name, stop, home = [], unknown = []) => ({ name, email: `${name}@x`, enrollmentNo: "", group: "", stop: stop && { stage: "1:contest", ...stop }, home, unknown });
@@ -9,10 +9,6 @@ const far = person("far", { step: "pass", reason: "tried", best: 0, attempts: [{
 const oaOnly = person("oa", null, [{ eventId: "o1", title: "OA 1", score: 40, maxScore: 50 }]);
 
 describe("the drop-off page", () => {
-  it("counts what each step lost", () => {
-    expect(dropOffSteps({ total: 10, stages: [stage] }).map((s) => [s.count, s.lost])).toEqual([[10, 0], [6, 4], [2, 4]]);
-  });
-
   it("lists the closest to passing first, with what happened each time", () => {
     const [sit, pass] = dropOffLists({ stages: [stage], students: [far, near, oaOnly] });
     expect(sit.students).toEqual([]);

@@ -6,7 +6,7 @@ import { getMilestoneLevels } from "./milestone.service.js";
 import { scorePercent } from "./heldScore.service.js";
 
 // Null without a result. One from before attendance was recorded has none.
-const placeOf = (result) => (result ? result.attendance ?? "unknown" : null);
+export const placeOf = (result) => (result ? result.attendance ?? "unknown" : null);
 
 const best = (attempts) => attempts.reduce((max, a) => (max === null || a.percent > max ? a.percent : max), null);
 
@@ -96,9 +96,22 @@ export function followBatch({ levels, events, students }) {
   return { total: students.length, stages, stops };
 }
 
+export const stageName = ({ level, kind }) => `M${level} ${kind}`;
+
+// { id, label, count, from, lost, lostText }, starting with everyone.
+export function stepsOf({ total, stages }) {
+  return [
+    { id: "all", label: "All students", count: total, from: total, lost: 0 },
+    ...stages.flatMap((s) => [
+      { id: `${s.id}:sit`, label: `Sat the ${stageName(s)}`, count: s.sat, from: s.from, lost: s.from - s.sat, lostText: `never sat the ${stageName(s)} in class` },
+      { id: `${s.id}:pass`, label: `Passed the ${stageName(s)}`, count: s.passed, from: s.sat, lost: s.sat - s.passed, lostText: `sat the ${stageName(s)} but didn't pass` },
+    ]),
+  ];
+}
+
 // Everyone on the student list, plus anyone else with a result. Most haven't
 // signed in yet, so their results come from the held scores.
-export async function batchDropOff() {
+export async function loadBatch() {
   const [levels, allEvents, scores, held, roster] = await Promise.all([
     getMilestoneLevels(),
     MilestoneEvent.find().select("level kind title heldAt maxScore resultsFinal").sort({ heldAt: 1, createdAt: 1 }).lean(),
@@ -108,7 +121,7 @@ export async function batchDropOff() {
   ]);
   const users = await User.find({
     $or: [{ email: { $in: roster.map((r) => r.email) } }, { _id: { $in: scores.map((s) => s.userId) } }],
-  }).select("email username fullname education.graduationYear").lean();
+  }).select("email username fullname education.graduationYear connectedPlatforms").lean();
   const awards = await MilestoneAward.find({ userId: { $in: users.map((u) => u._id) } }).select("userId level").lean();
 
   // MongoDB sorts a missing date first; an unconfirmed one belongs last.
@@ -119,7 +132,7 @@ export async function batchDropOff() {
   const people = new Map();
   const person = (email) => {
     if (!people.has(email)) {
-      people.set(email, { key: email, email, userId: null, name: "", enrollmentNo: "", group: "", graduationYear: null, awarded: new Set(), results: new Map() });
+      people.set(email, { key: email, email, userId: null, leetcode: null, name: "", enrollmentNo: "", group: "", graduationYear: null, awarded: new Set(), results: new Map() });
     }
     return people.get(email);
   };
@@ -129,6 +142,7 @@ export async function batchDropOff() {
   for (const u of users) {
     const p = person(u.email);
     p.userId = u._id;
+    p.leetcode = u.connectedPlatforms?.find((c) => c.platform === "leetcode") ?? null;
     p.name = u.fullname || p.name || u.username;
     p.graduationYear = u.education?.graduationYear ?? p.graduationYear;
   }
@@ -148,8 +162,11 @@ export async function batchDropOff() {
 
   const events = allEvents.filter((e) => withResults.has(String(e._id)));
   const students = [...people.values()];
-  const { total, stages, stops } = followBatch({ levels, events, students });
+  return { levels, events, students, ...followBatch({ levels, events, students }) };
+}
 
+export async function batchDropOff() {
+  const { events, students, total, stages, stops } = await loadBatch();
   const rows = students.flatMap(({ email, userId, name, enrollmentNo, group, graduationYear, results }) => {
     // Every kind, OA mocks included, whatever the student has passed since.
     const taken = (place) => events.flatMap((e) => {
@@ -161,5 +178,5 @@ export async function batchDropOff() {
     const stop = stops.get(email) ?? null;
     return stop || home.length || unknown.length ? [{ email, userId, name, enrollmentNo, group, graduationYear, stop, home, unknown }] : [];
   });
-  return { total, joined: students.filter((s) => s.userId).length, stages, students: rows };
+  return { total, joined: students.filter((s) => s.userId).length, steps: stepsOf({ total, stages }), stages, students: rows };
 }
