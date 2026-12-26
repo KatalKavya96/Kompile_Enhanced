@@ -70,6 +70,10 @@ This repository is public, and git keeps old versions of deleted files. So `npm 
 - The check can't read pictures. Look at every new image yourself before committing it.
 - If a safe file is refused, add it to `ALLOWED` in `scripts/private-files.mjs`. Don't use `git commit --no-verify`, which skips the check.
 
+## Package security updates
+
+Dependabot opens a pull request when a package has a published security problem and a fix exists. Small fixes for `client` and `server` arrive together in one; a fix that needs a new major version gets its own. Nothing merges by itself, because merging to `main` deploys the site. Merge one only when every check is green, and don't run `npm audit fix --force`, which installs breaking versions without asking. The settings are in `.github/dependabot.yml`.
+
 ## Getting started
 
 Use Node.js 22.12 or later, npm, and a local or hosted MongoDB instance.

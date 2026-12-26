@@ -1,0 +1,26 @@
+# Dependabot opens a pull request when a package this site uses has a published
+# security problem and a fixed version exists. It never merges: merging to main
+# deploys the site. It needs "Dependabot alerts" and "Dependabot security
+# updates" switched on in Settings > Advanced Security.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /client
+      - /server
+    # Required by GitHub, but it only times routine updates, which are off below.
+    schedule:
+      interval: monthly
+    # 0 turns off routine updates. Security updates ignore this limit.
+    open-pull-requests-limit: 0
+    groups:
+      # Small fixes for both folders share one pull request. A fix that needs a
+      # new major version can break things, so it gets its own.
+      security-fixes:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # Version 6 dropped the font format that the PDF report embeds.
+      - dependency-name: "@fontsource/mona-sans"
+        versions: [">=6"]
