@@ -70,9 +70,29 @@ This repository is public, and git keeps old versions of deleted files. So `npm 
 - The check can't read pictures. Look at every new image yourself before committing it.
 - If a safe file is refused, add it to `ALLOWED` in `scripts/private-files.mjs`. Don't use `git commit --no-verify`, which skips the check.
 
+## Merging to main
+
+Merging to `main` puts the change live for students. Green checks only prove what someone thought to test, so a person still reads every change that students can feel.
+
+| Change | Who merges |
+|---|---|
+| Dependabot's small security fixes for development tools that never run on or build the live site | Merges by itself when green |
+| Everything else | Read it, press **Enable auto-merge** once, and GitHub merges it when green |
+
+Read these line by line, even when every check is green: sign-in, marks, who can see what, the database, packages the live site runs, and anything in `.github` or `scripts`, because a change there can weaken the checks that judge it.
+
+What a pull request must pass:
+
+- `private-files`: no marks, student data, passwords or keys.
+- `packages`: no added package with a known high-severity flaw, none published in the last 3 days, and none that differs from npm's own copy.
+- `code-scan`: GitHub's scan for security mistakes. Findings are under Security, then Code scanning. If one is wrong, dismiss it there with a reason.
+- `client`, `server`, `release`: the tests, the build, and the whole site started as Render starts it.
+
+The rules GitHub enforces are in `.github/rulesets/protect-main.json`. GitHub doesn't read that file by itself: after a change, import it under Settings, Rules, Rulesets, and delete the old one. In an emergency an admin can set the ruleset to Disabled, merge, and set it back to Active.
+
 ## Package security updates
 
-Dependabot opens a pull request when a package has a published security problem and a fix exists. Small fixes for `client` and `server` arrive together in one; a fix that needs a new major version gets its own. Nothing merges by itself, because merging to `main` deploys the site. Merge one only when every check is green, and don't run `npm audit fix --force`, which installs breaking versions without asking. The settings are in `.github/dependabot.yml`.
+Dependabot opens a pull request when a package has a published security problem and a fix exists. Fixes for development tools arrive apart from the rest, and a fix that needs a new major version gets its own. When one can't merge by itself, a comment on it says why. Its own fixes may be younger than 3 days, because the version you have is known to be unsafe: you choose between waiting and merging. Don't run `npm audit fix --force`, which installs breaking versions without asking. The settings are in `.github/dependabot.yml`, and the rules for merging in `scripts/auto-merge.mjs`.
 
 ## Getting started
 
