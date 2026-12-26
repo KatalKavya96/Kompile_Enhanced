@@ -1,3 +1,4 @@
+import { counts } from "../config/attendance.js";
 import { badgeName, badgeRank } from "../config/contestBadges.js";
 
 // Pure milestone rules: no database, so every rule is unit-tested.
@@ -98,12 +99,12 @@ export function evaluateMilestones(input) {
 // Groups a student's events, as described below, for the profile: one section
 // per milestone and one for OA mocks. `held` counts every event held; the
 // average covers only the ones with a score, because NA is never a zero, and
-// leaves out attempts from home, which don't count. A
+// leaves out milestone attempts from home, which don't count. A
 // milestone lists each kind it asks for or has held; passMark is null when the
 // kind isn't a requirement. `levels` is the evaluation from evaluateMilestones.
 export function scoreSections(events, levels) {
   const summary = (rows) => {
-    const percents = rows.filter((e) => e.score != null && e.attendance !== "home").map((e) => (e.score / e.maxScore) * 100);
+    const percents = rows.filter((e) => e.score != null && counts(e)).map((e) => (e.score / e.maxScore) * 100);
     const average = percents.length ? percents.reduce((sum, p) => sum + p, 0) / percents.length : null;
     const round = (p) => (p == null ? null : Math.round(p * 100) / 100);
     return { held: rows.length, taken: percents.length, average: round(average), highest: percents.length ? round(Math.max(...percents)) : null };
@@ -151,7 +152,7 @@ export function describeEvents(events, levels) {
 
   return events.map((event) => {
     if (event.attendance === "absent") return { ...event, status: "absent" };
-    if (event.score != null) return { ...event, status: event.attendance === "home" ? "at_home" : "scored" };
+    if (event.score != null) return { ...event, status: counts(event) ? "scored" : "at_home" };
     return { ...event, ...(eligibility(event.level) ?? { status: event.resultsFinal ? "missing" : "pending" }) };
   });
 }

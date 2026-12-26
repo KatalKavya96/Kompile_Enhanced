@@ -361,7 +361,7 @@ describe("scores for students who haven't joined", () => {
     expect((await upload(aAgent, eventId, [{ email, score: 40 }])).body.data).toMatchObject({ held: 0, unchanged: 1 });
     expect((await aAgent.get("/api/v1/admin/milestones/events")).body.data.events[0].heldCount).toBe(1);
     expect((await aAgent.get(`/api/v1/admin/milestones/events/${eventId}/results`)).body.data.results).toEqual([
-      { email, enrollmentNo: null, name: "", joined: false, score: 40, attendance: "present", highest: 80, average: 80, attempts: 1 },
+      { email, enrollmentNo: null, name: "", joined: false, score: 40, attendance: "unknown", highest: 80, average: 80, attempts: 1 },
     ]);
 
     const s = await createUser({ email });
@@ -389,6 +389,32 @@ describe("scores for students who haven't joined", () => {
       { email, enrollmentNo: "9999010001", name: "Later", joined: false, highest: 80 },
       { email: s.email, enrollmentNo: "9999010002", joined: true, highest: 60 },
     ]);
+  });
+
+  it("say where they were taken, and count from home only in an OA", async () => {
+    const aAgent = await loginAs(app, await admin());
+    const s = await student();
+    const sAgent = await loginAs(app, s);
+    const events = "/api/v1/admin/milestones/events";
+    const taken = {};
+    for (const [title, attendance] of [["OA 1", "Class"], ["OA 2", "Home"], ["OA 3", "NA"], ["OA 4", undefined], ["OA 5", "Absent"]]) {
+      const { event } = (await aAgent.post(events).send({ kind: "oa", title, heldAt: "2026-12-01", maxScore: 60 })).body.data;
+      await upload(aAgent, event._id, [{ email: s.email, score: attendance === "Absent" ? "" : 30, attendance }]);
+      taken[title] = event._id;
+    }
+    // A corrected score keeps where it was taken.
+    await upload(aAgent, taken["OA 2"], [{ email: s.email, score: 60 }]);
+    // One saved before attendance existed doesn't claim to be from class.
+    await EventScore.collection.updateOne({ kind: "oa", attendance: "present" }, { $unset: { attendance: "" } });
+
+    const { oa } = (await sAgent.get("/api/v1/milestones/me/scores")).body.data;
+    const of = (title) => oa.events.find((e) => e.title === title);
+    expect(["OA 1", "OA 2", "OA 3", "OA 4", "OA 5"].map((t) => [of(t).status, of(t).attendance])).toEqual([
+      ["scored", "unknown"], ["scored", "home"], ["scored", "unknown"], ["scored", "unknown"], ["absent", "absent"],
+    ]);
+    expect(oa).toMatchObject({ held: 5, taken: 4, highest: 100, average: 62.5 });
+    const { results } = (await aAgent.get(`${events}/${taken["OA 2"]}/results`)).body.data;
+    expect(results).toMatchObject([{ attendance: "home", highest: 100, average: 62.5 }]);
   });
 
   it("don't count when taken at home, or when the student was absent", async () => {

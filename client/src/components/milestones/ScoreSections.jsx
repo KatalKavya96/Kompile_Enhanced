@@ -107,7 +107,7 @@ export function OaScores({ oa, linked = false }) {
             <Rows
               rows={[
                 { label: "Highest", value: <Highest highest={oa.highest} passMark={null} /> },
-                { label: "Attended", value: `${oa.taken} of ${oa.held}` },
+                { label: "Taken", value: `${oa.taken} of ${oa.held}` },
               ]}
             />
           </div>

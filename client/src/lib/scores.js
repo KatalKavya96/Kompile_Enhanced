@@ -4,8 +4,11 @@ const LABELS = {
   missing: "No score recorded",
   not_eligible: "Not eligible",
   absent: "Absent",
-  at_home: "Taken at home, doesn't count",
+  at_home: "Home, doesn't count",
 };
+
+// Where a score came from. NA: the results don't say.
+export const PLACES = { present: "Class", home: "Home", unknown: "NA", absent: "Absent" };
 
 export const statusLabel = ({ status, waitingFor }) =>
   status === "not_eligible_yet"
@@ -14,6 +17,9 @@ export const statusLabel = ({ status, waitingFor }) =>
 
 export const heldOn = (date) =>
   date ? new Date(date).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "Date to be confirmed";
+
+// What goes under a title: the date and, for a score, where it was taken.
+export const heldLine = (event) => [heldOn(event.heldAt), event.status === "scored" && PLACES[event.attendance]].filter(Boolean).join(" · ");
 
 export const scorePath = (id) => `/workspace/scores/${id}`;
 

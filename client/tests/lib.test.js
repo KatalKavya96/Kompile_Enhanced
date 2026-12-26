@@ -8,7 +8,7 @@ import { indiaDay, indiaIso, indiaTime } from "../src/lib/indiaTime.js";
 import { driveIsOver, markOpenedToday, openedToday } from "../src/lib/juspay.js";
 import { SHOW_AFTER_MS, isBarDue, markFollowed, markShown } from "../src/lib/linkedin.js";
 import { formatTask } from "../src/lib/nextMilestone.js";
-import { changeSince, latestScored, marksShort, percentOf, scoreGroups, statusLabel } from "../src/lib/scores.js";
+import { changeSince, heldLine, latestScored, marksShort, percentOf, scoreGroups, statusLabel } from "../src/lib/scores.js";
 import { endsChecking, isVerified, needsVerification, nextCheckIn } from "../src/lib/verification.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -223,6 +223,12 @@ describe("the Scores page", () => {
     const events = [first, missed, home, attempt("mock", 95), latest];
     expect(changeSince(latest, events)).toEqual({ points: 22, from: first });
     expect([first, missed, home].map((e) => changeSince(e, events))).toEqual([null, null, null]);
+  });
+
+  it("says where a score was taken, and NA when nobody knows", () => {
+    const line = (status, attendance) => heldLine({ status, attendance, heldAt: "2026-12-12" });
+    expect([line("scored", "present"), line("scored", "home"), line("scored", "unknown"), line("pending", null)])
+      .toEqual(["12 Dec 2026 · Class", "12 Dec 2026 · Home", "12 Dec 2026 · NA", "12 Dec 2026"]);
   });
 
   it("opens the latest one with a score, and never reads an absence as 0%", () => {

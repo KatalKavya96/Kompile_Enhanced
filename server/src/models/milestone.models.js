@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import { ATTENDANCE } from "../config/attendance.js";
 import { CONTEST_BADGES } from "../config/contestBadges.js";
 
 // ---- Levels -------------------------------------------------------------
@@ -58,13 +59,8 @@ const milestoneEventSchema = new Schema(
 milestoneEventSchema.index({ level: 1, kind: 1, heldAt: -1 });
 export const MilestoneEvent = mongoose.model("MilestoneEvent", milestoneEventSchema);
 
-// Only an attempt made in person counts: a score from home is shown but never
-// counts towards a pass, the highest or the average, and neither does an
-// absence, which is stored with a score of 0. Rows from before this field have
-// none and count.
-const attendance = { type: String, enum: ["present", "home", "absent"], default: "present" };
-export const NOT_COUNTED = ["home", "absent"];
-export const counts = (row) => !NOT_COUNTED.includes(row.attendance);
+// Rows from before this field have none, which reads as "unknown".
+const attendance = { type: String, enum: ATTENDANCE, default: "unknown" };
 
 // One row per student per event. A retest is a new event, and the best
 // percentage across a level's events is what counts.

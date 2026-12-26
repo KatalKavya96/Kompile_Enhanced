@@ -159,17 +159,17 @@ export async function addSampleStudents() {
       await recomputeUserStats(user._id);
       await RosterEntry.create({ email: user.email, fullname: name, group, graduationYear: 2028, enrollmentNo: `99990100${String(STUDENTS.findIndex(([n]) => n === name) + 1).padStart(2, "0")}` });
       if (score !== null) {
-        await EventScore.create({ eventId: contest._id, userId: user._id, level: 1, kind: "contest", score, percent: score, enteredBy: admin._id });
+        await EventScore.create({ eventId: contest._id, userId: user._id, level: 1, kind: "contest", score, percent: score, attendance: "present", enteredBy: admin._id });
       }
       if (score) {
         const second = Math.max(0, score - 25);
         await EventScore.create({ eventId: retest._id, userId: user._id, level: 1, kind: "contest", score: second, percent: second, enteredBy: admin._id });
-        // Everyone attends the first, misses the second and takes the third.
+        // Everyone takes the first in class, misses the second and takes the third at home.
         for (const [i, percent] of [score - 12, 0, score - 7].entries()) {
           const oaScore = Math.round((percent / 100) * oaMocks[i].maxScore);
           await EventScore.create({
             eventId: oaMocks[i]._id, userId: user._id, kind: "oa", score: oaScore, percent: scorePercent(oaScore, oaMocks[i].maxScore),
-            attendance: i === 1 ? "absent" : "present", enteredBy: admin._id,
+            attendance: ["present", "absent", "home"][i], enteredBy: admin._id,
           });
         }
       }

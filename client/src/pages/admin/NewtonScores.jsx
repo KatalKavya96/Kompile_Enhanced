@@ -4,6 +4,7 @@ import { Upload } from "lucide-react";
 import { listEvents, createEvent, updateEvent, deleteEvent, listEventResults, recordScores, setPassMark } from "../../api/admin.api.js";
 import { hasEnrollment, parseCsv, toScoreRows } from "../../lib/csv.js";
 import { card, input, primary, danger, ghost, errMsg } from "./ui.js";
+import { PLACES } from "../../lib/scores";
 import Empty from "./Empty.jsx";
 import EventResult from "../../components/milestones/EventResult";
 
@@ -187,7 +188,7 @@ function UploadScores({ event, onDone }) {
         <Upload size={14} /> Choose CSV
         <input type="file" accept=".csv,text/csv" className="hidden" onChange={onFile} />
       </label>
-      <p className="text-xs text-subtle-foreground">Columns: <code>email</code> (or <code>enrollment no</code> or <code>username</code>) and <code>score</code> out of {event.maxScore}. An optional <code>attendance</code> column takes Present, Home (the score is shown but doesn&apos;t count) or Absent (no score). Uploading the same file again only changes scores that differ.</p>
+      <p className="text-xs text-subtle-foreground">Columns: <code>email</code> (or <code>enrollment no</code> or <code>username</code>) and <code>score</code> out of {event.maxScore}. An optional <code>attendance</code> column takes Class (or Present), Home, NA (not known) or Absent (no score); left out, a new score shows NA. {event.kind === "oa" ? "Scores from home count here." : "A score from home is shown but doesn't count."} Uploading the same file again only changes scores that differ.</p>
       {parsed && (
         <div className="text-sm">
           <p>{parsed.ok.length} rows ready{parsed.bad.length ? `, ${parsed.bad.length} skipped (data rows ${parsed.bad.slice(0, 10).map((b) => b.rowNumber).join(", ")}${parsed.bad.length > 10 ? "..." : ""})` : ""}.</p>
@@ -208,7 +209,7 @@ function UploadScores({ event, onDone }) {
           <p>Saved {result.saved}, unchanged {result.unchanged}.</p>
           {result.held > 0 && <p>Kept for {result.held} students who haven&apos;t joined yet. Each score is added when the student signs in.</p>}
           {result.unknown.length > 0 && <p className="text-warning">Not saved, no match on the student list or a college email: {result.unknown.join(", ")}</p>}
-          {result.invalid.length > 0 && <p className="text-destructive">Invalid rows (score above {event.maxScore} or missing, or an attendance other than Present, Home or Absent): {result.invalid.length}</p>}
+          {result.invalid.length > 0 && <p className="text-destructive">Invalid rows (score above {event.maxScore} or missing, or an attendance other than Class, Present, Home, NA or Absent): {result.invalid.length}</p>}
         </div>
       )}
     </div>
@@ -232,7 +233,7 @@ function Results({ event, passMark }) {
         {passMark != null && ` · ${passed} of these ${results.length} passed`}
       </p>
       <p className="text-subtle-foreground">
-        Highest and average cover {event.kind === "oa" ? "every Juspay mock OA" : "every attempt at this level"}, except those from home.
+        Highest and average cover {event.kind === "oa" ? "every Juspay mock OA" : "every attempt at this level, except those from home"}.
         {event.heldCount > 0 && ` ${event.heldCount} haven't joined yet, so check those emails for typos.`}
       </p>
       <ul className="mt-2 max-h-96 overflow-y-auto">
@@ -241,7 +242,7 @@ function Results({ event, passMark }) {
             <span className="min-w-0 break-words">
               {r.name && <span className="block">{r.name}</span>}
               <span className={r.name ? "text-xs text-subtle-foreground" : ""}>{r.email}{r.enrollmentNo && ` · ${r.enrollmentNo}`}</span>
-              <span className="block text-xs text-subtle-foreground">{r.attendance === "absent" ? "Absent" : `${r.score} / ${event.maxScore} here`}{r.attendance === "home" && ", at home, doesn't count"}{r.joined ? "" : " · not joined yet"}</span>
+              <span className="block text-xs text-subtle-foreground">{r.attendance === "absent" ? "Absent" : `${r.score} / ${event.maxScore} here · ${PLACES[r.attendance]}${r.attendance === "home" && event.kind !== "oa" ? ", doesn't count" : ""}`}{r.joined ? "" : " · not joined yet"}</span>
             </span>
             {passMark != null
               ? <EventResult passMark={passMark} highest={r.highest} average={r.average} />

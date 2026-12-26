@@ -6,11 +6,10 @@ import PageHeader from "../../components/PageHeader";
 import Rows from "../../components/Profile/stats/Rows.jsx";
 import { JUSPAY_PATH } from "../../lib/juspay";
 import { milestoneColor } from "../../lib/milestoneColor";
-import { changeSince, heldOn, latestScored, marksShort, percentOf, scoreGroups, scorePath, statusLabel } from "../../lib/scores";
+import { PLACES, changeSince, heldLine, heldOn, latestScored, marksShort, percentOf, scoreGroups, scorePath, statusLabel } from "../../lib/scores";
 
 const colorOf = (level) => (level ? milestoneColor(level) : "var(--brand)");
 const shown = (percent) => (percent == null ? "NA" : `${percent}%`);
-const ATTENDANCE = { present: "Present", home: "At home", absent: "Absent" };
 
 function Entry({ event, selected }) {
   const short = marksShort(event);
@@ -23,7 +22,7 @@ function Entry({ event, selected }) {
       >
         <span className="min-w-0">
           <span className="block break-words font-medium">{event.title}</span>
-          <span className="mt-0.5 block text-xs text-subtle-foreground">{statusLabel(event) ?? heldOn(event.heldAt)}{short > 0 && ` · ${short} short`}</span>
+          <span className="mt-0.5 block text-xs text-subtle-foreground">{statusLabel(event) ?? heldLine(event)}{short > 0 && ` · ${short} short`}</span>
         </span>
         <span className="shrink-0 font-semibold">{event.score ?? "NA"}/{event.maxScore}</span>
       </Link>
@@ -90,7 +89,7 @@ function Detail({ event, change, level, previous, next }) {
           <Rows
             rows={[
               { label: "Percentage", value: shown(percent) },
-              ...(event.attendance ? [{ label: "Attendance", value: ATTENDANCE[event.attendance] }] : []),
+              ...(event.attendance ? [{ label: "Attendance", value: PLACES[event.attendance] }] : []),
             ]}
           />
         </div>
@@ -100,7 +99,7 @@ function Detail({ event, change, level, previous, next }) {
             rows={[
               { label: "Your highest", value: shown(highest) },
               { label: "Your average", value: shown(average) },
-              { label: "Attended", value: `${taken} of ${held}` },
+              { label: "Taken", value: `${taken} of ${held}` },
             ]}
           />
         </div>
