@@ -80,7 +80,7 @@ const PRIORITY_ORDER = ["direct", "variation", "practice"];
 const DUE = "2027-01-05"; // the portal sets close and the Juspay drive starts
 
 // The tabs on the Assignments page, in order. "juspay-oa" also has its own page,
-// which lists its problems. A type with no assignments says "Coming soon".
+// which lists its problems. A type with no assignments has no tab until it gets some.
 export const ASSIGNMENT_TYPES = [
   { id: "dsa-space", label: "DSA Space" },
   { id: "practice-oa", label: "Practice OA" },

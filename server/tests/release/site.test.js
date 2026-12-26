@@ -172,7 +172,7 @@ it("lets an admin use every section", async () => {
 it("keeps what a student ticks, and keeps them signed in when their token runs out", async () => {
   const { context, page, open } = await signedIn("meera.iyer");
   await open("/workspace/juspay-oa");
-  const name = await page.locator('[role="checkbox"][aria-checked="false"]').first().getAttribute("aria-label");
+  const name = await page.locator('[role="checkbox"][aria-checked="false"]:visible').first().getAttribute("aria-label");
   const problem = page.getByRole("checkbox", { name, exact: true });
   await problem.click();
   await expect.poll(() => problem.getAttribute("aria-checked")).toBe("true");
