@@ -2,6 +2,8 @@ const LABELS = {
   pending: "Score to be updated",
   missing: "No score recorded",
   not_eligible: "Not eligible",
+  absent: "Absent",
+  at_home: "Taken at home, doesn't count",
 };
 
 const label = ({ status, waitingFor }) =>

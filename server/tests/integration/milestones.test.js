@@ -361,7 +361,7 @@ describe("scores for students who haven't joined", () => {
     expect((await upload(aAgent, eventId, [{ email, score: 40 }])).body.data).toMatchObject({ held: 0, unchanged: 1 });
     expect((await aAgent.get("/api/v1/admin/milestones/events")).body.data.events[0].heldCount).toBe(1);
     expect((await aAgent.get(`/api/v1/admin/milestones/events/${eventId}/results`)).body.data.results).toEqual([
-      { email, enrollmentNo: null, name: "", joined: false, score: 40, highest: 80, average: 80, attempts: 1 },
+      { email, enrollmentNo: null, name: "", joined: false, score: 40, attendance: "present", highest: 80, average: 80, attempts: 1 },
     ]);
 
     const s = await createUser({ email });
@@ -389,6 +389,49 @@ describe("scores for students who haven't joined", () => {
       { email, enrollmentNo: "9999010001", name: "Later", joined: false, highest: 80 },
       { email: s.email, enrollmentNo: "9999010002", joined: true, highest: 60 },
     ]);
+  });
+
+  it("don't count when taken at home, or when the student was absent", async () => {
+    const aAgent = await loginAs(app, await admin());
+    const eventId = await newtonEvent(aAgent);
+    const s = await student({ questions: 160 });
+    const send = async (scores) => (await upload(aAgent, eventId, scores)).body.data;
+    await send([{ email: s.email, score: 90 }, { email, score: 95 }]);
+    const sAgent = await loginAs(app, s);
+    const me = async () => (await sAgent.get("/api/v1/milestones/me")).body.data;
+    expect((await me()).canSubmit).toBe(true);
+
+    expect(await send([{ email: s.email, score: 90, attendance: "Home" }, { email, score: 95, attendance: " home " }]))
+      .toMatchObject({ saved: 1, held: 1 });
+    // A correction without the column keeps the mark at home.
+    expect(await send([{ email: s.email, score: 92 }])).toMatchObject({ saved: 1 });
+    const now = await me();
+    expect(now).toMatchObject({ canSubmit: false, bestEventPercent: {} });
+    expect(now.events).toMatchObject([{ score: 92, status: "at_home" }]);
+    expect((await sAgent.post("/api/v1/milestones/submit")).status).toBeGreaterThanOrEqual(400);
+    const results = async () => (await aAgent.get(`/api/v1/admin/milestones/events/${eventId}/results`)).body.data.results;
+    expect((await results()).map((r) => [r.score, r.attendance, r.highest, r.average])).toEqual([[95, "home", null, null], [92, "home", null, null]]);
+
+    // The mark survives the first sign-in.
+    const later = await createUser({ email });
+    await loginAs(app, later);
+    expect(await EventScore.findOne({ userId: later._id }).lean()).toMatchObject({ score: 95, attendance: "home" });
+
+    // Marking someone absent replaces the score in place.
+    await send([{ email: "gone@nst.rishihood.edu.in", score: 0 }]);
+    expect(await send([
+      { email: s.email, score: "", attendance: "Absent" },
+      { email: "gone@nst.rishihood.edu.in", score: 0, attendance: "absent" },
+      { email: "never@nst.rishihood.edu.in", score: 0, attendance: "absent" },
+      { email, score: 95, attendance: "absent" },
+      { email, score: 80, attendance: "Not marked" },
+    ])).toMatchObject({ saved: 1, held: 2, unchanged: 0, invalid: [email, email] });
+    expect((await me()).events).toMatchObject([{ score: null, status: "absent" }]);
+    expect((await results()).map((r) => r.attendance).sort()).toEqual(["absent", "absent", "absent", "home"]);
+    expect(await send([{ email: s.email, score: 0 }])).toMatchObject({ unchanged: 1 });
+    // A mark for someone listed as absent means they were there after all.
+    await send([{ email: s.email, score: 75 }]);
+    expect(await me()).toMatchObject({ canSubmit: true, bestEventPercent: { "1:contest": 75 } });
   });
 
   it("never replace a score entered after the student joined", async () => {
