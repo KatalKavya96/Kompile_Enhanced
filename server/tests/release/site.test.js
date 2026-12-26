@@ -93,6 +93,7 @@ const STUDENT_PAGES = [
   "/workspace/assignments",
   "/workspace/calendar",
   "/workspace/milestones",
+  "/workspace/scores",
   "/workspace/sheets",
   "/workspace/sheets/leetcode-top-interview-150",
   "/workspace/company-kit",

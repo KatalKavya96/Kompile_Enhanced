@@ -145,7 +145,7 @@ Awards are permanent and can't be edited or deleted. After a student's first awa
 
 A line divides a student's profile: milestones and pod work above it, LeetCode and Codeforces stats below. The top part has one card for milestone scores. Its M1 to M5 buttons switch a ring that shows the average, with the pass mark, the highest score and how many contests or mocks were held and taken. Milestones after the one the student is working towards are locked, unless they already have a score there. Only the student and admins see scores. The profile also shows what is left for the next milestone, Juspay OA and assignment problems solved, and the enrollment number to the same people, and the milestones earned to everyone. Anyone signed in sees the student's place in their batch beside the name, in the leaderboard's order.
 
-**Scores** (`/workspace/scores`) lists every contest, mock and Juspay mock OA held, grouped by milestone, and gives each one its own address with the score, percentage, pass mark and attendance. A student sees only their own. **Juspay mock OAs** belong to no milestone and never count towards one; their marks and attendance also show as a card on the profile and on the Juspay OA page. Admins create them under Newton scores.
+**Scores** (`/workspace/scores`) lists every contest, mock and Juspay mock OA held, grouped by milestone, and gives each one its own address with the score, how far it is from the pass mark, the change since the student's last attempt that counts, and attendance. A student sees only their own. **Juspay mock OAs** belong to no milestone and never count towards one; their marks and attendance also show as a card on the profile and on the Juspay OA page. Admins create them under Newton scores.
 
 ## Assignments
 

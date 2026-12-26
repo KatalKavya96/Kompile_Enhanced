@@ -8,7 +8,7 @@ import { indiaDay, indiaIso, indiaTime } from "../src/lib/indiaTime.js";
 import { driveIsOver, markOpenedToday, openedToday } from "../src/lib/juspay.js";
 import { SHOW_AFTER_MS, isBarDue, markFollowed, markShown } from "../src/lib/linkedin.js";
 import { formatTask } from "../src/lib/nextMilestone.js";
-import { latestScored, percentOf, scoreGroups, statusLabel } from "../src/lib/scores.js";
+import { changeSince, latestScored, marksShort, percentOf, scoreGroups, statusLabel } from "../src/lib/scores.js";
 import { endsChecking, isVerified, needsVerification, nextCheckIn } from "../src/lib/verification.js";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -206,6 +206,23 @@ describe("the Scores page", () => {
     expect(groups.map((g) => g.id)).toEqual(["m1", "oa"]);
     expect(groups[0].events[0]).toMatchObject({ about: "Milestone 1 contest", summary: { passMark: 70 } });
     expect(groups[1].events[0]).toMatchObject({ about: "Juspay mock OA", summary: { passMark: null, held: 1 } });
+  });
+
+  it("says how many marks a pass was missed by, only for scores that count", () => {
+    const short = (score, maxScore, passMark, status = "scored") => marksShort({ score, maxScore, status, summary: { passMark } });
+    expect([short(62, 100, 70), short(70, 100, 70), short(69.5, 100, 70), short(7, 10, 70), short(50, 60, 85)]).toEqual([8, 0, 1, 0, 1]);
+    expect([short(62, 100, 70, "at_home"), short(null, 100, 70, "absent"), short(30, 60, null)]).toEqual([null, null, null]);
+  });
+
+  it("compares with the last attempt that counts, so an absence is never a drop", () => {
+    const attempt = (kind, score, status = "scored") => ({ kind, score, maxScore: 100, status });
+    const first = attempt("contest", 40);
+    const latest = attempt("contest", 62);
+    const missed = attempt("contest", null, "absent");
+    const home = attempt("contest", 90, "at_home");
+    const events = [first, missed, home, attempt("mock", 95), latest];
+    expect(changeSince(latest, events)).toEqual({ points: 22, from: first });
+    expect([first, missed, home].map((e) => changeSince(e, events))).toEqual([null, null, null]);
   });
 
   it("opens the latest one with a score, and never reads an absence as 0%", () => {
