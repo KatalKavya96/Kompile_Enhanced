@@ -9,7 +9,7 @@ vi.mock("../../src/services/leetcode.service.js", async (orig) => ({
 const { default: app } = await import("../../src/app.js");
 const { PlatformProfile, User } = await import("../../src/models/user.models.js");
 const { RosterEntry } = await import("../../src/models/roster.models.js");
-const { EventScore } = await import("../../src/models/milestone.models.js");
+const { EventScore, HeldScore, MilestoneEvent } = await import("../../src/models/milestone.models.js");
 const { AuditLog } = await import("../../src/models/auditLog.models.js");
 const { evaluateManyMilestones, evaluateUserMilestones } = await import("../../src/services/milestone.service.js");
 const { fetchLeetcodeOwnershipProfile } = await import("../../src/services/leetcode.service.js");
@@ -36,6 +36,7 @@ describe("student list", () => {
   it.each([
     ["put", "/roster"], ["delete", "/roster/a@b.c"], ["get", "/setup"],
     ["get", "/students/export"], ["get", "/students/not-joined"], ["get", "/students/needs-help"],
+    ["get", "/students/drop-off"],
   ])("%s %s is admin-only", async (method, path) => {
     expect((await request(app)[method](`/api/v1/admin${path}`)).status).toBe(401);
     const agent = await loginAs(app, await createUser());
@@ -114,6 +115,30 @@ describe("progress", () => {
     const users = [await student("a", { questions: 10 }), await student("b", { questions: 300 }), await student("c", { verified: false })];
     const many = await evaluateManyMilestones(users);
     for (const u of users) expect(many.get(String(u._id))).toEqual(await evaluateUserMilestones(u._id));
+  });
+});
+
+describe("where the batch drops off", () => {
+  it("joins held scores, accounts and the student list, and lists attempts from home", async () => {
+    const contest = await MilestoneEvent.create({ level: 1, kind: "contest", title: "C1", maxScore: 50, resultsFinal: true });
+    const oa = await MilestoneEvent.create({ kind: "oa", title: "OA 1", maxScore: 100 });
+    await MilestoneEvent.create({ level: 2, kind: "mock", title: "No scores yet", maxScore: 100 });
+    const joined = await createUser();
+    await RosterEntry.create([
+      { email: joined.email, fullname: "Joined", enrollmentNo: "9999010001" },
+      { email: `later@${D}`, fullname: "Later" }, { email: `silent@${D}`, fullname: "Silent" },
+    ]);
+    await EventScore.create({ eventId: contest._id, userId: joined._id, level: 1, kind: "contest", score: 40, percent: 80, attendance: "present" });
+    await EventScore.create({ eventId: oa._id, userId: joined._id, kind: "oa", score: 55, percent: 55, attendance: "home" });
+    await HeldScore.create({ eventId: contest._id, email: `later@${D}`, score: 45, attendance: "home" });
+
+    const { total, stages, students } = (await (await admin()).get("/api/v1/admin/students/drop-off")).body.data;
+    expect(total).toBe(3); // the admin isn't on the list and has no scores
+    expect(stages).toMatchObject([{ id: "1:contest", passMark: 70, from: 3, sat: 1, passed: 1, events: [{ expected: 3, present: 1, home: 1, unknown: 0, none: 1 }] }]);
+    const byName = Object.fromEntries(students.map((s) => [s.name, s]));
+    expect(byName.Joined).toMatchObject({ userId: String(joined._id), enrollmentNo: "9999010001", stop: null, home: [{ title: "OA 1", score: 55, maxScore: 100 }] });
+    expect(byName.Later).toMatchObject({ userId: null, stop: { step: "sit", reason: "home", best: 90 }, home: [{ title: "C1", score: 45, maxScore: 50 }] });
+    expect(byName.Silent).toMatchObject({ stop: { step: "sit", reason: "none", best: null }, home: [] });
   });
 });
 
