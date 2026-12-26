@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { CompanyHero } from "../../components/CompanyWiseKit/CompanyHero";
 import SheetBack from "../../components/workspace/sheetsDash/SheetBack";
@@ -50,32 +50,37 @@ export default function CompanyDashboard() {
       });
   }, [companySlug, navigate]);
 
-  // Step 2 — fetch paginated questions whenever companyId or filters change
-  const fetchQuestions = useCallback(async () => {
-    if (!companyId) return;
+  // Step 2 — fetch paginated questions whenever companyId or filters change.
+  // Typing waits a moment, and only the newest answer is shown.
+  useEffect(() => {
+    if (!companyId) return undefined;
+    let active = true;
     setLoading(true);
-    try {
-      const res = await getCompanyQuestions(companyId, {
-        difficulty: difficulty || undefined,
-        search: search || undefined,
-        sortBy,
-        page,
-        limit: 50,
-      });
-      const payload = res.data ?? {};
-      setCompany(payload.company); // updated solvedCount / percentSolved
-      setQuestions(payload.questions ?? []);
-      setPagination(payload.pagination ?? null);
-    } catch {
-      toast.error("Failed to load questions");
-    } finally {
-      setLoading(false);
-    }
+    const timer = setTimeout(async () => {
+      try {
+        const res = await getCompanyQuestions(companyId, {
+          difficulty: difficulty || undefined,
+          search: search.trim() || undefined,
+          sortBy,
+          page,
+          limit: 50,
+        });
+        if (!active) return;
+        const payload = res.data ?? {};
+        setCompany(payload.company); // updated solvedCount / percentSolved
+        setQuestions(payload.questions ?? []);
+        setPagination(payload.pagination ?? null);
+      } catch {
+        if (active) toast.error("Failed to load questions");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, search ? 250 : 0);
+    return () => { active = false; clearTimeout(timer); };
   }, [companyId, difficulty, search, sortBy, page]);
 
-  useEffect(() => {
-    fetchQuestions();
-  }, [fetchQuestions]);
+  // A new choice starts again from the first page.
+  const pick = (set) => (value) => { set(value); setPage(1); };
 
   const handleToggle = async (questionId) => {
     try {
@@ -112,25 +117,19 @@ export default function CompanyDashboard() {
         <CompanyHero company={company} />
       )}
 
-      {!loading && (
-        <QuestionsTable
-          data={questions}
-          onToggle={handleToggle}
-          difficulty={difficulty}
-          onDifficultyChange={setDifficulty}
-          search={search}
-          onSearchChange={setSearch}
-          sortBy={sortBy}
-          onSortChange={setSortBy}
-          pagination={pagination}
-          onPageChange={setPage}
-        />
-      )}
-      {loading && (
-        <div className="h-64 flex items-center justify-center panel">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-brand"></div>
-        </div>
-      )}
+      <QuestionsTable
+        data={questions}
+        loading={loading}
+        onToggle={handleToggle}
+        difficulty={difficulty}
+        onDifficultyChange={pick(setDifficulty)}
+        search={search}
+        onSearchChange={pick(setSearch)}
+        sortBy={sortBy}
+        onSortChange={pick(setSortBy)}
+        pagination={pagination}
+        onPageChange={setPage}
+      />
     </div>
   );
 }
