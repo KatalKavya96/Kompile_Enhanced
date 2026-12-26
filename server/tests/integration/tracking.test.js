@@ -144,8 +144,8 @@ describe("where the batch drops off", () => {
 });
 
 describe("the batch report", () => {
-  const download = async (agent, format) =>
-    agent.get(`/api/v1/admin/report.${format}`).buffer(true).parse((res, done) => {
+  const download = async (agent, format, query = "") =>
+    agent.get(`/api/v1/admin/report.${format}${query}`).buffer(true).parse((res, done) => {
       const chunks = [];
       res.on("data", (c) => chunks.push(c)).on("end", () => done(null, Buffer.concat(chunks)));
     });
@@ -184,6 +184,17 @@ describe("the batch report", () => {
     expect(cells("=1+1")).toMatchObject({ "Enrollment no": "9999010001", "C1 (out of 50)": 40, "C1: where": "Class", "Best M1 contest": 0.8, "OA 3: where": "No result", Questions: 200 });
     expect(cells("Later")).toMatchObject({ "C1 (out of 50)": null, "C1: where": "Absent", "OA 3 (out of 80)": 20, Why: "Absent", "Joined the site": "No" });
     expect(await AuditLog.countDocuments({ action: "report.export" })).toBe(2);
+
+    // Only the OA, in the page and in both files.
+    const only = `?events=${oa._id}`;
+    expect((await agent.get(`/api/v1/admin/report${only}`)).body.data).toMatchObject({ covers: { title: "OA 3" }, steps: [{ id: "all" }], stops: [], events: [{ title: "OA 3" }] });
+    const part = await download(agent, "xlsx", only);
+    expect(part.headers["content-disposition"]).toMatch(/lcc-dsa-report-oa-3-/);
+    const [titles] = await readSheet(part.body, "Students");
+    expect(titles).toContain("OA 3 (out of 80)");
+    expect(titles.join()).not.toMatch(/C1|Where they are now/);
+    expect((await download(agent, "pdf", "?milestone=1")).headers["content-disposition"]).toMatch(/lcc-dsa-report-milestone-1-/);
+    expect((await agent.get("/api/v1/admin/report?milestone=5")).status).toBe(400);
   });
 
   it("works before anything has been held", async () => {

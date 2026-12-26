@@ -16,12 +16,43 @@ const FORMATS = [
   { id: "xlsx", label: "Excel", about: "Every student with their marks. Keep it private." },
 ];
 
-function Downloads() {
+const CHOSEN = "chosen";
+
+// The whole batch, one milestone, the OAs, or any contests ticked.
+function Picker({ choices, choice, onChoice, ticked, onTicked }) {
+  const options = [{ id: "", label: "Whole batch" }, ...choices.milestones, { id: CHOSEN, label: "Choose contests" }];
+  const toggle = (id) => onTicked(ticked.includes(id) ? ticked.filter((t) => t !== id) : [...ticked, id]);
+  return (
+    <div>
+      <h2 className="text-lg font-bold">What to include</h2>
+      <div role="group" aria-label="What to include" className="mt-4 flex flex-wrap gap-2">
+        {options.map((o) => (
+          <button key={o.id} aria-pressed={choice === o.id} onClick={() => onChoice(o.id)} className={choice === o.id ? primary : ghost}>{o.label}</button>
+        ))}
+      </div>
+      {choice === CHOSEN && (
+        <fieldset className="mt-5 flex flex-wrap gap-x-7 gap-y-3">
+          <legend className="sr-only">Contests, mocks and OAs</legend>
+          {choices.events.map((e) => (
+            <label key={e.id} className="inline-flex cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" checked={ticked.includes(e.id)} onChange={() => toggle(e.id)} className="size-4 accent-primary" />
+              {e.label}
+            </label>
+          ))}
+        </fieldset>
+      )}
+    </div>
+  );
+}
+
+// `report` is null until the page shows what was picked, so a file always
+// matches what is on screen.
+function Downloads({ report, params }) {
   const [busy, setBusy] = useState("");
   const download = async (format) => {
     setBusy(format);
     try {
-      saveFile(await downloadReport(format), `lcc-dsa-report-${indiaDay(new Date())}.${format}`);
+      saveFile(await downloadReport(format, params), `lcc-dsa-report-${report.covers.file}-${indiaDay(new Date())}.${format}`);
     } catch {
       toast.error("Couldn't make the report. Try again.");
     } finally {
@@ -29,16 +60,16 @@ function Downloads() {
     }
   };
   return (
-    <section className={`${card} grid gap-6 md:grid-cols-2`} aria-label="Download the report">
+    <div className="mt-7 grid gap-6 border-t border-border pt-7 md:grid-cols-2">
       {FORMATS.map(({ id, label, about }) => (
         <div key={id} className="flex flex-col items-start gap-3">
-          <button onClick={() => download(id)} disabled={Boolean(busy)} className={`${id === "pdf" ? primary : ghost} inline-flex items-center gap-2`}>
+          <button onClick={() => download(id)} disabled={!report || Boolean(busy)} className={`${ghost} inline-flex items-center gap-2`}>
             <Download size={14} /> {busy === id ? "Preparing..." : `Download ${label}`}
           </button>
           <p className="text-sm text-muted-foreground">{about}</p>
         </div>
       ))}
-    </section>
+    </div>
   );
 }
 
@@ -72,11 +103,11 @@ const COLUMNS = [
 
 function Events({ events }) {
   return (
-    <section className={`${card} px-0! pb-3!`} aria-label="Every contest, mock and OA">
+    <section className={`${card} px-0! pb-3!`} aria-label="Contests, mocks and OAs">
       <div className="px-7 max-sm:px-5">
-        <h2 className="text-lg font-bold">Every contest, mock and OA</h2>
+        <h2 className="text-lg font-bold">Contests, mocks and OAs</h2>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          The whole batch. A mark from home counts in an OA but not for a milestone. &quot;New passes&quot; are students who passed that milestone for the first time.
+          Counts cover all students. A mark from home counts in an OA but not for a milestone. &quot;New passes&quot; are students who passed that milestone for the first time.
         </p>
       </div>
       <div className="mt-5 overflow-x-auto">
@@ -127,21 +158,13 @@ function Spread({ event }) {
   );
 }
 
-function BatchReport() {
-  const [report, setReport] = useState(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    getReport().then(setReport).catch((e) => setError(errMsg(e, "Couldn't load the report")));
-  }, []);
-
-  if (!report) return <div className={card}><Empty>{error || "Loading..."}</Empty></div>;
+function Contents({ report }) {
   const { total, joined, verified, steps, stages, stops, events, awards } = report;
   const spread = events.filter((e) => e.average !== null);
   const awarded = awards.filter((a) => a.count);
 
   return (
-    <div className="flex flex-col gap-6">
-      <Downloads />
+    <>
       {stages.length > 0 && <Steps steps={steps} stages={stages} />}
       {stops.length > 0 && <Stops stops={stops} />}
       {events.length > 0
@@ -163,6 +186,41 @@ function BatchReport() {
           {awarded.length > 0 && ` Awarded so far: ${awarded.map((a) => `${a.name}, ${a.count}`).join("; ")}.`}
         </p>
       </section>
+    </>
+  );
+}
+
+function BatchReport() {
+  const [choice, setChoice] = useState("");
+  const [ticked, setTicked] = useState([]);
+  const [choices, setChoices] = useState(null);
+  const [loaded, setLoaded] = useState({});
+
+  const waiting = choice === CHOSEN && !ticked.length;
+  const events = choice === CHOSEN ? ticked.join(",") : undefined;
+  const milestone = choice && choice !== CHOSEN ? choice : undefined;
+  const key = `${choice}:${events ?? ""}`;
+  useEffect(() => {
+    if (waiting) return undefined;
+    let current = true;
+    getReport({ milestone, events })
+      .then((report) => { if (current) { setChoices(report.choices); setLoaded({ key, report }); } })
+      .catch((e) => { if (current) setLoaded({ key, error: errMsg(e, "Couldn't load the report") }); });
+    return () => { current = false; };
+  }, [key, milestone, events, waiting]);
+
+  const { report = null, error } = !waiting && loaded.key === key ? loaded : {};
+  return (
+    <div className="flex flex-col gap-6">
+      {choices && (
+        <section className={card} aria-label="Report options">
+          <Picker choices={choices} choice={choice} onChoice={setChoice} ticked={ticked} onTicked={setTicked} />
+          <Downloads report={report} params={{ milestone, events }} />
+        </section>
+      )}
+      {report
+        ? <Contents report={report} />
+        : <div className={card}><Empty>{error || (waiting ? "Tick at least one contest, mock or OA." : "Loading...")}</Empty></div>}
     </div>
   );
 }

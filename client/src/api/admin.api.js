@@ -14,10 +14,10 @@ export const uploadRoster = async (students) => (await axiosInstance.put("admin/
 export const removeFromRoster = async (email) => (await axiosInstance.delete(`admin/roster/${encodeURIComponent(email)}`)).data;
 export const getAssignmentReport = () => get("admin/assignments");
 export const getSystemChecks = () => get("admin/setup");
-const download = async (url) => (await axiosInstance.get(url, { responseType: "blob" })).data;
+const download = async (url, params) => (await axiosInstance.get(url, { params, responseType: "blob" })).data;
 export const downloadProgress = () => download("admin/students/export");
-export const getReport = () => get("admin/report");
-export const downloadReport = (format) => download(`admin/report.${format}`);
+export const getReport = (params) => get("admin/report", params);
+export const downloadReport = (format, params) => download(`admin/report.${format}`, params);
 export const listAudit = (params) => get("admin/audit", params);
 
 export const listEvents = () => get("admin/milestones/events");
