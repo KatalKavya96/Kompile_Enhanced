@@ -96,6 +96,12 @@ describe("every route", () => {
     expect(allRoutes).toEqual(expect.arrayContaining([...OPEN, ...ADMIN_ONLY]));
   });
 
+  it("is real for each address the live-site check tries", async () => {
+    const { PRIVATE_ADDRESSES } = await import("../../../scripts/site-watch.mjs");
+    const closed = allRoutes.filter((r) => !OPEN.includes(r));
+    expect(closed).toEqual(expect.arrayContaining(PRIVATE_ADDRESSES.map((address) => `GET /api/v1${address}`)));
+  });
+
   it.each(allRoutes.filter((r) => !OPEN.includes(r)))("%s needs a sign-in", async (route) => {
     expect((await call(request(app), route)).status).toBe(401);
   });

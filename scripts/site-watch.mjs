@@ -17,6 +17,36 @@ const CATCH_UP_MS = 3 * MINUTE;
 // CI and the deployment together take about ten minutes.
 const DEPLOY_WITHIN_MS = 60 * MINUTE;
 
+// A failed sign-in or privacy check is repeated before anyone is alerted.
+const TRIES = 3;
+const RETRY_CHECK_MS = 30_000;
+
+// Addresses that hold marks, emails or other private details. Nobody may read
+// them without signing in. A test checks that each one still exists.
+export const PRIVATE_ADDRESSES = [
+  "/admin/overview",
+  "/admin/students",
+  "/admin/students/export",
+  "/admin/students/not-joined",
+  "/admin/students/needs-help",
+  "/admin/students/drop-off",
+  "/admin/report",
+  "/admin/report.pdf",
+  "/admin/report.xlsx",
+  "/admin/assignments",
+  "/admin/setup",
+  "/admin/audit",
+  "/admin/milestones/events",
+  "/milestones/me",
+  "/milestones/me/scores",
+  "/leaderboard/pod",
+  "/users/get-basic-info",
+  "/auth/current-user",
+];
+const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+// Says "I am an admin" without the server's signature.
+const FORGED_TOKEN = `${part({ alg: "none", typ: "JWT" })}.${part({ _id: "64b000000000000000000001", role: "admin", sv: 0 })}.`;
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const marker = (key) => `<!-- site-watch:${key} -->`;
 
@@ -146,6 +176,78 @@ export async function siteWatch({ env, fetch = globalThis.fetch, sleep = wait, n
     // "running", or no answer: too early to tell, so nothing opens or closes.
   }
 
+  // Runs `look` until it finds nothing or has found a problem three times.
+  // "unknown" means it couldn't tell, so nothing opens or closes.
+  async function confirmed(look) {
+    for (let tries = 1; ; tries += 1) {
+      const found = await look().catch(() => "unknown");
+      if (!found || tries >= TRIES) return found;
+      await sleep(RETRY_CHECK_MS);
+    }
+  }
+
+  // Everything up to the point where a person types a password. `isNewest` is
+  // false while an older version is live, whose allowed addresses may differ.
+  async function signInProblem(isNewest) {
+    const providers = await fetch(`${site}/api/v1/auth/providers`, { signal: AbortSignal.timeout(30_000) });
+    const offered = (await providers.json().catch(() => null))?.data;
+    if (!offered) return "unknown";
+    if (!offered.google) return "The Google button is missing. Check `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in [Render](https://dashboard.render.com).";
+    const expected = env.SIGN_IN_DOMAINS.split(",").sort().join();
+    if (isNewest && [...offered.domains].sort().join() !== expected) {
+      return "The site accepts different email addresses than it should, so people outside the college may be able to join. Check `ALLOWED_EMAIL_DOMAINS` in [Render](https://dashboard.render.com).";
+    }
+    const start = await fetch(`${site}/api/v1/auth/google`, { redirect: "manual", signal: AbortSignal.timeout(30_000) });
+    const toGoogle = start.headers.get("location");
+    if (start.status >= 500 || !toGoogle?.startsWith("https://accounts.google.com/")) {
+      return `The Google button doesn't lead to Google (status ${start.status}). Read Logs in [Render](https://dashboard.render.com).`;
+    }
+    const google = await fetch(toGoogle, { redirect: "manual", signal: AbortSignal.timeout(30_000) });
+    if (google.headers.get("location")?.includes("/signin/oauth/error")) {
+      return `Google refuses our sign-in request. In [Google Cloud](https://console.cloud.google.com/auth/clients), check that the client still exists and lists \`${site}/api/v1/auth/google/callback\` as a redirect address.`;
+    }
+    return null;
+  }
+
+  async function privacyProblem() {
+    const open = [];
+    let unsure = false;
+    for (const address of PRIVATE_ADDRESSES) {
+      const url = `${site}/api/v1${address}`;
+      for (const headers of [{}, { Authorization: `Bearer ${FORGED_TOKEN}` }]) {
+        const res = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(30_000) });
+        await res.body?.cancel(); // whatever it holds is never read or logged
+        if (res.ok && !open.includes(address)) open.push(address);
+        if (!res.ok && res.status !== 401 && res.status !== 403) unsure = true;
+      }
+    }
+    if (open.length) return open;
+    return unsure ? "unknown" : null;
+  }
+
+  async function checkSignIn(isNewest) {
+    const problem = await confirmed(() => signInProblem(isNewest));
+    log(`Sign-in: ${problem ?? "ok"}`);
+    if (problem === "unknown") return;
+    if (!problem) return resolve("sign-in", "Sign-in works again.");
+    await alert("sign-in", {
+      title: "Students can't sign in to LCC DSA properly",
+      text: `${problem}\n\nIf this started with a new version, roll back from Events in Render first.`,
+    });
+  }
+
+  async function checkPrivacy() {
+    const open = await confirmed(privacyProblem);
+    log(`Private addresses: ${Array.isArray(open) ? "OPEN" : open ?? "ok"}`);
+    if (open === "unknown") return;
+    if (!open) return resolve("privacy", "Private pages need a sign-in again.");
+    // The issue is public, so it doesn't say which address is open.
+    await alert("privacy", {
+      title: "URGENT: LCC DSA needs a security fix",
+      text: "A check that visitors can't read private pages failed three times.\n\n1. In [Render](https://dashboard.render.com), open lcc-dsa, then Events, and roll back to the version before.\n2. If you can't, choose Suspend under Settings. The site goes down, but nothing more can be read.\n3. Then ask for a fix, privately. Don't write details here, because anyone can read this page.",
+    });
+  }
+
   async function checkDeployment() {
     const { sha, commit } = await github("/commits/main");
     if (/\[(skip (render|deploy|cd)|(render|deploy|cd) skip)\]/i.test(commit.message)) return;
@@ -153,7 +255,10 @@ export async function siteWatch({ env, fetch = globalThis.fetch, sleep = wait, n
     const [status] = deployment ? await github(`/deployments/${deployment.id}/statuses?per_page=1`) : [];
     const state = status?.state;
     log(`Deployment of ${sha.slice(0, 7)}: ${state ?? "not started"}`);
-    if (state === "success") return resolve("deploy", "The newest version is live.");
+    if (state === "success") {
+      await resolve("deploy", "The newest version is live.");
+      return true;
+    }
     const change = `[${commit.message.split("\n")[0]}](${repoUrl}/commit/${sha})`;
     if (state === "failure" || state === "error") {
       return alert("deploy", {
@@ -178,8 +283,12 @@ export async function siteWatch({ env, fetch = globalThis.fetch, sleep = wait, n
   // should be one alert. One check failing to run doesn't stop the others.
   const errors = [];
   const attempt = (check) => check().catch((error) => { errors.push(error.message); return false; });
-  await attempt(checkDeployment);
-  if (await attempt(checkSite)) await attempt(checkNightly);
+  const isNewest = (await attempt(checkDeployment)) === true;
+  if (await attempt(checkSite)) {
+    await attempt(checkPrivacy);
+    await attempt(() => checkSignIn(isNewest));
+    await attempt(checkNightly);
+  }
   if (errors.length) throw new Error(errors.join("; "));
 
   // Optional: a service that alerts when this stops arriving, so that the
