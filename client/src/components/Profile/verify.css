@@ -1,0 +1,39 @@
+/* The notice that asks a student to verify LeetCode, the ways to do it, and the
+   moment it is done. The red is fixed, so white text is readable in both themes. */
+.verify-notice { --verify-red: #c42131; background: var(--verify-red); color: #fff; animation: verify-in 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+
+/* A ring spreads from the notice for a moment, then rests for several seconds. */
+.verify-notice::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 var(--verify-red);
+  animation: verify-pulse 8s ease-out 1.5s infinite;
+  pointer-events: none;
+}
+
+.verify-ease { animation: verify-ease 0.35s ease-out both; }
+
+.verify-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
+.verify-dialog[open] { animation: verify-ease 0.25s ease-out both; }
+
+/* Red turns to green while the tick is drawn. */
+.verify-done { animation: verify-in 0.4s ease-out both; }
+.verify-done circle { fill: #00794f; animation: verify-to-green 0.7s ease-in-out 0.3s both; }
+.verify-done path { stroke-dasharray: 24; animation: verify-draw 0.45s ease-out 0.8s both; }
+
+@keyframes verify-in { from { opacity: 0; transform: translateY(2.5rem); } to { opacity: 1; transform: none; } }
+@keyframes verify-ease { from { opacity: 0; transform: translateY(0.5rem); } to { opacity: 1; transform: none; } }
+@keyframes verify-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(196 33 49 / 0.7); }
+  15%, 100% { box-shadow: 0 0 0 1rem rgb(196 33 49 / 0); }
+}
+@keyframes verify-to-green { from { fill: #c42131; } to { fill: #00794f; } }
+@keyframes verify-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .verify-notice, .verify-notice::after, .verify-ease, .verify-dialog[open],
+  .verify-done, .verify-done circle, .verify-done path { animation: none; }
+}

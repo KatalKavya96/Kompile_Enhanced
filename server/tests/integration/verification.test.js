@@ -9,6 +9,7 @@ vi.mock("../../src/services/contestEvent.service.js", () => ({
 }));
 vi.mock("../../src/services/leetcode.service.js", () => ({
   fetchLeetcodeOwnershipProfile: vi.fn(),
+  fetchLeetcodeSubmissions: vi.fn(),
   fetchLeetcodeRawData: vi.fn(),
   fetchRecentLeetcodeAccepted: vi.fn(async () => []),
 }));
@@ -153,6 +154,86 @@ describe("LeetCode ownership verification", () => {
     const viewer = await loginAs(app, await createUser());
     const res = await viewer.get(`/api/v1/users/profile/${user.username}`);
     expect(JSON.stringify(res.body)).not.toMatch(/LCCDSA-/);
+  });
+});
+
+describe("verifying with a submission", () => {
+  const START = "/api/v1/platforms/verify/leetcode/submission/start";
+  const CHECK = "/api/v1/platforms/verify/leetcode/submission/check";
+  const inSeconds = (time) => String(Math.floor(new Date(time).getTime() / 1000));
+  const submitted = (username, titleSlug, time = Date.now()) =>
+    leetcode.fetchLeetcodeSubmissions.mockResolvedValue({ username, submissions: [{ titleSlug, timestamp: inSeconds(time) }] });
+  const slugOf = (res) => res.body.data.problem.url.match(/problems\/(.+)\/$/)[1];
+  const isVerified = async (user) => (await User.findById(user._id)).connectedPlatforms[0].isVerified;
+
+  it("verifies once the student submits on the chosen problem", async () => {
+    const user = await withLeetcode("ivy_lc");
+    const agent = await loginAs(app, user);
+    const start = await agent.post(START);
+    const slug = slugOf(start);
+    expect(start.body.data).toMatchObject({ verified: false, handle: "ivy_lc", resumed: false });
+
+    leetcode.fetchLeetcodeSubmissions.mockResolvedValue({ username: "Ivy_LC", submissions: [] });
+    const early = await agent.post(CHECK);
+    expect([early.status, early.body.data.verified]).toEqual([200, false]);
+
+    submitted("Ivy_LC", slug);
+    const check = await agent.post(CHECK);
+    expect(check.body.data).toEqual({ verified: true, handle: "Ivy_LC" });
+    expect(await isVerified(user)).toBe(true);
+    expect((await User.findById(user._id).select("+leetcodeSubmissionCheck")).leetcodeSubmissionCheck).toBeUndefined();
+    expect(await HandleClaim.countDocuments({ handleKey: "ivy_lc" })).toBe(1);
+    expect((await AuditLog.findOne({ action: "handle.verify" })).after.method).toBe("submission");
+  });
+
+  it("doesn't count another problem, or one submitted before the student started", async () => {
+    const user = await withLeetcode("jay");
+    const agent = await loginAs(app, user);
+    const slug = slugOf(await agent.post(START));
+    submitted("jay", "two-sum");
+    expect((await agent.post(CHECK)).body.data.verified).toBe(false);
+    submitted("jay", slug, Date.now() - 60_000);
+    expect((await agent.post(CHECK)).body.data.verified).toBe(false);
+    expect(await isVerified(user)).toBe(false);
+  });
+
+  it("keeps the same problem until time runs out, so nobody can pick a handy one", async () => {
+    const agent = await loginAs(app, await withLeetcode("kim"));
+    const slug = slugOf(await agent.post(START));
+    for (let i = 0; i < 5; i += 1) {
+      const again = await agent.post(START);
+      expect([slugOf(again), again.body.data.resumed]).toEqual([slug, true]);
+    }
+  });
+
+  it("stops after the time limit, but counts a submission that was made in time", async () => {
+    const user = await withLeetcode("lee");
+    const agent = await loginAs(app, user);
+    expect((await agent.post(CHECK)).status).toBe(400);
+    const slug = slugOf(await agent.post(START));
+    const minutesAgo = (n) => new Date(Date.now() - n * 60_000);
+    await User.updateOne({ _id: user._id }, { $set: {
+      "leetcodeSubmissionCheck.startedAt": minutesAgo(15), "leetcodeSubmissionCheck.expiresAt": minutesAgo(5),
+    } });
+    submitted("lee", slug, minutesAgo(1));
+    expect((await agent.post(CHECK)).status).toBe(410);
+    submitted("lee", slug, minutesAgo(6));
+    expect((await agent.post(CHECK)).body.data.verified).toBe(true);
+  });
+
+  it("doesn't carry over to a new username, and never gives one account to two students", async () => {
+    const user = await withLeetcode("max");
+    const agent = await loginAs(app, user);
+    const slug = slugOf(await agent.post(START));
+    await User.updateOne({ _id: user._id }, { $set: { "connectedPlatforms.0.username": "someone_else" } });
+    submitted("someone_else", slug);
+    expect((await agent.post(CHECK)).status).toBe(400);
+
+    const owner = await createUser();
+    await HandleClaim.create({ platform: "leetcode", handleKey: "someone_else", handle: "someone_else", userId: owner._id });
+    submitted("someone_else", slugOf(await agent.post(START)));
+    expect((await agent.post(CHECK)).status).toBe(409);
+    expect(await isVerified(user)).toBe(false);
   });
 });
 

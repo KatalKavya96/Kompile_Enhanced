@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { requireOnboarding } from "../middlewares/onboarding.middleware.js";
-import { syncLimiter, verifyLimiter, cacheFor } from "../middlewares/security.middleware.js";
+import { syncLimiter, verifyLimiter, submissionCheckLimiter, cacheFor } from "../middlewares/security.middleware.js";
 import {
   syncLeetcodeProfile,
   syncCodeforcesProfile,
@@ -12,6 +12,8 @@ import {
 import {
   startLeetcodeVerification,
   checkLeetcodeVerification,
+  startSubmissionCheck,
+  checkSubmission,
 } from "../controllers/verification.controller.js";
 
 const router = Router();
@@ -22,6 +24,8 @@ router.route("/sync/all").post(verifyJWT, requireOnboarding, syncLimiter, syncAl
 
 router.route("/verify/leetcode/start").post(verifyJWT, requireOnboarding, verifyLimiter, startLeetcodeVerification);
 router.route("/verify/leetcode/check").post(verifyJWT, requireOnboarding, verifyLimiter, checkLeetcodeVerification);
+router.route("/verify/leetcode/submission/start").post(verifyJWT, requireOnboarding, verifyLimiter, startSubmissionCheck);
+router.route("/verify/leetcode/submission/check").post(verifyJWT, requireOnboarding, submissionCheckLimiter, checkSubmission);
 
 router.route("/stats").get(verifyJWT, requireOnboarding, getUserStats);
 router.route("/stats/:username").get(cacheFor(60), getUserStats);

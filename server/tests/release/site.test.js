@@ -165,6 +165,29 @@ it("keeps what a student ticks, and keeps them signed in when their token runs o
   await context.close();
 });
 
+it("closes LeetCode and opens the profile once a student has submitted there", async () => {
+  const { context, page, open } = await signedIn("aditi.menon", PHONE);
+  await context.route("https://leetcode.com/**", (route) => route.fulfill({ contentType: "text/html", body: "a problem" }));
+  let submitted = false;
+  await context.route("**/verify/leetcode/submission/check", (route) =>
+    route.fulfill({ json: { data: { verified: submitted, handle: "aditi" } } }));
+
+  await open("/workspace/milestones");
+  await page.getByRole("button", { name: "Verify now" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /ReadMe/ }).waitFor();
+  await dialog.getByRole("button", { name: /Submit on LeetCode/ }).click();
+  const [leetcode] = await Promise.all([context.waitForEvent("page"), dialog.getByRole("link", { name: "Open LeetCode" }).click()]);
+  await leetcode.waitForLoadState();
+  expect(leetcode.url()).toMatch(/^https:\/\/leetcode\.com\/problems\/[a-z0-9-]+\/$/);
+
+  submitted = true;
+  await page.getByText("LeetCode verified").waitFor({ timeout: 20_000 });
+  expect(new URL(page.url()).pathname).toBe("/workspace/profile/aditi-menon");
+  await expect.poll(() => leetcode.isClosed()).toBe(true);
+  await context.close();
+}, 60_000);
+
 it("carries a milestone from the admin's approval to the student's page", async () => {
   const [admin, student] = [await signedIn("demo.admin"), await signedIn("kabir.singh")];
   const milestone = async () => (await student.page.evaluate(() => fetch("/api/v1/milestones/me").then((r) => r.json()))).data.actual;

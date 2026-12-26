@@ -8,7 +8,7 @@ import { indiaDay, indiaIso, indiaTime } from "../src/lib/indiaTime.js";
 import { driveIsOver, markOpenedToday, openedToday } from "../src/lib/juspay.js";
 import { SHOW_AFTER_MS, isBarDue, markFollowed, markShown } from "../src/lib/linkedin.js";
 import { formatTask } from "../src/lib/nextMilestone.js";
-import { needsVerification } from "../src/lib/verification.js";
+import { endsChecking, isVerified, needsVerification, nextCheckIn } from "../src/lib/verification.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -152,5 +152,30 @@ describe("things that come and go", () => {
     markOpenedToday();
     markShown("asha");
     expect([openedToday(), isBarDue("asha")]).toEqual([false, false]);
+  });
+});
+
+describe("waiting for a submission on LeetCode", () => {
+  it("asks LeetCode less while the student can't see our page, and least when they stay away", () => {
+    const [here, away, longAway] = [
+      nextCheckIn({ hidden: false, waitedMs: 0 }),
+      nextCheckIn({ hidden: true, waitedMs: 0 }),
+      nextCheckIn({ hidden: true, waitedMs: 5 * 60_000 }),
+    ];
+    expect(here).toBeLessThan(away);
+    expect(away).toBeLessThan(longAway);
+    // Ten minutes on our page stays under the server's limit of 100 checks.
+    expect((10 * 60_000) / here).toBeLessThan(100);
+  });
+
+  it("gives up only when asking again can't help", () => {
+    expect([401, 409, 410].every(endsChecking)).toBe(true);
+    expect([undefined, 429, 500, 502, 503].some(endsChecking)).toBe(false);
+  });
+
+  it("counts nobody as verified after they sign out", () => {
+    const verified = { platform_data: { leetcode: { isVerified: true } } };
+    expect(isVerified({ ...verified, email: "a@x.in" })).toBe(true);
+    expect(isVerified({ ...verified, email: "" })).toBe(false);
   });
 });

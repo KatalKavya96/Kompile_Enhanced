@@ -5,6 +5,7 @@ import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard.jsx"
 import ProfileStats from "../../components/Profile/stats/ProfileStats.jsx";
 import { PLATFORMS, buildView } from "../../components/Profile/stats/platforms.js";
 import { MilestoneScores, OaScores } from "../../components/milestones/ScoreSections";
+import { isVerified } from "../../lib/verification";
 import { SHOW_OA_MOCKS } from "../../lib/features.js";
 import PodCards from "../../components/Profile/PodCards.jsx";
 import ProfileSidebar from "./ProfileSidebar";
@@ -67,6 +68,9 @@ function Profile() {
   const isOwner =
     Boolean(user?.username) &&
     (!username || username.toLowerCase() === user.username.toLowerCase());
+
+  // Changes when the student verifies while this page is open, which loads it again.
+  const ownVerified = isOwner && isVerified(user);
 
   // The public stats address is cached for a minute, so the owner reads their
   // own one (no name); otherwise Sync would seem to do nothing.
@@ -200,7 +204,7 @@ function Profile() {
       .catch(() => { if (current) setMilestone(null); });
     loadStats();
     return () => { current = false; };
-  }, [targetUsername, statsUsername, isOwner, isAuthLoading]);
+  }, [targetUsername, statsUsername, isOwner, isAuthLoading, ownVerified]);
 
   if (notFound) {
     return (
@@ -272,10 +276,7 @@ function Profile() {
           <>
             {isOwner && userData.leetcodeUsername && !userData.leetcodeVerified && selected !== "codeforces" && (
               <div className="mb-6">
-                <LeetcodeVerifyCard
-                  handle={userData.leetcodeUsername}
-                  onVerified={() => fetchBasicInfo(targetUsername, () => true)}
-                />
+                <LeetcodeVerifyCard handle={userData.leetcodeUsername} />
               </div>
             )}
             {hasData ? (

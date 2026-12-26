@@ -113,6 +113,44 @@ export const fetchLeetcodeOwnershipProfile = async (username) => {
   };
 };
 
+// Students waiting to be verified are asked about together: everyone who checks
+// within the same second shares one request, so a full classroom doesn't use up
+// the calls that keep everybody's numbers up to date.
+const SHARE_MS = Number(process.env.LEETCODE_SHARE_MS ?? 1000);
+const MAX_SHARED = 20;
+let sharing = null; // { usernames: Set, answer: Promise }
+
+async function askSubmissions(usernames) {
+  const query = `query recentSubmissions(${usernames.map((_, i) => `$u${i}: String!`)}) {
+    ${usernames.map((_, i) => `
+      user${i}: matchedUser(username: $u${i}) { username }
+      list${i}: recentSubmissionList(username: $u${i}, limit: 20) { titleSlug timestamp }`).join("")}
+  }`;
+  const response = await askLeetcode(query, Object.fromEntries(usernames.map((name, i) => [`u${i}`, name])))
+    .catch((err) => { throw isBusy(err) ? err : new ApiError(502, "LeetCode is unavailable. Try again shortly."); });
+  const data = response.data?.data;
+  if (!data) throw new ApiError(502, "LeetCode sent an unreadable answer");
+  return new Map(usernames.map((name, i) => [name, { user: data[`user${i}`], submissions: data[`list${i}`] }]));
+}
+
+// An account's latest submissions, right or wrong, and its canonical username.
+export const fetchLeetcodeSubmissions = async (username) => {
+  if (!sharing || (sharing.usernames.size >= MAX_SHARED && !sharing.usernames.has(username))) {
+    const group = { usernames: new Set() };
+    group.answer = new Promise((resolve) => { setTimeout(resolve, SHARE_MS); }).then(() => {
+      if (sharing === group) sharing = null;
+      return askSubmissions([...group.usernames]);
+    });
+    sharing = group;
+  }
+  const { usernames, answer } = sharing;
+  usernames.add(username);
+  const { user, submissions } = (await answer).get(username);
+  if (!user) throw new ApiError(404, "LeetCode user not found");
+  if (!Array.isArray(submissions)) throw new ApiError(502, "LeetCode could not return recent submissions.");
+  return { username: user.username, submissions };
+};
+
 export const fetchRecentLeetcodeAccepted = async (username, limit = 10) => {
   const query = `
     query recentAccepted($username: String!, $limit: Int!) {

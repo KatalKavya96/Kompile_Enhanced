@@ -99,6 +99,15 @@ export const verifyLimiter = limiter({
   message: "Too many verification attempts. Please wait a few minutes.",
 });
 
+// The page asks this one by itself every few seconds for up to ten minutes, and
+// students asking together share one call to LeetCode.
+export const submissionCheckLimiter = limiter({
+  windowMs: 10 * 60 * 1000,
+  limit: Number(process.env.SUBMISSION_CHECK_RATE_LIMIT || 100),
+  keyGenerator: perUser,
+  message: "Too many checks. Please wait a few minutes.",
+});
+
 // Signed-in requests are counted per student, everything else per IP. The token
 // is verified here, so a made-up one can't be used to get a fresh allowance.
 export const apiKey = (req) => {

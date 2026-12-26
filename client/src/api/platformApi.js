@@ -46,3 +46,13 @@ export const checkLeetcodeVerification = async () => {
   const { data } = await axiosInstance.post("platforms/verify/leetcode/check");
   return data;
 };
+
+export const startSubmissionCheck = async () => {
+  const { data } = await axiosInstance.post("platforms/verify/leetcode/submission/start");
+  return data;
+};
+
+export const checkSubmission = async () => {
+  const { data } = await axiosInstance.post("platforms/verify/leetcode/submission/check");
+  return data;
+};
