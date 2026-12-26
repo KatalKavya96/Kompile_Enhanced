@@ -6,6 +6,7 @@ import { countProblems, inSection, nextProblem, tally } from "../src/lib/assignm
 import { hasEnrollment, parseCsv, toRosterRows, toScoreRows } from "../src/lib/csv.js";
 import { indiaDay, indiaIso, indiaTime } from "../src/lib/indiaTime.js";
 import { driveIsOver, markOpenedToday, openedToday } from "../src/lib/juspay.js";
+import { climb } from "../src/lib/leaderboard.js";
 import { SHOW_AFTER_MS, isBarDue, markFollowed, markShown } from "../src/lib/linkedin.js";
 import { formatTask } from "../src/lib/nextMilestone.js";
 import { changeSince, heldLine, latestScored, marksShort, percentOf, scoreGroups, statusLabel } from "../src/lib/scores.js";
@@ -250,5 +251,26 @@ describe("the problem to solve next", () => {
     expect(nextProblem(sets([problem("a", "practice", true), problem("b", "variation")])).key).toBe("b");
     expect(nextProblem(sets([problem("a", "direct", true)]))).toBeNull();
     expect(nextProblem([])).toBeNull();
+  });
+});
+
+describe("what it takes to move up the leaderboard", () => {
+  const entry = (userId, rank, milestone, questions, rating = null) => ({ userId, rank, milestone, questions, rating });
+  const list = [entry("a", 1, 1, 200, 1600), entry("b", 2, 0, 180, 1500), entry("c", 2, 0, 180, 1500), entry("d", 4, 0, 179, 1400)];
+
+  it("counts what is missing to the first student with a better rank", () => {
+    expect(climb(list[3], list, "milestone")).toBe("2 more questions to move up");
+    expect(climb(list[3], list, "rating")).toBe("101 more rating points to move up");
+    expect(climb(list[2], list, "questions")).toBe("21 more questions to move up");
+  });
+
+  it("names the milestone when that is what separates them", () => {
+    expect(climb(list[2], list, "milestone")).toBe("To move up, you need Milestone 1");
+  });
+
+  it("says nothing at the top, or when the student above is on another page", () => {
+    expect(climb(list[0], list, "milestone")).toBeNull();
+    expect(climb(list[3], [list[3]], "milestone")).toBeNull();
+    expect(climb(list[3], list.slice(0, 2), "milestone")).toBeNull();
   });
 });

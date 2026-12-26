@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { Link } from "react-router-dom";
 import { fetchPodLeaderboard } from "../../../api/leaderboard.api.js";
 import { batchLabel, batchOptions } from "../../../lib/batch.js";
+import { climb } from "../../../lib/leaderboard.js";
 import PageHeader from "../../PageHeader";
-import Tabs from "../../Tabs";
 import MilestoneBadge from "../../milestones/MilestoneBadge";
 import StudentName from "../../milestones/StudentName";
 
 const METRICS = [
-  { id: "milestone", label: "Milestone, then questions", column: "questions" },
+  { id: "milestone", label: "Milestone", column: "questions" },
   { id: "questions", label: "Questions", column: "questions" },
   { id: "peakRating", label: "Peak rating", column: "peakRating" },
   { id: "rating", label: "Current rating", column: "rating" },
@@ -47,21 +48,47 @@ const FILTERS = [
 
 const PAGE = 25;
 
-const select =
-  "bg-card border border-transparent text-foreground/85 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand max-sm:w-full max-sm:min-w-0";
+function Select({ label, value, onChange, options, prefix }) {
+  return (
+    <label className="relative flex h-10 items-center rounded-lg bg-card text-sm focus-within:outline-2 focus-within:outline-brand">
+      <span className={prefix ? "whitespace-nowrap pl-3.5 text-muted-foreground" : "sr-only"}>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={`h-full w-full cursor-pointer appearance-none bg-transparent pr-9 font-medium outline-none ${prefix ? "pl-1.5" : "pl-3.5"}`}>
+        {options.map((o) => <option key={o.value} value={o.value} className="bg-card">{o.label}</option>)}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-3 size-4 text-muted-foreground" aria-hidden="true" />
+    </label>
+  );
+}
 
 function MilestoneButton({ active, onClick, count, children }) {
   return (
     <button
+      type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors ${
-        active ? "border-brand bg-brand/10 text-foreground" : "border-transparent bg-card text-muted-foreground hover:text-foreground"
+      className={`flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
+        active ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:text-foreground"
       }`}
     >
       {children}
-      <span className="text-xs font-normal text-subtle-foreground">{count ?? ""}</span>
+      <span className="text-xs font-normal text-muted-foreground">{count ?? ""}</span>
     </button>
+  );
+}
+
+const count = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
+
+function You({ me, total, filtered, hint }) {
+  return (
+    <section aria-label="Your place" className="panel flex flex-wrap items-center gap-x-6 gap-y-3 py-5">
+      <p className="text-4xl font-extrabold tracking-tight">#{me.rank}</p>
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold">Your place among {count(total, "student")}{filtered ? " in this list" : ""}</p>
+        {me.verified
+          ? hint && <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>
+          : <p className="mt-0.5 text-sm text-muted-foreground"><Link to="/workspace/profile" className="text-brand underline">Verify your LeetCode account</Link> so your questions count.</p>}
+      </div>
+    </section>
   );
 }
 
@@ -84,7 +111,7 @@ function Row({ e, column, highlight }) {
         </span>
       </td>
       {COLUMNS.map(({ id }) => (
-        <td key={id} className={`whitespace-nowrap px-6 py-4 text-right tabular-nums max-sm:px-4 ${id === column ? "font-bold text-foreground" : "text-muted-foreground max-sm:hidden"}`}>
+        <td key={id} className={`whitespace-nowrap px-6 py-4 text-right max-sm:px-4 ${id === column ? "font-bold text-foreground" : "text-muted-foreground max-sm:hidden"}`}>
           {(id === "questions" && !e.leetcode ? null : e[id]) ?? "-"}
         </td>
       ))}
@@ -99,6 +126,7 @@ function PodLeaderboard() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -113,6 +141,7 @@ function PodLeaderboard() {
   // Any new choice starts again from the first page.
   const pick = (set) => (value) => { set(value); setPage(1); };
   const pickLevel = pick(setLevel);
+  const chosenFilters = Object.values(filters).filter((value) => value !== "").length;
   const filtered = level !== "" || Object.values(filters).some((value) => value !== "");
   const clear = () => { setFilters({}); pickLevel(""); };
 
@@ -125,44 +154,45 @@ function PodLeaderboard() {
     <div className="flex flex-col gap-6 text-foreground">
       <PageHeader title="Leaderboard" />
 
-      <div role="group" aria-label="Milestone" className="grid grid-cols-7 gap-2 max-lg:grid-cols-4 max-sm:grid-cols-2">
-        <MilestoneButton active={level === ""} onClick={() => pickLevel("")} count={data?.counts.all}>Everyone</MilestoneButton>
-        {LEVELS.map((lvl) => (
-          <MilestoneButton key={lvl} active={level === lvl} onClick={() => pickLevel(lvl)} count={countOf(lvl)}>
-            <MilestoneBadge level={lvl} size={22} />
-            <span><span className="sr-only">Milestone </span><span aria-hidden="true">M</span>{lvl}</span>
-          </MilestoneButton>
-        ))}
-        <MilestoneButton active={level === 0} onClick={() => pickLevel(0)} count={countOf(0)}>None yet</MilestoneButton>
-      </div>
+      {data?.me?.rank && <You me={data.me} total={data.total} filtered={filtered} hint={climb(data.me, data.entries, metric)} />}
 
-      <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2">
-        {FILTERS.map(({ id, label, options }) => (
-          <select
-            key={id}
-            aria-label={label}
-            value={filters[id] ?? ""}
-            onChange={(e) => pick(setFilters)({ ...filters, [id]: e.target.value })}
-            className={select}
-          >
-            {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        ))}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div role="group" aria-label="Milestone" className="relative flex max-w-full gap-1 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
+            <MilestoneButton active={level === ""} onClick={() => pickLevel("")} count={data?.counts.all}>Everyone</MilestoneButton>
+            {LEVELS.map((lvl) => (
+              <MilestoneButton key={lvl} active={level === lvl} onClick={() => pickLevel(lvl)} count={countOf(lvl)}>
+                <MilestoneBadge level={lvl} size={22} still />
+                <span><span className="sr-only">Milestone </span><span aria-hidden="true">M</span>{lvl}</span>
+              </MilestoneButton>
+            ))}
+            <MilestoneButton active={level === 0} onClick={() => pickLevel(0)} count={countOf(0)}>None yet</MilestoneButton>
+          </div>
+          <div className="flex gap-2 max-sm:w-full max-sm:[&>label]:flex-1">
+            <Select prefix label="Rank by" value={metric} onChange={pick(setMetric)} options={METRICS.map((m) => ({ value: m.id, label: m.label }))} />
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen((v) => !v)}
+              className="flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-card px-3.5 text-sm font-medium"
+            >
+              <SlidersHorizontal size={15} aria-hidden="true" /> Filters{chosenFilters > 0 && <span className="text-brand">{chosenFilters}</span>}
+            </button>
+          </div>
+        </div>
+        {open && (
+          <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2">
+            {FILTERS.map(({ id, label, options }) => (
+              <Select key={id} label={label} value={filters[id] ?? ""} onChange={(value) => pick(setFilters)({ ...filters, [id]: value })} options={options} />
+            ))}
+          </div>
+        )}
         {filtered && (
-          <button onClick={clear} className="cursor-pointer px-2 py-2 text-sm text-muted-foreground underline hover:text-foreground">
+          <button type="button" onClick={clear} className="w-fit cursor-pointer py-1 text-sm text-muted-foreground underline hover:text-foreground">
             Clear filters
           </button>
         )}
       </div>
-
-      <Tabs label="Rank by" tabs={METRICS} value={metric} onChange={pick(setMetric)} />
-
-      {data?.me?.rank && (
-        <p className="text-sm text-muted-foreground">
-          You are <span className="font-semibold text-foreground">#{data.me.rank}</span> of {data.total}{filtered ? " in this list" : ""}.
-          {!data.me.verified && <> <Link to="/workspace/profile" className="underline">Verify your LeetCode account</Link> to remove the "Not verified" label.</>}
-        </p>
-      )}
 
       <div className="panel p-0 overflow-x-auto">
         {error ? (

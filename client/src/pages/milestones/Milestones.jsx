@@ -1,74 +1,69 @@
 import { useContext, useEffect, useState, useCallback } from "react";
 import { toast } from "react-hot-toast";
-import { CheckCircle2, Circle, Lock, Award, Clock } from "lucide-react";
+import { Clock, Lock } from "lucide-react";
 import { getMyMilestones, submitMilestone } from "../../api/milestones.api.js";
 import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard";
-import MilestoneBadge from "../../components/milestones/MilestoneBadge";
 import EventList from "../../components/milestones/EventList";
-import EventResult from "../../components/milestones/EventResult";
+import MilestonePath from "../../components/milestones/MilestonePath";
+import { Task } from "../../components/home/Standing";
 import { UserContext } from "../../context/UserContext";
-import { milestoneColor } from "../../lib/milestoneColor";
-import { formatTask, setNextMilestone } from "../../lib/nextMilestone";
+import { headline } from "../../lib/home";
+import { needsVerification } from "../../lib/verification";
+import { setNextMilestone } from "../../lib/nextMilestone";
 
-function Criterion({ c }) {
-  const Icon = c.met ? CheckCircle2 : Circle;
-  return (
-    <li className={`flex items-center justify-between gap-x-4 gap-y-1 py-2.5 ${c.type === "event_score" ? "flex-wrap" : ""}`}>
-      <span className="flex items-center gap-2.5 min-w-0">
-        <Icon size={16} className={c.met ? "text-success shrink-0" : "text-subtle-foreground shrink-0"} />
-        <span className="text-sm text-foreground">{c.label}</span>
-      </span>
-      <span className="text-sm text-muted-foreground">
-        {c.type === "event_score" ? <EventResult passMark={c.target} highest={c.current} average={c.average} /> : formatTask(c)}
-      </span>
-    </li>
-  );
-}
+const taken = (e) => e.status === "scored";
 
-function LevelCard({ level, events, state, pending, onSubmit, canSubmit, submitting }) {
-  const border = state === "awarded" ? milestoneColor(level.level) : undefined;
+// What one milestone needs and where the student stands on it.
+function LevelPanel({ level, events, unverified, canSubmit, submitting, onSubmit }) {
+  const { state, name, criteria } = level;
+  const met = criteria.filter((c) => c.met).length;
   return (
-    <div className="panel" style={{ borderColor: border }}>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <h2 className="text-lg font-bold flex items-center gap-3">
-          <MilestoneBadge level={level.level} label={level.name} size={56} className="max-sm:size-12" locked={state !== "awarded"} />
-          {level.name}
-        </h2>
-        {state === "awarded" && (
-          <span className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: milestoneColor(level.level) }}>
-            <Award size={16} /> Achieved
-          </span>
-        )}
-        {state === "pending" && (
-          <span className="flex items-center gap-1.5 text-sm text-warning"><Clock size={16} /> Waiting for review</span>
-        )}
-        {state === "locked" && (
-          <span className="flex items-center gap-1.5 text-sm text-subtle-foreground"><Lock size={14} /> Finish the level before</span>
+    <section aria-labelledby="level-title" className="panel">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 id="level-title" className="text-xl font-bold">{name}</h2>
+        <p className="text-sm text-muted-foreground">
+          {state === "awarded" ? <span className="font-semibold text-success">Achieved</span> : criteria.length > 0 && `${met} of ${criteria.length} done`}
+        </p>
+      </div>
+      <div className={`mt-4 grid gap-x-14 gap-y-6 ${events.length ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : ""}`}>
+        <div>
+          {criteria.length ? (
+            <ul className="-my-1">{criteria.map((c) => <Task key={c.label} task={c} unverified={unverified} />)}</ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">An admin approves this level once the pod&apos;s requirements are done.</p>
+          )}
+        </div>
+        {events.length > 0 && (
+          <div className="border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-2.5">
+            <h3 className="mb-3 text-sm text-muted-foreground">{events.some(taken) ? "Your attempts" : "Held so far"}</h3>
+            <EventList events={events} linked />
+          </div>
         )}
       </div>
-      {level.criteria.length ? (
-        <ul>{level.criteria.map((c) => <Criterion key={c.label} c={c} />)}</ul>
-      ) : (
-        <p className="text-sm text-muted-foreground">An admin approves this level once the pod's requirements are done.</p>
+      {state === "pending" && (
+        <p className="mt-5 flex items-center gap-2 border-t border-border pt-5 text-sm text-warning">
+          <Clock size={16} aria-hidden="true" /> Waiting for an admin to review it
+        </p>
       )}
-      {events.length > 0 && (
-        <div className="mt-3 rounded-lg bg-foreground/5 px-4 py-3">
-          <EventList events={events} linked />
-        </div>
+      {state === "locked" && (
+        <p className="mt-5 flex items-center gap-2 border-t border-border pt-5 text-sm text-muted-foreground">
+          <Lock size={14} aria-hidden="true" /> Opens after Milestone {level.level - 1}. What you do now already counts.
+        </p>
       )}
-      {state === "next" && (
-        <div className="mt-5 flex flex-wrap items-center gap-3">
+      {state === "next" && canSubmit && (
+        <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-border pt-5">
           <button
+            type="button"
             onClick={onSubmit}
-            disabled={!canSubmit || submitting || pending}
-            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-40 disabled:cursor-not-allowed text-sm font-semibold cursor-pointer"
+            disabled={submitting}
+            className="cursor-pointer rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover disabled:cursor-wait disabled:opacity-60"
           >
             {submitting ? "Sending..." : "Send for review"}
           </button>
-          {!canSubmit && <span className="text-xs text-subtle-foreground">Available once every requirement is met.</span>}
+          <p className="text-sm text-muted-foreground">An admin checks it, then the badge is yours.</p>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -77,6 +72,7 @@ function Milestones() {
   const userId = user.id;
   const [data, setData] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [picked, setPicked] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -107,24 +103,29 @@ function Milestones() {
   const pendingLevels = new Set(data.submissions.filter((s) => s.status === "pending").map((s) => s.level));
   const lastRejected = data.submissions.find((s) => s.status === "rejected" && s.level === data.nextLevel);
 
+  const stateOf = ({ level, awarded }) => {
+    if (awarded) return "awarded";
+    if (pendingLevels.has(level)) return "pending";
+    return level === data.nextLevel ? "next" : "locked";
+  };
+  const levels = data.levels.map((level) => ({ ...level, state: stateOf(level) }));
+  // Opens on the one being worked towards, or the last once all are done.
+  const shown = levels.find((l) => l.level === picked) ?? levels.find((l) => l.state !== "awarded") ?? levels.at(-1);
+  const unverified = needsVerification(user);
+
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <p className="text-sm text-muted-foreground">An admin approves each level once you meet it.</p>
-        <dl className="flex gap-8 text-sm">
-          <div className="flex items-center gap-2">
-            <dt className="text-muted-foreground">Achieved</dt>
-            <dd className="flex items-center gap-1 text-lg font-bold">
-              {data.actual > 0 && <MilestoneBadge level={data.actual} size={28} />}
-              {data.actual ? `M${data.actual}` : "-"}
-            </dd>
-          </div>
-          <div className="flex items-center gap-2" title="Only you and admins can see this">
-            <dt className="text-muted-foreground">Predicted</dt>
-            <dd className="text-lg font-bold text-brand">{data.predicted ? `M${data.predicted}` : "-"}</dd>
-          </div>
-        </dl>
+      <div>
+        <p className="text-balance text-xl font-bold">
+          {headline({ progress: data.progress, canSubmit: data.canSubmit, waitingForReview: pendingLevels.has(data.nextLevel) }, unverified)}
+        </p>
+        {data.nextLevel && data.predicted > data.nextLevel && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            Your numbers already fit Milestone {data.predicted}. Only you and admins can see this.
+          </p>
+        )}
       </div>
+      <MilestonePath levels={levels} picked={shown.level} onPick={setPicked} />
 
       {!data.leetcode.verified && data.leetcode.handle && (
         <LeetcodeVerifyCard handle={data.leetcode.handle} />
@@ -135,27 +136,15 @@ function Milestones() {
         </div>
       )}
 
-      {data.levels.map((level) => {
-        const state = level.awarded
-          ? "awarded"
-          : pendingLevels.has(level.level)
-            ? "pending"
-            : level.level === data.nextLevel
-              ? "next"
-              : "locked";
-        return (
-          <LevelCard
-            key={level.level}
-            level={level}
-            events={data.events.filter((e) => e.level === level.level)}
-            state={state}
-            pending={pendingLevels.has(level.level)}
-            canSubmit={data.canSubmit}
-            submitting={submitting}
-            onSubmit={onSubmit}
-          />
-        );
-      })}
+      <LevelPanel
+        key={shown.level}
+        level={shown}
+        events={data.events.filter((e) => e.level === shown.level)}
+        unverified={unverified}
+        canSubmit={data.canSubmit}
+        submitting={submitting}
+        onSubmit={onSubmit}
+      />
     </div>
   );
 }

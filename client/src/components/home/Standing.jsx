@@ -4,7 +4,7 @@ import { taskBar } from "../../lib/home";
 import { formatTask } from "../../lib/nextMilestone";
 import MilestoneBadge from "../milestones/MilestoneBadge";
 
-function Task({ task, unverified }) {
+export function Task({ task, unverified }) {
   const Icon = task.met ? CheckCircle2 : Circle;
   const waits = unverified && ["questions_total", "peak_rating", "contest_badge"].includes(task.type);
   const bar = !task.met && !waits && taskBar(task);
