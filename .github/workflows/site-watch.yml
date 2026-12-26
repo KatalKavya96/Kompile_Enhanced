@@ -1,0 +1,40 @@
+name: Site watch
+
+# Looks at the live site from outside once an hour and opens an issue assigned to
+# the repository owner, which GitHub emails, when something is broken. What it
+# checks and why is in scripts/site-watch.mjs.
+#
+# Hourly on purpose: each look wakes the free Render server for about 15 minutes,
+# which uses about 200 of its 750 free hours a month.
+on:
+  schedule:
+    - cron: "23 * * * *" # not on the hour, when GitHub is busiest
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Send a test alert
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  deployments: read
+  issues: write
+
+concurrency:
+  group: site-watch
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      # Finding a problem doesn't fail this job. Render counts it as a check on
+      # main, so a red run could hold up the deployment that fixes the site.
+      - run: node scripts/site-watch.mjs
+        env:
+          SITE_URL: https://lcc-dsa.onrender.com
+          GH_TOKEN: ${{ github.token }}
+          SEND_TEST: ${{ inputs.test }}
+          HEARTBEAT_URL: ${{ secrets.WATCH_HEARTBEAT_URL }}

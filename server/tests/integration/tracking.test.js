@@ -11,10 +11,11 @@ const { PlatformProfile, User } = await import("../../src/models/user.models.js"
 const { RosterEntry } = await import("../../src/models/roster.models.js");
 const { EventScore, HeldScore, MilestoneEvent } = await import("../../src/models/milestone.models.js");
 const { AuditLog } = await import("../../src/models/auditLog.models.js");
+const { JobLock } = await import("../../src/models/jobLock.models.js");
 const { evaluateManyMilestones, evaluateUserMilestones } = await import("../../src/services/milestone.service.js");
 const { fetchLeetcodeOwnershipProfile } = await import("../../src/services/leetcode.service.js");
 const { syncPlatform } = await import("../../src/services/profileSync.service.js");
-const { catchUpMissedSync } = await import("../../src/jobs/profileSync.job.js");
+const { catchUpMissedSync, nightlySyncState } = await import("../../src/jobs/profileSync.job.js");
 const { connectTestDb, resetDb, disconnectTestDb, createUser, loginAs } = await import("../helpers.js");
 const { readSheet } = await import("read-excel-file/node");
 const { default: mongoose } = await import("mongoose");
@@ -274,5 +275,44 @@ describe("missed nightly sync", () => {
     expect(await catchUpMissedSync({ now, pauseMs: 0 })).toBeNull();
     const later = new Date(now.getTime() + 27 * 60 * 60 * 1000);
     expect(await catchUpMissedSync({ now: later, pauseMs: 0 })).toMatchObject({ students: 0 });
+  });
+});
+
+describe("nightly sync state for the outside watcher", () => {
+  const hours = (n) => new Date(Date.now() + n * 60 * 60 * 1000);
+  const ran = (after) => AuditLog.create({ actorType: "system", action: "sync.nightly", targetType: "job", after });
+  const full = { students: 20, attempted: 20, fresh: 0, failed: 0, notFound: 0 };
+
+  it("answers visitors with one word and nothing else", async () => {
+    await ran(full);
+    const res = await request(app).get("/api/v1/healthcheck/nightly");
+    expect(res.status).toBe(200);
+    expect(res.body.data).toEqual({ state: "ok" });
+  });
+
+  it("is late after 36 hours without a full run, and running while one is catching up", async () => {
+    expect(await nightlySyncState()).toBe("late"); // never ran
+    await ran(full);
+    expect(await nightlySyncState(hours(35))).toBe("ok");
+    expect(await nightlySyncState(hours(37))).toBe("late");
+    await JobLock.create({ _id: "nightly-profile-sync", holder: "x", lockedUntil: hours(60) });
+    expect(await nightlySyncState(hours(37))).toBe("running");
+    expect(await nightlySyncState(hours(49))).toBe("late"); // it keeps dying halfway
+  });
+
+  it("doesn't count a run that LeetCode stopped", async () => {
+    await ran({ ...full, stopped: "LeetCode asked us to slow down" });
+    expect(await nightlySyncState()).toBe("late");
+  });
+
+  it.each([
+    ["a few mistyped usernames", { failed: 6, notFound: 6 }, "ok"],
+    ["two real failures", { failed: 2 }, "ok"],
+    ["a fifth or more refused", { failed: 5 }, "failing"],
+    ["nearly everyone not found", { failed: 18, notFound: 18 }, "failing"],
+    ["a run from before not-found was counted", { failed: 1, notFound: undefined }, "ok"],
+  ])("%s", async (_, counts, state) => {
+    await ran({ ...full, ...counts });
+    expect(await nightlySyncState()).toBe(state);
   });
 });
