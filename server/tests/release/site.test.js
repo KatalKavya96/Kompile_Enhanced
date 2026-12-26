@@ -136,6 +136,19 @@ describe.each([["a computer", { viewport: { width: 1440, height: 900 } }], ["a p
   });
 });
 
+it("shows a classmate's averages and none of their marks", async () => {
+  const session = await signedIn(STUDENT);
+  await session.open("/workspace/profile/tara-bose");
+  const main = session.page.locator("main");
+  await expect.poll(() => main.getByRole("heading", { name: "Milestone averages" }).count()).toBe(1);
+  const text = await main.innerText();
+  for (const own of ["Highest", "Taken", "Pass mark", "Juspay mock OAs", "Mock OA 1", "M1 contest"]) expect(text).not.toContain(own);
+  // Typing the address of the admin page doesn't open it either.
+  await session.open("/workspace/admin");
+  expect(await session.page.getByRole("group", { name: "Admin sections" }).count()).toBe(0);
+  await session.context.close();
+});
+
 it("lets an admin use every section", async () => {
   const session = await signedIn("demo.admin");
   const found = await check(session, "/workspace/admin");

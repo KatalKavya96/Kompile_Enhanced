@@ -13,7 +13,7 @@ import {
 } from "../models/milestone.models.js";
 import { earnedLevels, evaluateUserMilestones, getMilestoneLevels, studentEvents } from "../services/milestone.service.js";
 import { nextMilestone } from "../services/nextMilestone.js";
-import { scoreSections } from "../services/milestone.evaluator.js";
+import { scoreSections, sharedAverages } from "../services/milestone.evaluator.js";
 import { parseAttendance } from "../config/attendance.js";
 import { applyHeldScores, scorePercent } from "../services/heldScore.service.js";
 import { eventResults } from "../services/eventResults.service.js";
@@ -54,7 +54,6 @@ export const getMyScores = asyncHandler(async (req, res) => {
   await applyHeldScores(req.user);
   const { levels } = await evaluateUserMilestones(req.user);
   const scores = scoreSections(await studentEvents(req.user._id, { levels }), levels);
-  res.set("Cache-Control", "private, no-store");
   return res.status(200).json(new ApiResponse(200, scores, "Your scores"));
 });
 
@@ -99,8 +98,8 @@ export const submitNextLevel = asyncHandler(async (req, res) => {
 });
 
 // What anyone can see: the actual milestone and awards. The batch rank is for
-// those who can open the leaderboard, which shows the same thing. The predicted
-// milestone, every score, what is left and the solved counts stay private to the
+// those who can open the leaderboard, which shows the same thing, and so are the
+// milestone averages. The predicted milestone, every single score, what is left and the solved counts stay private to the
 // student and admins. So does the enrollment number: result sheets list marks by it.
 export const getUserMilestones = asyncHandler(async (req, res) => {
   const username = String(req.params.username || "").toLowerCase();
@@ -116,9 +115,13 @@ export const getUserMilestones = asyncHandler(async (req, res) => {
     badge: actualLevel ? { level: actualLevel.level, name: actualLevel.name, color: actualLevel.color } : null,
     awards: evaluation.awards.map(({ level, awardedAt }) => ({ level, awardedAt })),
   };
-  if (isAdmin || req.user?.onboardingCompletedAt) data.batchRank = await batchRank(user._id);
+  const isClassmate = Boolean(req.user?.onboardingCompletedAt);
+  res.set("Cache-Control", "private, no-store");
+  if (isAdmin || isClassmate) data.batchRank = await batchRank(user._id);
+  if (isClassmate && !isSelf && !isAdmin) {
+    data.averages = sharedAverages(await studentEvents(user._id, evaluation), evaluation.levels);
+  }
   if (isSelf || isAdmin) {
-    res.set("Cache-Control", "private, no-store");
     data.predicted = evaluation.predicted;
     const [events, practice, listed] = await Promise.all([
       studentEvents(user._id, evaluation),

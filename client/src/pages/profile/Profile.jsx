@@ -4,7 +4,7 @@ import { Link, useParams } from "react-router-dom";
 import LeetcodeVerifyCard from "../../components/Profile/LeetcodeVerifyCard.jsx";
 import ProfileStats from "../../components/Profile/stats/ProfileStats.jsx";
 import { PLATFORMS, buildView } from "../../components/Profile/stats/platforms.js";
-import { MilestoneScores, OaScores } from "../../components/milestones/ScoreSections";
+import { MilestoneAverages, MilestoneScores, OaScores } from "../../components/milestones/ScoreSections";
 import { isVerified } from "../../lib/verification";
 import PodCards from "../../components/Profile/PodCards.jsx";
 import ProfileSidebar from "./ProfileSidebar";
@@ -219,7 +219,7 @@ function Profile() {
     ? allStats && (leetcodeData || codeforcesData)
     : selected === "leetcode" ? leetcodeData : codeforcesData;
 
-  const hasPodWork = milestone && (milestone.scores || milestone.next || milestone.practice || milestone.awards.length > 0);
+  const hasPodWork = milestone && (milestone.scores || milestone.averages || milestone.next || milestone.practice || milestone.awards.length > 0);
   const shown = selected === "all"
     ? Object.keys(PLATFORMS).filter((platform) => userData[`${platform}Username`])
     : [selected];
@@ -256,6 +256,7 @@ function Profile() {
                 <OaScores oa={milestone.scores.oa} linked={isOwner} />
               </div>
             )}
+            {milestone.averages && <div className="mb-6"><MilestoneAverages key={targetUsername} milestones={milestone.averages} /></div>}
             <PodCards milestone={milestone} isOwner={isOwner} />
           </section>
         )}
