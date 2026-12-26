@@ -3,22 +3,22 @@ import { AuditLog } from "../models/auditLog.models.js";
 import { ContestEvent } from "../models/contestEvent.models.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { Sheet } from "../models/sheet.models.js";
+import { nightlySyncState } from "../jobs/profileSync.job.js";
 import { getMilestoneLevels } from "./milestone.service.js";
 import { fetchLeetcodeOwnershipProfile } from "./leetcode.service.js";
 import { isGoogleAuthConfigured } from "../config/passport.js";
 import { isEmailConfigured } from "../utils/mail.js";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 // What still stands between this deployment and real students. Runs on the
 // server itself, because LeetCode may answer a laptop and refuse a data centre.
 export async function systemChecks({ req, now = new Date() }) {
   const handle = req.user.connectedPlatforms?.find((p) => p.platform === "leetcode")?.username || "leetcode";
-  const [admins, roster, contests, lastSync, levels, leetcodeError] = await Promise.all([
+  const [admins, roster, contests, lastSync, syncState, levels, leetcodeError] = await Promise.all([
     User.countDocuments({ role: "admin" }),
     RosterEntry.estimatedDocumentCount(),
     ContestEvent.countDocuments({ start: { $gte: now } }),
     AuditLog.findOne({ action: "sync.nightly" }).sort({ at: -1 }).lean(),
+    nightlySyncState(now),
     getMilestoneLevels(),
     // "User not found" is still an answer from LeetCode.
     fetchLeetcodeOwnershipProfile(handle).then(() => null, (e) => (e.statusCode === 404 ? null : e.message)),
@@ -30,7 +30,7 @@ export async function systemChecks({ req, now = new Date() }) {
   const google = isGoogleAuthConfigured();
   const email = isEmailConfigured();
   const run = lastSync?.after;
-  const syncOk = Boolean(lastSync) && now - lastSync.at < 2 * DAY_MS && !run.stopped && !(run.attempted && run.failed / run.attempted > 0.2);
+  const syncOk = ["ok", "running"].includes(syncState) && !run?.stopped;
 
   return [
     {
@@ -43,7 +43,7 @@ export async function systemChecks({ req, now = new Date() }) {
       name: "Nightly sync",
       ok: syncOk,
       detail: lastSync
-        ? `Last run ${lastSync.at.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}. Students: ${run.students}, failed: ${run.failed}${run.stopped ? `. Stopped early: ${run.stopped}. It carries on by itself within the hour` : ""}`
+        ? `Last run ${lastSync.at.toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}. Students: ${run.students}, failed: ${run.failed}${run.leetcodeNotFound ? ` (${run.leetcodeNotFound} with a LeetCode username that doesn't exist)` : ""}${run.stopped ? `. Stopped early: ${run.stopped}. It carries on by itself within the hour` : ""}`
         : "Hasn't run yet",
     },
     {

@@ -21,18 +21,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // in the last 20 hours. Runs a few students at a time with a pause between
 // batches so LeetCode doesn't rate-limit us. Only one server instance runs it.
 // If LeetCode refuses us anyway, the run stops there (summary.stopped) and the
-// next check carries on with the students that are left.
+// next check carries on with the students that are left. Codeforces refuses more
+// easily and matters less, so its students are tried again at the end instead.
 export async function runNightlyProfileSync({
   now = new Date(),
   concurrency = Number(process.env.NIGHTLY_SYNC_CONCURRENCY || 3),
   pauseMs = Number(process.env.NIGHTLY_SYNC_PAUSE_MS ?? 1500),
+  retryAfterMs = 60_000,
 } = {}) {
   const holder = crypto.randomUUID();
   if (!(await acquireJobLock(LOCK_NAME, holder, LOCK_TTL_MS, now))) {
     return { skippedLocked: true };
   }
 
-  const summary = { students: 0, attempted: 0, fresh: 0, failed: 0, notFound: 0 };
+  const summary = { students: 0, attempted: 0, fresh: 0, failed: 0, leetcodeFailed: 0, leetcodeNotFound: 0 };
+  const refused = []; // Codeforces accounts to try again
   try {
     const cursor = User.find({ onboardingCompletedAt: { $ne: null }, "connectedPlatforms.0": { $exists: true } })
       .select("_id connectedPlatforms")
@@ -41,7 +44,7 @@ export async function runNightlyProfileSync({
 
     let batch = [];
     const flush = async () => {
-      await Promise.all(batch.map((user) => syncStudent(user, now, summary)));
+      await Promise.all(batch.map((user) => syncStudent(user, now, summary, refused)));
       batch = [];
       await extendJobLock(LOCK_NAME, holder, LOCK_TTL_MS);
       if (pauseMs > 0) await sleep(pauseMs);
@@ -54,6 +57,21 @@ export async function runNightlyProfileSync({
     }
     if (batch.length) await flush();
 
+    for (let round = 1; round <= 3 && refused.length && !summary.stopped; round += 1) {
+      await sleep(retryAfterMs * round); // the lane's own pause doubles too
+      while (refused.length) {
+        await extendJobLock(LOCK_NAME, holder, LOCK_TTL_MS);
+        const [{ userId, username }] = refused;
+        const error = await syncPlatform({ userId, platform: "codeforces", username, ...platformSyncers.codeforces, inBackground: true })
+          .then(() => null, (err) => err);
+        if (isBusy(error)) break;
+        refused.shift();
+        if (error) noteFailure(summary, "codeforces", username, error);
+        else await recomputeUserStats(userId);
+      }
+    }
+    for (const { username } of refused) noteFailure(summary, "codeforces", username, new Error("Codeforces kept refusing us"));
+
     await recordAudit({ actorType: "system", action: "sync.nightly", targetType: "job", after: summary });
     return summary;
   } finally {
@@ -61,7 +79,17 @@ export async function runNightlyProfileSync({
   }
 }
 
-async function syncStudent(user, now, summary) {
+function noteFailure(summary, platform, username, err) {
+  summary.failed += 1;
+  if (platform === "leetcode") {
+    summary.leetcodeFailed += 1;
+    if (err?.statusCode === 404) summary.leetcodeNotFound += 1;
+    if (isBusy(err)) summary.stopped = "LeetCode asked us to slow down";
+  }
+  console.error(`Nightly sync failed for ${platform}/${username}:`, err?.message || err);
+}
+
+async function syncStudent(user, now, summary, refused) {
   let changed = false;
   for (const { platform, username } of user.connectedPlatforms) {
     const config = platformSyncers[platform];
@@ -83,10 +111,8 @@ async function syncStudent(user, now, summary) {
       await syncPlatform({ userId: user._id, platform, username, ...config, inBackground: true });
       changed = true;
     } catch (err) {
-      summary.failed += 1;
-      if (err?.statusCode === 404) summary.notFound += 1;
-      if (isBusy(err) && platform === "leetcode") summary.stopped = "LeetCode asked us to slow down";
-      console.error(`Nightly sync failed for ${platform}/${username}:`, err?.message || err);
+      if (isBusy(err) && platform === "codeforces") refused.push({ userId: user._id, username });
+      else noteFailure(summary, platform, username, err);
     }
   }
   if (changed) await recomputeUserStats(user._id);
@@ -139,6 +165,7 @@ const STUCK_AFTER_MS = 48 * 60 * 60 * 1000;
 // For the watcher outside this server (scripts/site-watch.mjs), so it has to
 // stay quiet unless something is broken for the whole batch. A few mistyped
 // usernames fail every night and don't count, unless most are "not found".
+// Codeforces doesn't count: no milestone depends on it.
 export async function nightlySyncState(now = new Date()) {
   const last = await AuditLog.findOne({ action: "sync.nightly", "after.stopped": { $exists: false } }).sort({ at: -1 }).lean();
   const age = last ? now - last.at : Infinity;
@@ -147,8 +174,9 @@ export async function nightlySyncState(now = new Date()) {
     const running = age < STUCK_AFTER_MS && (await JobLock.exists({ _id: LOCK_NAME, lockedUntil: { $gt: now } }));
     return running ? "running" : "late";
   }
-  const { students, failed, notFound = 0 } = last.after;
-  const refused = failed - notFound;
+  // Runs from before these two were counted say nothing about LeetCode.
+  const { students, leetcodeFailed = 0, leetcodeNotFound: notFound = 0 } = last.after;
+  const refused = leetcodeFailed - notFound;
   const failing = (refused >= 3 && refused > students * 0.2) || (notFound >= 3 && notFound > students * 0.5);
   return failing ? "failing" : "ok";
 }
