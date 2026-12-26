@@ -6,19 +6,21 @@ import { reportPdf } from "../services/reportPdf.js";
 import { reportSheet } from "../services/reportSheet.js";
 import { indiaDay } from "../services/reportText.js";
 
-async function sendFile({ req, res, file, format }) {
-  await recordAudit({ req, action: "report.export", targetType: "report", after: { format } });
-  res.attachment(`lcc-dsa-report-${indiaDay(new Date())}.${format}`).send(file);
+async function sendFile({ req, res, file, format, covers }) {
+  await recordAudit({ req, action: "report.export", targetType: "report", after: { format, covers: covers.detail || covers.title } });
+  res.attachment(`lcc-dsa-report-${covers.file}-${indiaDay(new Date())}.${format}`).send(file);
 }
 
 export const getReport = asyncHandler(async (req, res) => {
-  return res.status(200).json(new ApiResponse(200, await batchReport(), "Batch report"));
+  return res.status(200).json(new ApiResponse(200, await batchReport(req.query), "Batch report"));
 });
 
 export const downloadReportPdf = asyncHandler(async (req, res) => {
-  await sendFile({ req, res, file: await reportPdf(await batchReport()), format: "pdf" });
+  const report = await batchReport(req.query);
+  await sendFile({ req, res, file: await reportPdf(report), format: "pdf", covers: report.covers });
 });
 
 export const downloadReportSheet = asyncHandler(async (req, res) => {
-  await sendFile({ req, res, file: await reportSheet(await studentReport()), format: "xlsx" });
+  const data = await studentReport(req.query);
+  await sendFile({ req, res, file: await reportSheet(data), format: "xlsx", covers: data.report.covers });
 });

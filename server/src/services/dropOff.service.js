@@ -98,11 +98,13 @@ export function followBatch({ levels, events, students }) {
 
 export const stageName = ({ level, kind }) => `M${level} ${kind}`;
 
-// { id, label, count, from, lost, lostText }, starting with everyone.
+// { id, label, count, from, lost, lostText }, starting with everyone. When the
+// stages before one are left out, it starts with those who had passed them.
 export function stepsOf({ total, stages }) {
   return [
     { id: "all", label: "All students", count: total, from: total, lost: 0 },
-    ...stages.flatMap((s) => [
+    ...stages.flatMap((s, i) => [
+      ...(s.from !== (i ? stages[i - 1].passed : total) ? [{ id: `${s.id}:from`, label: `Reached the ${stageName(s)}`, count: s.from, from: s.from, lost: 0 }] : []),
       { id: `${s.id}:sit`, label: `Sat the ${stageName(s)}`, count: s.sat, from: s.from, lost: s.from - s.sat, lostText: `never sat the ${stageName(s)} in class` },
       { id: `${s.id}:pass`, label: `Passed the ${stageName(s)}`, count: s.passed, from: s.sat, lost: s.sat - s.passed, lostText: `sat the ${stageName(s)} but didn't pass` },
     ]),

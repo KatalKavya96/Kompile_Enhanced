@@ -1,5 +1,6 @@
 import { counts } from "../config/attendance.js";
 import { PlatformProfile } from "../models/user.models.js";
+import { ApiError } from "../utils/api-error.js";
 import { assignmentReport } from "./assignment.service.js";
 import { loadBatch, placeOf, stageName, stepsOf } from "./dropOff.service.js";
 
@@ -47,13 +48,57 @@ export function eventSummary(event, students) {
   };
 }
 
+const OA = "oa";
+const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+
+// What a report covers: the whole batch, one milestone, the OAs, or the contests
+// asked for. `query` is { milestone: "1" | "oa" } or { events: "id,id" }. Steps
+// belong to a whole milestone, so a report on chosen contests has none.
+export function reportScope({ milestone, events: ids }, { levels, events, stages }) {
+  if (milestone !== undefined && ids !== undefined) throw new ApiError(400, "Choose a milestone or contests, not both");
+  if (ids !== undefined) {
+    const wanted = new Set(String(ids).split(","));
+    const chosen = events.filter((e) => wanted.has(String(e._id)));
+    if (chosen.length !== wanted.size) throw new ApiError(400, "Choose contests that have results");
+    const [first] = chosen;
+    return {
+      title: chosen.length === 1 ? first.title : `${chosen.length} contests, mocks or OAs`,
+      detail: chosen.length === 1 ? "" : chosen.map((e) => e.title).join(", "),
+      file: (chosen.length === 1 && slug(first.title)) || `${chosen.length}-chosen`,
+      events: chosen, stages: [], levels: [],
+    };
+  }
+  if (milestone === undefined) return { title: "Whole batch", detail: "", file: "batch", events, stages, levels };
+  const level = levels.find((l) => String(l.level) === milestone);
+  const chosen = events.filter((e) => (milestone === OA ? e.kind === OA : level && e.level === level.level));
+  if (!chosen.length) throw new ApiError(400, "Choose a milestone that has results");
+  return {
+    title: level ? level.name : "Juspay mock OAs",
+    detail: "",
+    file: level ? `milestone-${level.level}` : "juspay-oas",
+    events: chosen, stages: stages.filter((s) => s.level === level?.level), levels: level ? [level] : [],
+  };
+}
+
+// Everything the admin can choose from. Only what has results.
+const choicesOf = ({ levels, events }) => ({
+  milestones: [
+    ...levels.filter((l) => events.some((e) => e.level === l.level)).map((l) => ({ id: String(l.level), label: l.name })),
+    ...(events.some((e) => e.kind === OA) ? [{ id: OA, label: "Juspay mock OAs" }] : []),
+  ],
+  events: events.map(({ _id, title }) => ({ id: String(_id), label: title })),
+});
+
 // The batch in totals only. It has no names, so its PDF can be passed on.
 // Counts come from the same place as the Drop-off page, so the two agree.
-function summarise({ levels, events, students, total, stages, stops }) {
-  const firstPasses = new Map(stages.flatMap((s) => s.events.map((e) => [String(e._id), e.passed])));
+function summarise(batch, { title, detail, file, events, stages, levels }) {
+  const { students, total, stops } = batch;
+  const stageOfEvent = new Map(batch.stages.flatMap((s) => s.events.map((e) => [String(e._id), { stage: s, passed: e.passed }])));
   const stopped = [...stops.values()];
   return {
     generatedAt: new Date(),
+    covers: { title, detail, file },
+    choices: choicesOf(batch),
     total,
     joined: students.filter((s) => s.userId).length,
     verified: students.filter((s) => s.leetcode?.isVerified).length,
@@ -70,30 +115,37 @@ function summarise({ levels, events, students, total, stages, stops }) {
           .filter((r) => r.count),
       };
     })).filter((s) => s.count),
-    // Null for an OA, which has no pass mark.
-    events: events.map((e) => ({ ...eventSummary(e, students), firstPasses: firstPasses.get(String(e._id)) ?? null })),
+    events: events.map((e) => {
+      const { stage, passed } = stageOfEvent.get(String(e._id)) ?? {};
+      // Null for an OA, which has no pass mark.
+      return { ...eventSummary(e, students), passMark: stage?.passMark ?? null, firstPasses: passed ?? null };
+    }),
     awards: levels.map(({ level, name }) => ({ level, name, count: students.filter((s) => s.awarded.has(level)).length })),
   };
 }
 
-export const batchReport = async () => summarise(await loadBatch());
+export async function batchReport(query) {
+  const batch = await loadBatch();
+  return summarise(batch, reportScope(query, batch));
+}
 
 // The same totals plus a row for every student, for admins only.
-export async function studentReport() {
+export async function studentReport(query) {
   const [batch, assignments] = await Promise.all([loadBatch(), assignmentReport()]);
-  const { events, students, stages, stops } = batch;
+  const scope = reportScope(query, batch);
+  const { students, stops } = batch;
   const profiles = await PlatformProfile.find({ userId: { $in: students.flatMap((s) => s.userId ?? []) }, platform: "leetcode" })
     .select("userId stats.totalQuestions peakRating")
     .lean();
   const profileOf = new Map(profiles.map((p) => [String(p.userId), p]));
   const assignmentsOf = new Map(assignments.students.map((s) => [s.email, s.all.done]));
-  const stageOf = new Map(stages.map((s) => [s.id, s]));
+  const stageOf = new Map(batch.stages.map((s) => [s.id, s]));
 
   const rows = students.map((s) => {
     const profile = profileOf.get(String(s.userId));
     const stop = stops.get(s.key);
     const best = (stage) => {
-      const percents = events.flatMap((e) => {
+      const percents = scope.events.flatMap((e) => {
         const result = e.level === stage.level && e.kind === stage.kind && s.results.get(String(e._id));
         return result && counts({ attendance: placeOf(result), kind: e.kind }) ? [result.percent] : [];
       });
@@ -115,14 +167,14 @@ export async function studentReport() {
       stop: stop ? stopLabel(stageOf.get(stop.stage), stop.step) : "Passed everything held so far",
       reason: stop ? REASONS[stop.reason] : "",
       // An absence is stored with a score of 0, which isn't a mark.
-      results: events.map((e) => {
+      results: scope.events.map((e) => {
         const result = s.results.get(String(e._id));
         const attendance = placeOf(result);
         return { score: attendance && attendance !== "absent" ? result.score : null, attendance };
       }),
-      best: stages.map(best),
+      best: scope.stages.map(best),
     };
   });
   rows.sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
-  return { report: summarise(batch), students: rows };
+  return { report: summarise(batch, scope), students: rows };
 }

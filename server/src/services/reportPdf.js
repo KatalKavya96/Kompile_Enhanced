@@ -39,7 +39,7 @@ export function reportPdf(report) {
     size: "A4",
     margin: MARGIN,
     bufferPages: true, // page numbers need the page count
-    info: { Title: "LCC DSA batch report", Author: "LCC DSA" },
+    info: { Title: `LCC DSA report: ${report.covers.title}`, Author: "LCC DSA" },
   });
   const chunks = [];
   const done = new Promise((ok, fail) => {
@@ -75,9 +75,10 @@ export function reportPdf(report) {
   // Title
   doc.roundedRect(MARGIN, y, 30, 30, 7).fill(LOGO);
   doc.save().translate(MARGIN, y).scale(30 / 48).path("M17.5 11v26h16").lineWidth(7).lineCap("round").lineJoin("round").strokeColor("#ffffff").stroke().restore();
-  type("bold", 19).text("LCC DSA batch report", MARGIN + 42, y - 1);
-  type("body", 9.5, MUTED).text(longDay(report.generatedAt), MARGIN + 42, y + 21);
-  y += 54;
+  const beside = { width: width - 42 };
+  type("bold", 19).text(`LCC DSA report: ${report.covers.title}`, MARGIN + 42, y - 1, beside);
+  type("body", 9.5, MUTED).text([longDay(report.generatedAt), report.covers.detail].filter(Boolean).join(". "), MARGIN + 42, doc.y, beside);
+  y = Math.max(y + 32, doc.y) + 22;
 
   // Headline numbers
   const tiles = [
@@ -149,7 +150,7 @@ export function reportPdf(report) {
       y += 26;
       rule(y);
     };
-    heading("Every contest, mock and OA", "The whole batch. Average, median and highest are of the marks counted.", Math.min(26 + 40 * report.events.length, bottom - MARGIN - 60)); // kept on one page if it fits
+    heading("Contests, mocks and OAs", "Counts cover all students. Average, median and highest are of the marks counted.", Math.min(26 + 40 * report.events.length, bottom - MARGIN - 60)); // kept on one page if it fits
     header();
     for (const event of report.events) {
       const title = height("medium", 9, event.title, { width: first - 6 });
@@ -208,7 +209,7 @@ export function reportPdf(report) {
     doc.switchToPage(page);
     doc.page.margins.bottom = 0; // or text this low starts a new page
     const at = doc.page.height - FOOTER;
-    type("body", 8, MUTED).text("LCC DSA. Totals only, no student names.", MARGIN, at, { lineBreak: false });
+    type("body", 8, MUTED).text(`LCC DSA report: ${report.covers.title}. Totals only, no student names.`, MARGIN, at, { width: width - 80, height: 10, ellipsis: true });
     type("body", 8, MUTED).text(`Page ${page + 1} of ${count}`, MARGIN, at, { width, align: "right", lineBreak: false });
   }
   doc.end();

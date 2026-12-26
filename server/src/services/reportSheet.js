@@ -16,20 +16,23 @@ const text = (value) => (value ? { value: String(value), type: String } : null);
 
 function summarySheet(report) {
   const data = [
-    [{ value: "LCC DSA batch report", fontWeight: "bold", fontSize: 16, height: 30 }],
+    [{ value: `LCC DSA report: ${report.covers.title}`, fontWeight: "bold", fontSize: 16, height: 30 }],
     [`Made on ${longDay(report.generatedAt)}`],
+    ...(report.covers.detail ? [[`Covers ${report.covers.detail}`]] : []),
     [],
     [header("The batch"), numbers("Students"), numbers("Of everyone")],
     ...[["On the student list or with a score", report.total], ["Joined the site", report.joined], ["LeetCode verified", report.verified],
       ...report.awards.filter((a) => a.count).map((a) => [`Awarded ${a.name}`, a.count])]
       .map(([label, count]) => [label, count, share(count, report.total)]),
     [],
-    [header("Step"), numbers("Students"), numbers("Of everyone"), centred("Lost since the step before")],
-    ...report.steps.map((s) => [s.label, s.count, share(s.count, report.total), middle(s.lost)]),
-    [],
-    [header("Where students stopped"), numbers("Students"), numbers("Of everyone"), centred("Why")],
-    ...report.stops.map((s) => [s.label, s.count, share(s.count, report.total), { value: s.reasons.map((r) => `${r.label}: ${r.count}`).join(", "), align: "center" }]),
-    [],
+    ...(report.stages.length ? [
+      [header("Step"), numbers("Students"), numbers("Of everyone"), centred("Lost since the step before")],
+      ...report.steps.map((s) => [s.label, s.count, share(s.count, report.total), middle(s.lost)]),
+      [],
+      [header("Where students stopped"), numbers("Students"), numbers("Of everyone"), centred("Why")],
+      ...report.stops.map((s) => [s.label, s.count, share(s.count, report.total), { value: s.reasons.map((r) => `${r.label}: ${r.count}`).join(", "), align: "center" }]),
+      [],
+    ] : []),
     heading("How to read this"),
     ...reportNotes(report).map((note) => [note]),
   ];
@@ -43,8 +46,10 @@ function studentSheet(report, students) {
     ["Enrollment no", 15, (s) => text(s.enrollmentNo), header],
     ["Group", 11, (s) => text(s.group), header],
     ["Batch", 10, (s) => text(batchLabel(s.graduationYear)), header],
-    ["Where they are now", 30, (s) => text(s.stop), header],
-    ["Why", 24, (s) => text(s.reason), header],
+    ...(report.stages.length ? [
+      ["Where they are now", 30, (s) => text(s.stop), header],
+      ["Why", 24, (s) => text(s.reason), header],
+    ] : []),
     ...report.stages.map((stage, i) => [`Best ${stageName(stage)}`, 12, (s) => percent(s.best[i])]),
     ...report.events.flatMap((e, i) => [
       [`${e.title} (out of ${e.maxScore})`, 16, (s) => middle(s.results[i].score)],
