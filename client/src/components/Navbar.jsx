@@ -106,7 +106,7 @@ function Navbar() {
   ];
 
   return (
-    <nav className="fixed top-0 left-0 w-full bg-background/80 backdrop-blur-md border-b border-border px-6 max-sm:px-3 py-3 flex items-center justify-between h-18 z-50">
+    <nav className="fixed top-0 left-0 w-full bg-background border-b border-border px-6 max-sm:px-3 py-3 flex items-center justify-between h-18 z-50">
       <Link to="/" className="flex items-center gap-2 box-border">
         <Logo className="text-[26px] max-sm:text-2xl" />
       </Link>
@@ -215,7 +215,7 @@ function Navbar() {
       {mobileOpen && (
         <div
           ref={mobileMenuRef}
-          className="lg:hidden absolute top-full left-0 w-full bg-background/95 backdrop-blur-md border-b border-border shadow-2xl flex max-h-[calc(100dvh-72px)] flex-col overflow-y-auto px-6 py-4 gap-1 z-40"
+          className="lg:hidden absolute top-full left-0 w-full bg-background border-b border-border shadow-2xl flex max-h-[calc(100dvh-72px)] flex-col overflow-y-auto px-6 py-4 gap-1 z-40"
           style={{ animation: "slideDownMobile 0.2s ease" }}
         >
           <style>{`

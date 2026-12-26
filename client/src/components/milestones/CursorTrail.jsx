@@ -5,7 +5,8 @@ const MAX = 60;
 const GAP = 16; // pixels the mouse travels between two particles
 
 // A light trail behind the mouse in the student's element. The real cursor
-// stays, so nothing gets harder to click. Draws only while something moves.
+// stays, so nothing gets harder to click. Draws only while something moves, and
+// is hidden the rest of the time, so the browser has no extra layer to blend.
 export default function CursorTrail({ level }) {
   const ref = useRef(null);
 
@@ -24,6 +25,7 @@ export default function CursorTrail({ level }) {
       particles = particles.filter((p) => moveParticle(level, p, step));
       particles.forEach((p) => drawParticle(ctx, level, p));
       frame = particles.length ? requestAnimationFrame(draw) : 0;
+      canvas.hidden = !frame;
     };
     const onMove = (e) => {
       if (e.pointerType !== "mouse") return;
@@ -31,6 +33,7 @@ export default function CursorTrail({ level }) {
       last = { x: e.clientX, y: e.clientY };
       if (particles.length < MAX) particles.push(makeParticle(level, e.clientX + 6, e.clientY + 10, 0.8, 3 + level * 0.3));
       if (!frame) {
+        canvas.hidden = false;
         previous = performance.now();
         frame = requestAnimationFrame(draw);
       }
@@ -46,5 +49,5 @@ export default function CursorTrail({ level }) {
     };
   }, [level]);
 
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[90] size-full" />;
+  return <canvas ref={ref} hidden aria-hidden="true" className="pointer-events-none fixed inset-0 z-[90] size-full" />;
 }
