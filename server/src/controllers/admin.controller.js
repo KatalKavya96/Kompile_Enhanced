@@ -15,6 +15,7 @@ import { isAllowedEmail } from "../utils/email-domain.js";
 import { normalizeEnrollmentNo } from "../utils/enrollment.js";
 import { RosterEntry } from "../models/roster.models.js";
 import { findStudents, notJoined, progressCsv, progressRows, readyStudentIds } from "../services/studentProgress.service.js";
+import { batchDropOff } from "../services/dropOff.service.js";
 import { studentsNeedingHelp } from "../services/needsHelp.service.js";
 import { systemChecks } from "../services/systemCheck.service.js";
 
@@ -74,6 +75,10 @@ export const listStudents = asyncHandler(async (req, res) => {
 
 export const listNeedsHelp = asyncHandler(async (req, res) => {
   return res.status(200).json(new ApiResponse(200, await studentsNeedingHelp(), "Students who need help"));
+});
+
+export const getDropOff = asyncHandler(async (req, res) => {
+  return res.status(200).json(new ApiResponse(200, await batchDropOff(), "Where the batch drops off"));
 });
 
 export const exportStudents = asyncHandler(async (req, res) => {
